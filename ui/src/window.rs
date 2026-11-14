@@ -49,7 +49,7 @@ pub struct Main {
     pub poster: rt::Poster,
     pub session: RefCell<Arc<Session>>,
 
-    pub title_sub: TextBlock,
+    pub title_text: TextBlock,
     pub menu: MenuBar,
     pub view_title: TextBlock,
     pub view_info: TextBlock,
@@ -217,7 +217,7 @@ impl Main {
         let dialogs = Dialogs::new(fe.clone(), theme_row.clone());
 
         let main = Rc::new(Main {
-            title_sub: find(&fe, "TitleSub"),
+            title_text: find(&fe, "TitleText"),
             menu: find(&fe, "Menu"),
             view_title: find(&fe, "ViewTitle"),
             view_info: find(&fe, "ViewInfo"),
@@ -416,7 +416,7 @@ impl Main {
     async fn on_loaded(self: Rc<Self>) {
         if self.is_elevated {
             self.set_text(&self.status_right, tr!("app.admin"));
-            self.set_text(&self.title_sub, tr!("app.admin"));
+            self.update_title();
             if let Some(i) = &self.menu_items.borrow().elevate {
                 let _ = i.SetIsEnabled(false);
             }
@@ -454,7 +454,24 @@ impl Main {
     /// Alt+Tab and screen readers say which log is open.
     pub fn set_view_title(&self, title: &str) {
         self.set_text(&self.view_title, title);
-        let _ = self.window.SetTitle(&HSTRING::from(tr!("app.title", view = title)));
+        self.update_title();
+    }
+
+    /// The window's title: one text for the title bar and for everywhere else Windows shows
+    /// the window (taskbar, Alt+Tab, Task Manager). It names the open log or view, the
+    /// computer when it is not this one, and says when the app runs as administrator.
+    pub fn update_title(&self) {
+        let view = self.view_title.Text().map(|t| t.to_string_lossy()).unwrap_or_default();
+        let computer = self.session().computer.clone();
+        let title = match (view.is_empty(), computer) {
+            (true, None) => tr!("app.name").to_string(),
+            (true, Some(c)) => tr!("app.title", view = c),
+            (false, None) => tr!("app.title", view = view),
+            (false, Some(c)) => tr!("app.title.remote", view = view, computer = c),
+        };
+        let title = if self.is_elevated { tr!("app.title.admin", title = title) } else { title };
+        self.set_text(&self.title_text, &title);
+        let _ = self.window.SetTitle(&HSTRING::from(title));
     }
 
     pub fn session(&self) -> Arc<Session> {

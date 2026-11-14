@@ -29,8 +29,10 @@
 
   <!-- Application -->
   <data name="app.name" xml:space="preserve"><value>BetterEventViewer</value><comment>The product name: not translated.</comment></data>
-  <data name="app.title" xml:space="preserve"><value>{view} – BetterEventViewer</value><comment>Window title: the open log or view, then the program.</comment></data>
-  <data name="app.admin" xml:space="preserve"><value>Administrator</value><comment>Shown in the title bar and status bar when running elevated.</comment></data>
+  <data name="app.title" xml:space="preserve"><value>{view} – BetterEventViewer</value><comment>Window title (title bar, taskbar, Task Manager): the open log or view, then the program.</comment></data>
+  <data name="app.title.remote" xml:space="preserve"><value>{view} ({computer}) – BetterEventViewer</value><comment>Window title when connected to another computer.</comment></data>
+  <data name="app.title.admin" xml:space="preserve"><value>Administrator: {title}</value><comment>Window title when running as administrator, as Windows' own tools show it.</comment></data>
+  <data name="app.admin" xml:space="preserve"><value>Administrator</value><comment>Shown in the status bar when running elevated.</comment></data>
   <data name="app.notelevated" xml:space="preserve"><value>Not elevated</value></data>
   <data name="app.notelevated.tip" xml:space="preserve"><value>The Security log and log settings need administrator rights. Use File &gt; Restart as Administrator.</value></data>
 

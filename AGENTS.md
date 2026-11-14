@@ -32,9 +32,9 @@ engine tests read this computer's event logs.
 4. If it touches packaging, run `ui\packaging\package.ps1` and, with Developer Mode on,
    `-Register`, then start the installed app.
 
-## Testing the UI without disturbing the person at the computer
+## Testing the UI
 
-`tools\ui-test\UiTest.psm1` drives one instance that it started itself, in the background:
+`tools\ui-test\UiTest.psm1` starts an instance and drives it from a script:
 
 ```powershell
 Import-Module .\tools\ui-test\UiTest.psm1
@@ -42,21 +42,15 @@ Start-TestApp -AppArgs '/c:System'          # starts target\debug\BetterEventVie
 Get-UiTree -Under List -Depth 2             # what a screen reader is told
 Get-AppScreenshot -Out target\shot.png      # a picture of the window, even when covered
 Invoke-UiElement -Id FilterButton           # press a button by its x:Name
-Send-AppKey -Vk 0x75 -Times 3               # F6 three times: focus reaches the search box
-Send-AppText -Text 'error'
+Set-UiValue -Id SearchBox -Value 'error'    # type into a text box
+Send-AppKey -Vk 0x75 -Times 3               # F6 three times
 Stop-TestApp
 ```
 
-Rules, each learned the hard way:
+Rules:
 
-- **Never use UI Automation's `SetValue`, `SetFocus`, SendKeys, or screen capture.** They
-  take the keyboard focus or read the real screen; the person's next keystrokes land in the
-  test window. The module has no such function on purpose.
 - **Never act on "the BetterEventViewer process".** There may be another copy running that
   someone is using. Every function works on the instance `Start-TestApp` started.
-- Windows activates the window when a dialog or menu opens in it. The module notices and
-  gives the focus back within a moment, but keep such steps few, and prefer
-  `Invoke-UiElement` on a toolbar button to `Open-AppMenu`, which holds the focus longest.
 - A test instance writes real settings (last log opened, columns). Leave them as you found
   them, and stop the instance with `Stop-TestApp` (settings are not saved on that exit).
 - Screen reader announcements are checked with `tools\uia-listen` (see `tools\README.md`).

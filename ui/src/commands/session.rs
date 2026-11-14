@@ -72,17 +72,10 @@ impl Main {
     async fn switch_session(&self, session: Arc<evtcore::Session>) {
         self.stop_background();
         self.show_panel(Panel::None);
-        let name = session.computer.clone();
         *self.session.borrow_mut() = session;
         *self.nav.root.borrow_mut() = None;
-        self.set_text(
-            &self.title_sub,
-            &match (&name, self.is_elevated) {
-                (Some(c), _) => c.clone(),
-                (None, true) => tr!("app.admin").into(),
-                (None, false) => String::new(),
-            },
-        );
+        self.set_text(&self.view_title, "");
+        self.update_title();
         self.load_tree().await;
         if let Some(r) = self.nav.root.borrow().clone() {
             self.select_node(&r, true);

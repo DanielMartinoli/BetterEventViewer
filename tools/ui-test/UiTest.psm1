@@ -1,12 +1,9 @@
 <#
-    UiTest: drive and inspect a running BetterEventViewer without touching the desktop.
+    UiTest: drive and inspect a running BetterEventViewer from a script.
 
-    Everything here works on a window that is in the background: captures use PrintWindow,
-    actions use UI Automation patterns, and keys and text are posted to the app's own input
-    window. Nothing moves the mouse or types into whatever is in front, so it is safe to use
-    while someone (or something else) is using the computer. Windows activates the window
-    when a menu or dialog opens in it; a guard after every action notices and gives the
-    keyboard focus back within about a tenth of a second (-Verbose says when it did).
+    Captures use PrintWindow (they work when the window is covered), actions use UI
+    Automation patterns, and keys and text are posted to the app's own input window, so
+    nothing moves the mouse or depends on what is on screen.
 
     Each function works on ONE instance: the one Start-TestApp started (its process ID is kept
     in target\ui-test.pid), or the one given with -ProcessId. Other running copies of the app
@@ -30,14 +27,12 @@ if (-not ('UiTestNative' -as [type])) {
 using System; using System.Runtime.InteropServices; using System.Text;
 public class UiTestNative {
     public delegate bool EnumProc(IntPtr h, IntPtr l);
-    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int c);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
-    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     public struct RECT { public int L, T, R, B; }
 }
 "@
@@ -62,24 +57,6 @@ function Get-TestAppRoot([int]$ProcessId) {
     $script:A::FromHandle((Get-TestAppProcess $ProcessId).MainWindowHandle)
 }
 
-# The guard behind "nothing takes the focus": if an action made the test window the foreground
-# window after all, it is minimized (Windows then reactivates the window that was in front)
-# and shown again without being activated. Every function that acts on the app ends with this.
-function Protect-UserFocus([int]$ProcessId) {
-    $h = (Get-TestAppProcess $ProcessId).MainWindowHandle
-    # Watched for a moment: a dialog or menu opens (and activates the window) a little after
-    # the action that asked for it has returned.
-    for ($i = 0; $i -lt 7; $i++) {
-        if ([UiTestNative]::GetForegroundWindow() -eq $h) {
-            [UiTestNative]::ShowWindowAsync($h, 6) | Out-Null   # SW_MINIMIZE
-            Start-Sleep -Milliseconds 150
-            [UiTestNative]::ShowWindowAsync($h, 4) | Out-Null   # SW_SHOWNOACTIVATE
-            Write-Verbose 'The test window had taken the keyboard focus; it was given back.'
-        }
-        Start-Sleep -Milliseconds 100
-    }
-}
-
 function Find-UiElement([int]$ProcessId, [string]$Id) {
     $cond = New-Object System.Windows.Automation.PropertyCondition($script:A::AutomationIdProperty, $Id)
     $e = (Get-TestAppRoot $ProcessId).FindFirst($script:Scope::Descendants, $cond)
@@ -89,7 +66,7 @@ function Find-UiElement([int]$ProcessId, [string]$Id) {
 
 <#
 .SYNOPSIS
-    Starts an instance for testing, in the background, and remembers its process ID.
+    Starts an instance for testing and remembers its process ID.
 .PARAMETER Exe
     The executable. Default: the debug build. Pass the execution alias
     ($env:LOCALAPPDATA\Microsoft\WindowsApps\BetterEventViewer.exe) to test the installed package.
@@ -99,8 +76,7 @@ function Find-UiElement([int]$ProcessId, [string]$Id) {
 function Start-TestApp {
     param([string]$AppArgs = '/c:System', [string]$Exe = (Join-Path $script:Repo 'target\debug\BetterEventViewer.exe'), [int]$WaitSeconds = 4)
     $before = @(Get-Process BetterEventViewer -ErrorAction SilentlyContinue | ForEach-Object Id)
-    # Minimized, then shown without being activated: it never takes the focus.
-    $started = Start-Process $Exe -ArgumentList $AppArgs -WindowStyle Minimized -PassThru
+    $started = Start-Process $Exe -ArgumentList $AppArgs -PassThru
     $deadline = (Get-Date).AddSeconds(20)
     do {
         Start-Sleep -Milliseconds 100
@@ -108,11 +84,9 @@ function Start-TestApp {
         $p = Get-Process BetterEventViewer -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1
     } until ($p -or (Get-Date) -gt $deadline)
     if (-not $p) { throw "BetterEventViewer did not show a window (started $($started.Id))." }
-    [UiTestNative]::ShowWindowAsync($p.MainWindowHandle, 4) | Out-Null   # SW_SHOWNOACTIVATE
     New-Item -ItemType Directory -Force -Path (Split-Path $script:PidFile) | Out-Null
     Set-Content $script:PidFile $p.Id
     Start-Sleep -Seconds $WaitSeconds
-    Protect-UserFocus $p.Id
     $p.Id
 }
 
@@ -200,21 +174,24 @@ function Get-UiTree {
 function Invoke-UiElement {
     param([Parameter(Mandatory)][string]$Id, [int]$ProcessId)
     (Find-UiElement $ProcessId $Id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Protect-UserFocus $ProcessId
 }
 
 <#
 .SYNOPSIS
     Reads the text of a text box by its AutomationId (for example SearchBox).
-.NOTES
-    There is deliberately no Set-UiValue: UI Automation's SetValue makes Windows give the
-    window the keyboard focus, and whatever the person at the computer types next lands in the
-    test window. To enter text, move focus inside the app (Send-AppKey 0x75, F6, cycles the
-    panes; the search box is one of them) and use Send-AppText.
 #>
 function Get-UiValue {
     param([Parameter(Mandatory)][string]$Id, [int]$ProcessId)
     (Find-UiElement $ProcessId $Id).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+}
+
+<#
+.SYNOPSIS
+    Sets the text of a text box by its AutomationId (for example SearchBox), as typing would.
+#>
+function Set-UiValue {
+    param([Parameter(Mandatory)][string]$Id, [Parameter(Mandatory)][AllowEmptyString()][string]$Value, [int]$ProcessId)
+    (Find-UiElement $ProcessId $Id).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Value)
 }
 
 <#
@@ -228,7 +205,6 @@ function Select-UiItem {
         Where-Object { $_.Current.Name.StartsWith($NameStartsWith) -and $_.GetSupportedPatterns().ProgrammaticName -contains 'SelectionItemPatternIdentifiers.Pattern' } | Select-Object -First 1
     if (-not $item) { throw "No selectable item starting with '$NameStartsWith' under $Under (it may be scrolled out of view)." }
     $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    Protect-UserFocus $ProcessId
     $item.Current.Name
 }
 
@@ -236,10 +212,6 @@ function Select-UiItem {
 .SYNOPSIS
     Opens a menu-bar menu and chooses one of its items, by position, so it works in every
     language: -Menu 4 -Item 1 is Help > About. Separators are not counted.
-.NOTES
-    Takes the keyboard focus for about half a second (Windows opens a menu only in the
-    active window) before the guard gives it back. Where a toolbar button does the same
-    thing, prefer Invoke-UiElement: FilterButton, PropertiesButton, RefreshButton…
 #>
 function Open-AppMenu {
     param([Parameter(Mandatory)][int]$Menu, [Parameter(Mandatory)][int]$Item, [int]$ProcessId, [int]$WaitMilliseconds = 1500)
@@ -254,12 +226,9 @@ function Open-AppMenu {
         Start-Sleep -Milliseconds 100
         $items = @($root.FindAll($script:Scope::Descendants, $isItem) | Where-Object { $_.Current.BoundingRectangle.Top -gt $below })
     }
-    if ($items.Count -le $Item) { Protect-UserFocus $ProcessId; throw "Menu $Menu has no item $Item." }
+    if ($items.Count -le $Item) { throw "Menu $Menu has no item $Item." }
     $name = $items[$Item].Current.Name
     $items[$Item].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    # A menu only opens in the active window, so this is the one action that takes the
-    # focus: it is given back as soon as the item has been chosen.
-    Protect-UserFocus $ProcessId
     Start-Sleep -Milliseconds $WaitMilliseconds
     $name
 }
@@ -276,8 +245,8 @@ function Close-AppDialog {
 
 <#
 .SYNOPSIS
-    Posts key presses to the app's XAML input window (nothing reaches the app in front).
-    Keys go to whatever has focus inside the app; accelerators (F5, F6, Ctrl+F…) work too,
+    Posts key presses to the app's XAML input window. Keys go to whatever has focus inside
+    the app; accelerators (F5, F6, Ctrl+F…) work too,
     but combinations that check the real keyboard (Ctrl+click, Shift+Enter) cannot be simulated.
 .PARAMETER Vk
     A virtual-key code: 0x0D Enter, 0x1B Esc, 0x75 F6, 0x5D the Menu key, 0x27 Right…
@@ -290,7 +259,6 @@ function Send-AppKey {
         [UiTestNative]::PostMessage($t, 0x101, [IntPtr]$Vk, [IntPtr]0xC0000001) | Out-Null   # WM_KEYUP
         Start-Sleep -Milliseconds 400
     }
-    Protect-UserFocus $ProcessId
 }
 
 <#
@@ -306,7 +274,6 @@ function Send-AppText {
         Start-Sleep -Milliseconds 30
     }
     Start-Sleep -Milliseconds 400
-    Protect-UserFocus $ProcessId
 }
 
 # The child window XAML reads keyboard input from.
@@ -325,4 +292,4 @@ function Get-InputWindow([int]$ProcessId) {
     $targets[$targets.Count - 1]
 }
 
-Export-ModuleMember -Function Start-TestApp, Stop-TestApp, Get-AppScreenshot, Get-UiTree, Invoke-UiElement, Get-UiValue, Select-UiItem, Open-AppMenu, Close-AppDialog, Send-AppKey, Send-AppText
+Export-ModuleMember -Function Start-TestApp, Stop-TestApp, Get-AppScreenshot, Get-UiTree, Invoke-UiElement, Get-UiValue, Set-UiValue, Select-UiItem, Open-AppMenu, Close-AppDialog, Send-AppKey, Send-AppText

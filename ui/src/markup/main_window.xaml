@@ -8,12 +8,15 @@
         <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <Grid x:Name="AppTitleBar" MinHeight="32" Background="Transparent">
-        <StackPanel Orientation="Horizontal" Spacing="10" Margin="14,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="&#xE9D9;" Style="{StaticResource Glyph}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-            <TextBlock Text="$(app.name)" FontSize="12" VerticalAlignment="Center" />
-            <TextBlock x:Name="TitleSub" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </StackPanel>
+    <!-- The title bar. Its text is the window's title, the one Windows shows on the taskbar and
+         elsewhere (Main::update_title); the right padding keeps it clear of the caption buttons. -->
+    <Grid x:Name="AppTitleBar" MinHeight="32" Background="Transparent" Padding="14,0,140,0" ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="&#xE9D9;" Style="{StaticResource Glyph}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <TextBlock x:Name="TitleText" Grid.Column="1" Text="$(app.name)" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
     </Grid>
 
     <MenuBar x:Name="Menu" Grid.Row="1" Margin="2,0,0,0" />

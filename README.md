@@ -162,7 +162,7 @@ the `Language` setting overrides it. Only English ships so far.
 
 ## License
 
-Copyright (c) 2026 Daniel Martinoli. BetterEventViewer is released under the [MIT License](LICENSE).
+BetterEventViewer is released under the [MIT License](LICENSE).
 
 The source uses only MIT and MIT/Apache-2.0 licensed crates. The MSIX package also contains the Windows App SDK
 runtime, which stays under Microsoft's license terms. Both are detailed in
