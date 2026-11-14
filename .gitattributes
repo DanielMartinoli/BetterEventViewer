@@ -1,0 +1,7 @@
+# Text is stored with LF line endings. Batch files keep CRLF: cmd.exe misreads some LF-only files.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.ico binary

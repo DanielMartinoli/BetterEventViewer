@@ -1,0 +1,4 @@
+# One style for the whole workspace: `cargo fmt --all`.
+# Lines are wide because Win32 and WinRT calls are; short constructs stay on one line.
+max_width = 140
+use_small_heuristics = "Max"

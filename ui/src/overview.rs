@@ -1,0 +1,587 @@
+//! The panels other than the event list: the Overview and Summary page (the root node) and
+//! the folder view (the logs in a folder, with their sizes), plus opening tree nodes.
+
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+
+use evtcore::channels::{self, ChannelType};
+use evtcore::{Target, time};
+use windows_collections::IObservableVector;
+use windows_core::{IInspectable, Interface};
+use winui3::Microsoft::UI::Xaml::Controls::{Grid, ListBox, ScrollViewer};
+use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
+
+use crate::nav::{Node, NodeKind, thousands};
+use crate::rt::{self, bbox, bstr};
+use crate::settings;
+use crate::strings;
+use crate::table::{Base, Current};
+use crate::window::{Main, app};
+use crate::xaml::{self, Row, esc, find, load};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Panel {
+    None,
+    Table,
+    Folder,
+    Overview,
+}
+
+pub struct Overview {
+    pub panel: Cell<Panel>,
+    folder_panel: Grid,
+    overview_panel: ScrollViewer,
+    folder_list: RefCell<Option<ListBox>>,
+    folder_items: IObservableVector<IInspectable>,
+    folder_nodes: RefCell<Vec<(Rc<Node>, Row)>>,
+    folder_version: Cell<u64>,
+    summary_version: Cell<u64>,
+    top: RefCell<Vec<SummaryRow>>,
+}
+
+#[derive(Clone, Debug)]
+struct SummaryRow {
+    class: usize,
+    event_id: u16,
+    provider: String,
+    channel: String,
+    counts: [u64; 3],
+}
+
+/// The folder view. `{W1}`… are the column widths, which follow the system's text size.
+const FOLDER: &str = include_str!("markup/folder_view.xaml");
+
+/// A file size as Windows writes it.
+pub fn size_text(bytes: u64) -> String {
+    strings::size(bytes)
+}
+
+/// The name of a summary class: the levels 1 to 4, then 5 Audit Success and 6 Audit Failure.
+fn class_name(class: usize) -> &'static str {
+    match class {
+        5 => strings::level(6),
+        6 => strings::level(7),
+        c => strings::level(c),
+    }
+}
+
+/// What a screen reader says for a row of the folder view.
+fn folder_row_name(name: &str, kind: &str, count: &str, size: &str, modified: &str) -> String {
+    let mut parts = vec![name.to_string(), kind.to_string()];
+    if !count.is_empty() {
+        parts.push(tr!("folder.say.count", count = count));
+    }
+    if !size.is_empty() {
+        parts.push(size.to_string());
+    }
+    if !modified.is_empty() {
+        parts.push(tr!("folder.say.modified", time = modified));
+    }
+    parts.join(", ")
+}
+
+const CLASS_GLYPHS: [&str; 7] = ["", "\u{EB90}", "\u{E783}", "\u{E7BA}", "\u{E946}", "\u{E8FB}", "\u{E711}"];
+const CLASS_BRUSHES: [&str; 7] = [
+    "",
+    "SystemFillColorCriticalBrush",
+    "SystemFillColorCriticalBrush",
+    "SystemFillColorCautionBrush",
+    "InfoBrush",
+    "SystemFillColorSuccessBrush",
+    "SystemFillColorCriticalBrush",
+];
+
+impl Overview {
+    pub fn new(fe: &FrameworkElement) -> Overview {
+        Overview {
+            panel: Cell::new(Panel::None),
+            folder_panel: find(fe, "FolderPanel"),
+            overview_panel: find(fe, "OverviewPanel"),
+            folder_list: RefCell::new(None),
+            folder_items: IObservableVector::<IInspectable>::from(Vec::new()),
+            folder_nodes: RefCell::new(Vec::new()),
+            folder_version: Cell::new(0),
+            summary_version: Cell::new(0),
+            top: RefCell::new(Vec::new()),
+        }
+    }
+}
+
+impl Main {
+    pub fn show_panel(&self, panel: Panel) {
+        if panel != Panel::Table {
+            self.stop_background();
+            self.table.generation.set(self.table.generation.get() + 1);
+            *self.table.current.borrow_mut() = None;
+            self.preview.view.clear();
+        }
+        self.overview.panel.set(panel);
+        self.apply_preview_layout();
+        let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
+        let _ = self.table.scroller.SetVisibility(v(panel == Panel::Table));
+        let _ = self.overview.folder_panel.SetVisibility(v(panel == Panel::Folder));
+        let _ = self.overview.overview_panel.SetVisibility(v(panel == Panel::Overview));
+        let _ = self.content_message.SetVisibility(Visibility::Collapsed);
+        if panel != Panel::Table {
+            let _ = self.progress.SetVisibility(Visibility::Collapsed);
+            self.set_text(&self.view_info, "");
+        }
+        let fe: FrameworkElement = self.root.cast().unwrap();
+        let _ = find::<FrameworkElement>(&fe, "Chips").SetVisibility(v(panel == Panel::Table));
+        let _ = self.search.SetVisibility(v(panel == Panel::Table));
+        let _ = find::<FrameworkElement>(&fe, "SearchOptions").SetVisibility(v(panel == Panel::Table));
+        self.update_log_commands();
+    }
+
+    /// Opens a tree node in the content area.
+    pub fn open_node(&self, node: &Rc<Node>) {
+        settings::set(settings::key::LAST_NODE, &node.key());
+        match &node.kind {
+            NodeKind::Overview => {
+                self.set_view_title(tr!("overview.title"));
+                self.show_panel(Panel::Overview);
+                rt::spawn(async { app().show_overview().await });
+            }
+            NodeKind::Folder | NodeKind::CustomViews | NodeKind::SavedLogs => self.show_folder(node),
+            NodeKind::Channel(c) => self.show_events(Current {
+                key: node.key(),
+                title: match node.parent() {
+                    Some(p) if node.depth > 2 => format!("{} \u{203A} {}", p.name(), node.name()),
+                    _ => node.name(),
+                },
+                base: Base::Channel(c.clone()),
+                filter: Default::default(),
+                custom_xml: None,
+            }),
+            NodeKind::AdminEvents => {
+                let channels = self.nav.admin_channels();
+                self.show_events(Current {
+                    key: node.key(),
+                    title: tr!("nav.adminevents").into(),
+                    base: Base::List(evtcore::filter::administrative_events(&channels)),
+                    filter: Default::default(),
+                    custom_xml: None,
+                });
+            }
+            NodeKind::View(v) => self.show_events(Current {
+                key: node.key(),
+                title: v.name.clone(),
+                base: Base::List(v.query.clone()),
+                filter: Default::default(),
+                custom_xml: None,
+            }),
+            NodeKind::SavedLog(p) => self.show_events(Current {
+                key: node.key(),
+                title: node.name(),
+                base: Base::File(p.clone()),
+                filter: Default::default(),
+                custom_xml: None,
+            }),
+        }
+    }
+
+    /// Opens what the command line asks for (like eventvwr's /c: and /l: switches), else
+    /// the node shown last time.
+    pub async fn open_startup(&self) {
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        for a in &args {
+            let lower = a.to_ascii_lowercase();
+            if let Some(c) = lower.strip_prefix("/c:").map(|_| &a[3..]) {
+                if let Some(n) = self.nav.find_channel(c.trim_matches('"')) {
+                    self.select_node(&n, true);
+                    self.focus_tree();
+                    return;
+                }
+            } else if let Some(f) = lower.strip_prefix("/l:").map(|_| &a[3..]) {
+                self.open_log_file(f.trim_matches('"'));
+                self.focus_tree();
+                return;
+            } else if let Some(f) = lower.strip_prefix("/v:").map(|_| &a[3..]) {
+                if let Some(v) = evtcore::views::read(std::path::Path::new(f.trim_matches('"'))) {
+                    self.show_events(Current {
+                        key: format!("view:{}", v.file.display()),
+                        title: v.name.clone(),
+                        base: Base::List(v.query.clone()),
+                        filter: Default::default(),
+                        custom_xml: None,
+                    });
+                    return;
+                }
+            } else if !a.starts_with('/') && std::path::Path::new(a).is_file() {
+                self.open_log_file(a);
+                return;
+            }
+        }
+        let last = settings::get(settings::key::LAST_NODE).unwrap_or_else(|| "overview".into());
+        let node = self.nav.find_key(&last).or_else(|| self.nav.root.borrow().clone());
+        if let Some(n) = node {
+            self.select_node(&n, true);
+            self.focus_tree();
+        }
+    }
+
+    pub fn open_log_file(&self, path: &str) {
+        let full = std::fs::canonicalize(path)
+            .map(|p| p.to_string_lossy().trim_start_matches(r"\\?\").to_string())
+            .unwrap_or_else(|_| path.to_string());
+        if let Some(n) = self.add_saved_log(&full) {
+            self.select_node(&n, true);
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Folder view
+    // -----------------------------------------------------------------------------------------
+
+    fn ensure_folder_list(&self) -> Option<ListBox> {
+        if let Some(l) = self.overview.folder_list.borrow().clone() {
+            return Some(l);
+        }
+        // Column widths at the standard text size, scaled with the system's text size.
+        let scale = self.text_scale.get();
+        let mut markup = FOLDER.to_string();
+        for (i, w) in [120.0, 130.0, 100.0, 170.0].iter().enumerate() {
+            markup = markup.replace(&format!("{{W{}}}", i + 1), &format!("{:.0}", w * scale));
+        }
+        let grid: Grid = load(&markup).ok()?;
+        let fe: FrameworkElement = grid.cast().ok()?;
+        let list: ListBox = find(&fe, "FolderList");
+        list.SetItemsSource(&self.overview.folder_items).ok()?;
+        rt::keep(list.DoubleTapped(|_, _| {
+            app().open_folder_item();
+            Ok(())
+        }));
+        rt::keep(list.KeyDown(|_, args| {
+            if let Some(a) = args.as_ref()
+                && a.Key().unwrap_or_default() == windows::System::VirtualKey::Enter
+            {
+                app().open_folder_item();
+                let _ = a.SetHandled(true);
+            }
+            Ok(())
+        }));
+        let _ = self.overview.folder_panel.Children().and_then(|c| c.Append(&grid));
+        *self.overview.folder_list.borrow_mut() = Some(list.clone());
+        Some(list)
+    }
+
+    fn open_folder_item(&self) {
+        let Some(list) = self.overview.folder_list.borrow().clone() else { return };
+        let idx = list.SelectedIndex().unwrap_or(-1);
+        let node = (idx >= 0).then(|| self.overview.folder_nodes.borrow().get(idx as usize).map(|n| n.0.clone())).flatten();
+        if let Some(n) = node {
+            self.select_node(&n, true);
+        }
+    }
+
+    pub fn show_folder(&self, node: &Rc<Node>) {
+        self.set_view_title(&node.name());
+        self.show_panel(Panel::Folder);
+        if self.ensure_folder_list().is_none() {
+            return;
+        }
+        let children: Vec<Rc<Node>> = node.children.borrow().clone();
+        let version = self.overview.folder_version.get() + 1;
+        self.overview.folder_version.set(version);
+        let mut rows = Vec::new();
+        for c in &children {
+            let (ty, glyph) = match &c.kind {
+                NodeKind::Channel(_) => (c.channel_type.get().name().to_string(), "\u{E7C3}"),
+                NodeKind::SavedLog(_) => (tr!("logtype.saved").to_string(), "\u{E8E5}"),
+                NodeKind::View(_) | NodeKind::AdminEvents => (tr!("logtype.view").to_string(), "\u{E71C}"),
+                _ => (tr!("logtype.folder").to_string(), "\u{E8B7}"),
+            };
+            let count = c.count.get().map(thousands).unwrap_or_default();
+            let row = xaml::row(&[
+                ("Id", bbox(c.id)),
+                ("Glyph", bstr(glyph)),
+                ("Name", bstr(&c.name())),
+                ("Type", bstr(&ty)),
+                ("Count", bstr(&count)),
+                ("Say", bstr(&folder_row_name(&c.name(), &ty, &count, "", ""))),
+                ("Size", bstr("")),
+                ("Modified", bstr("")),
+                ("Opacity", bbox(if c.enabled.get() { 1.0f64 } else { 0.55 })),
+            ]);
+            rows.push((c.clone(), row));
+        }
+        let boxed: Vec<Option<IInspectable>> = rows.iter().map(|(_, r)| r.cast().ok()).collect();
+        *self.overview.folder_nodes.borrow_mut() = rows;
+        let _ = self.overview.folder_items.ReplaceAll(&boxed);
+        let n = children.len();
+        self.set_text(&self.view_info, &trn!("folder.items", n));
+
+        // Sizes and dates, read in the background.
+        let logs: Vec<(i64, String, bool)> = children
+            .iter()
+            .filter_map(|c| match &c.kind {
+                NodeKind::Channel(ch) => Some((c.id, ch.clone(), false)),
+                NodeKind::SavedLog(p) => Some((c.id, p.clone(), true)),
+                _ => None,
+            })
+            .collect();
+        if logs.is_empty() {
+            return;
+        }
+        let session = self.session();
+        rt::spawn(async move {
+            let info = rt::background(move || {
+                logs.into_iter().map(|(id, p, f)| (id, channels::log_info(&session, &p, f).ok())).collect::<Vec<_>>()
+            })
+            .await;
+            let m = app();
+            if m.overview.folder_version.get() != version {
+                return;
+            }
+            let rows = m.overview.folder_nodes.borrow();
+            for (id, i) in info {
+                let Some((node, row)) = rows.iter().find(|(n, _)| n.id == id) else { continue };
+                if let Some(i) = i {
+                    let (count, size) = (thousands(i.records), size_text(i.file_size));
+                    let modified = if i.written > 0 { m.format_time(i.written) } else { String::new() };
+                    xaml::set(row, "Count", &bstr(&count));
+                    xaml::set(row, "Size", &bstr(&size));
+                    xaml::set(row, "Modified", &bstr(&modified));
+                    let kind = match &node.kind {
+                        NodeKind::Channel(_) => node.channel_type.get().name(),
+                        _ => tr!("logtype.saved"),
+                    };
+                    xaml::set(row, "Say", &bstr(&folder_row_name(&node.name(), kind, &count, &size, &modified)));
+                    node.set_count(Some(i.records));
+                }
+            }
+        });
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Overview and Summary
+    // -----------------------------------------------------------------------------------------
+
+    pub async fn show_overview(&self) {
+        let version = self.overview.summary_version.get() + 1;
+        self.overview.summary_version.set(version);
+        self.render_overview(None);
+        let _ = self.progress.SetVisibility(Visibility::Visible);
+        let mut channels = self.nav.admin_channels();
+        if !self.is_elevated {
+            channels.retain(|c| !c.eq_ignore_ascii_case("Security"));
+        }
+        let session = self.session();
+        let started = std::time::Instant::now();
+        let summary = rt::background(move || summarize(&session, &channels)).await;
+        if self.overview.summary_version.get() != version || self.overview.panel.get() != Panel::Overview {
+            return;
+        }
+        let _ = self.progress.SetVisibility(Visibility::Collapsed);
+        self.render_overview(Some(summary));
+        self.set_status_quiet(&tr!("status.summary", seconds = strings::seconds(started.elapsed())));
+    }
+
+    fn render_overview(&self, summary: Option<Vec<SummaryRow>>) {
+        let mut totals = [[0u64; 3]; 7];
+        if let Some(s) = &summary {
+            for r in s {
+                for k in 0..3 {
+                    totals[r.class][k] += r.counts[k];
+                }
+            }
+        }
+        let mut cards = String::new();
+        for (i, class) in (1..=6).enumerate() {
+            let t = totals[class];
+            let value = |k: usize| if summary.is_some() { thousands(t[k]) } else { "…".into() };
+            cards.push_str(&format!(
+                r#"<Border Grid.Column="{i}" Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}" BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}"
+                           BorderThickness="1" CornerRadius="6" Padding="12,10">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" Foreground="{{ThemeResource {brush}}}" />
+                            <TextBlock Text="{name}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{week}" FontSize="22" FontWeight="SemiBold" /><TextBlock Text="$(overview.card.week)" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,4" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" /></StackPanel>
+                        <TextBlock FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Text="{detail}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>"#,
+                glyph = esc(CLASS_GLYPHS[class]),
+                brush = CLASS_BRUSHES[class],
+                name = esc(class_name(class)),
+                week = value(2),
+                detail = esc(&tr!("overview.card.detail", hour = value(0), day = value(1))),
+            ));
+        }
+        let mut top_rows = String::new();
+        let top: Vec<SummaryRow> =
+            summary.clone().unwrap_or_default().into_iter().filter(|r| r.class != 4 && r.class != 5).take(40).collect();
+        // Column widths at the standard text size, scaled with the system's text size.
+        let scale = self.text_scale.get();
+        let columns = format!(
+            r#"<ColumnDefinition Width="{:.0}" /><ColumnDefinition Width="{:.0}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="{:.0}" />
+                            <ColumnDefinition Width="{w:.0}" /><ColumnDefinition Width="{w:.0}" /><ColumnDefinition Width="{w:.0}" />"#,
+            20.0 * scale,
+            70.0 * scale,
+            220.0 * scale,
+            w = 80.0 * scale
+        );
+        for (i, r) in top.iter().enumerate() {
+            let say = tr!(
+                "overview.row",
+                level = class_name(r.class),
+                id = r.event_id,
+                source = r.provider,
+                log = channels::display_name(&r.channel),
+                hour = thousands(r.counts[0]),
+                day = thousands(r.counts[1]),
+                week = thousands(r.counts[2])
+            );
+            top_rows.push_str(&format!(
+                r#"<Button x:Name="Top{i}" Style="{{StaticResource HeaderButton}}" MinHeight="28" FontSize="13" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        AutomationProperties.Name="{say}">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            {columns}
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" />
+                        <TextBlock Grid.Column="1" Text="{id}" />
+                        <TextBlock Grid.Column="2" Text="{src}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="3" Text="{log}" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                        <TextBlock Grid.Column="4" Text="{h}" TextAlignment="Right" />
+                        <TextBlock Grid.Column="5" Text="{d}" TextAlignment="Right" />
+                        <TextBlock Grid.Column="6" Text="{w}" TextAlignment="Right" />
+                    </Grid>
+                </Button>"#,
+                say = esc(&say),
+                glyph = esc(CLASS_GLYPHS[r.class]),
+                brush = CLASS_BRUSHES[r.class],
+                id = r.event_id,
+                src = esc(&r.provider),
+                log = esc(&channels::display_name(&r.channel)),
+                h = thousands(r.counts[0]),
+                d = thousands(r.counts[1]),
+                w = thousands(r.counts[2]),
+            ));
+        }
+        let status = match &summary {
+            None => tr!("overview.reading").to_string(),
+            Some(_) => tr!("overview.refreshed", time = time::display_local(time::now(), false)),
+        };
+        let top_section = if summary.is_some() && top.is_empty() {
+            r#"<TextBlock Text="$(overview.none)" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />"#
+                .to_string()
+        } else {
+            format!(
+                r#"<StackPanel Spacing="2">
+                    <Grid ColumnSpacing="10" Padding="10,0,6,4">
+                        <Grid.ColumnDefinitions>
+                            {columns}
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="1" Text="$(col.eventid)" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                        <TextBlock Grid.Column="2" Text="$(col.source)" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                        <TextBlock Grid.Column="3" Text="$(col.log)" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                        <TextBlock Grid.Column="4" Text="$(overview.hour)" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                        <TextBlock Grid.Column="5" Text="$(overview.day)" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                        <TextBlock Grid.Column="6" Text="$(overview.week)" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                    </Grid>
+                    {top_rows}
+                </StackPanel>"#
+            )
+        };
+        let xaml = format!(
+            r#"<StackPanel {{NS}} Padding="22,18,22,24" Spacing="14" MaxWidth="1200" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="$(overview.title)" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="{status}" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                </StackPanel>
+                <TextBlock Text="$(overview.summary)" Style="{{StaticResource Section}}" Margin="0,6,0,0" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    {cards}
+                </Grid>
+                <TextBlock Text="$(overview.problems)" Style="{{StaticResource Section}}" Margin="0,6,0,0" />
+                <TextBlock Text="$(overview.problems.hint)" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Margin="0,-10,0,0" />
+                {top_section}
+            </StackPanel>"#,
+            status = esc(&status),
+        );
+        let Ok(panel) = load::<FrameworkElement>(&xaml) else { return };
+        for i in 0..top.len() {
+            let b: winui3::Microsoft::UI::Xaml::Controls::Button = find(&panel, &format!("Top{i}"));
+            rt::keep(b.Click(move |_, _| {
+                app().open_summary_row(i);
+                Ok(())
+            }));
+        }
+        *self.overview.top.borrow_mut() = top;
+        let _ = self.overview.overview_panel.SetContent(&panel);
+    }
+
+    fn open_summary_row(&self, i: usize) {
+        let Some(r) = self.overview.top.borrow().get(i).cloned() else { return };
+        let Some(node) = self.nav.find_channel(&r.channel) else { return };
+        self.select_node(&node, true);
+        let q = if r.provider.contains(' ') {
+            format!("id:{} source:\"{}\"", r.event_id, r.provider)
+        } else {
+            format!("id:{} source:{}", r.event_id, r.provider)
+        };
+        self.set_search_text(&q);
+    }
+}
+
+/// Counts events of the last 7 days in the administrative logs by type, ID, source and log.
+fn summarize(session: &Arc<evtcore::Session>, channels: &[String]) -> Vec<SummaryRow> {
+    let paths: Vec<(String, bool)> = channels.iter().map(|c| (c.clone(), false)).collect();
+    let q = evtcore::filter::query_list(&paths, "*[System[TimeCreated[timediff(@SystemTime) &lt;= 604800000]]]", None);
+    let now = time::now();
+    let hour = now.saturating_sub(3600 * 10_000_000);
+    let day = now.saturating_sub(86400 * 10_000_000);
+    // (class, event ID, source, log) -> counts for the last hour, 24 hours and 7 days.
+    type Key = (usize, u16, Arc<str>, Arc<str>);
+    let mut map: HashMap<Key, [u64; 3]> = HashMap::new();
+    let cancel = AtomicBool::new(false);
+    let _ = evtcore::query::load(session, &Target::List(q), true, false, &cancel, |batch| {
+        for e in batch {
+            let class = if e.keywords & 0x0020_0000_0000_0000 != 0 {
+                5
+            } else if e.keywords & 0x0010_0000_0000_0000 != 0 {
+                6
+            } else {
+                (e.level_class() as usize).min(4)
+            };
+            let c = map.entry((class, e.event_id, e.provider.clone(), e.channel.clone())).or_default();
+            c[2] += 1;
+            if e.time >= day {
+                c[1] += 1;
+            }
+            if e.time >= hour {
+                c[0] += 1;
+            }
+        }
+        true
+    });
+    let mut rows: Vec<SummaryRow> = map
+        .into_iter()
+        .map(|((class, event_id, provider, channel), counts)| SummaryRow {
+            class,
+            event_id,
+            provider: provider.to_string(),
+            channel: channel.to_string(),
+            counts,
+        })
+        .collect();
+    let severity = |c: usize| match c {
+        1 => 0,
+        2 => 1,
+        6 => 2,
+        3 => 3,
+        _ => 4,
+    };
+    rows.sort_by(|a, b| severity(a.class).cmp(&severity(b.class)).then(b.counts[1].cmp(&a.counts[1])).then(b.counts[2].cmp(&a.counts[2])));
+    let _ = ChannelType::Admin;
+    rows
+}

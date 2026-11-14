@@ -1,0 +1,215 @@
+<!-- The main window. Loaded by xaml::load: {NS} stands for the XAML namespaces, a dollar sign and a key in brackets for a text from the string table (see strings.rs). {FLOW} sets the reading direction. -->
+<Grid {NS} x:Name="Root" RequestedTheme="{Binding [Theme]}" {FLOW}>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Grid x:Name="AppTitleBar" MinHeight="32" Background="Transparent">
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="14,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="&#xE9D9;" Style="{StaticResource Glyph}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <TextBlock Text="$(app.name)" FontSize="12" VerticalAlignment="Center" />
+            <TextBlock x:Name="TitleSub" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+    </Grid>
+
+    <MenuBar x:Name="Menu" Grid.Row="1" Margin="2,0,0,0" />
+
+    <Grid x:Name="ToolBar" Grid.Row="2" Padding="6,0,8,6" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+            <Button x:Name="TreeButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.tree)"
+                    ToolTipService.ToolTip="$(toolbar.tree.tip;key=Ctrl+B)">
+                <TextBlock Text="&#xE700;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Border Width="1" Margin="5,7" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Button x:Name="RefreshButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.refresh)"
+                    ToolTipService.ToolTip="$(toolbar.refresh.tip;key=F5)">
+                <TextBlock Text="&#xE72C;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Button x:Name="LiveButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.live.on)">
+                <TextBlock x:Name="LiveGlyph" Text="&#xE769;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Border Width="1" Margin="5,7" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Button x:Name="FilterButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.filter)"
+                    ToolTipService.ToolTip="$(toolbar.filter.tip;key=Ctrl+Shift+F)">
+                <TextBlock Text="&#xE71C;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Button x:Name="ClearFilterButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.clearfilter)"
+                    ToolTipService.ToolTip="$(toolbar.clearfilter.tip)" IsEnabled="False">
+                <TextBlock Text="&#xE894;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Border Width="1" Margin="5,7" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Button x:Name="SaveButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.save)"
+                    ToolTipService.ToolTip="$(toolbar.save.tip;key=Ctrl+S)">
+                <TextBlock Text="&#xE74E;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Button x:Name="PropertiesButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.properties)"
+                    ToolTipService.ToolTip="$(toolbar.properties.tip)">
+                <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" />
+            </Button>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="6,0,0,0">
+            <TextBlock x:Name="ViewTitle" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock x:Name="ViewInfo" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel x:Name="Chips" Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+            <ToggleButton x:Name="Chip1" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.critical)">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="&#xEB90;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock x:Name="ChipCount1" Text="0" />
+                </StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="Chip2" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.error)">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="&#xE783;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock x:Name="ChipCount2" Text="0" />
+                </StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="Chip3" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.warning)">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                    <TextBlock x:Name="ChipCount3" Text="0" />
+                </StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="Chip4" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.information)">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="&#xE946;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource InfoBrush}" />
+                    <TextBlock x:Name="ChipCount4" Text="0" />
+                </StackPanel>
+            </ToggleButton>
+            <ToggleButton x:Name="Chip5" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.verbose)">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="&#xE8FD;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="ChipCount5" Text="0" />
+                </StackPanel>
+            </ToggleButton>
+        </StackPanel>
+        <Grid Grid.Column="3" Width="360" ColumnSpacing="2" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" IsSpellCheckEnabled="False" AutomationProperties.Name="$(search.name)"
+                     AutomationProperties.HelpText="$(search.help)"
+                     PlaceholderText="$(search.placeholder;key=Ctrl+F)"
+                     ToolTipService.ToolTip="$(search.tip)" />
+            <Button x:Name="SearchOptions" Grid.Column="1" Style="{StaticResource ToolButton}" MinWidth="28" AutomationProperties.Name="$(search.options)"
+                    ToolTipService.ToolTip="$(search.options.tip)">
+                <Grid>
+                    <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="11" />
+                    <Ellipse x:Name="SearchOptionsDot" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0"
+                             Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                </Grid>
+            </Button>
+        </Grid>
+    </Grid>
+
+    <Grid Grid.Row="3" Margin="6,0,6,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="TreeColumn" Width="300" MinWidth="0" />
+            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="TreeCard" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1" CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border x:Name="TreeRowHeight" Height="24" Visibility="Collapsed" />
+                <TextBox x:Name="TreeSearch" Margin="6,6,6,2" IsSpellCheckEnabled="False" AutomationProperties.Name="$(tree.search.name)"
+                         PlaceholderText="$(tree.search.placeholder;key=Ctrl+L)" />
+                <ListBox x:Name="Tree" Grid.Row="1" SelectionMode="Single" Padding="0,2,0,4" Background="Transparent"
+                         ItemContainerStyle="{StaticResource DenseRow}" AutomationProperties.Name="$(tree.name)"
+                         AutomationProperties.HelpText="$(tree.help)"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerTransitions>
+                        <TransitionCollection />
+                    </ListBox.ItemContainerTransitions>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="{Binding [Indent]}" ColumnSpacing="5" Background="Transparent" MinHeight="{Binding Height, ElementName=TreeRowHeight}"
+                                  Opacity="{Binding [Opacity]}" ToolTipService.ToolTip="{Binding [Tip]}" AutomationProperties.Name="{Binding [Say]}" AutomationProperties.AccessibilityView="Raw">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" MinWidth="16" />
+                                    <ColumnDefinition Width="Auto" MinWidth="16" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="Chevron" Background="Transparent" Visibility="{Binding [ChevronVis]}">
+                                    <TextBlock Text="{Binding [Chevron]}" Style="{StaticResource Glyph}" FontSize="9"
+                                               IsHitTestVisible="False" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{Binding [Glyph]}" Style="{StaticResource Glyph}" HorizontalAlignment="Left"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Column="2" Text="{Binding [Name]}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" />
+                                <TextBlock Grid.Column="3" Text="{Binding [Count]}" VerticalAlignment="Center" FontSize="11" Margin="0,0,2,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <ContentControl x:Name="TreeSplitter" Grid.Column="1" Style="{StaticResource Splitter}" AutomationProperties.Name="$(splitter.tree)"
+                        AutomationProperties.HelpText="$(splitter.help)" AutomationProperties.LocalizedControlType="$(splitter.type)" />
+
+        <Grid x:Name="MainArea" Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="80" />
+                <RowDefinition Height="4" />
+                <RowDefinition x:Name="PreviewRow" Height="300" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="200" />
+                <ColumnDefinition Width="0" />
+                <ColumnDefinition x:Name="PreviewCol" Width="0" />
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="ContentCard" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="8">
+                <Grid>
+                    <ScrollViewer x:Name="TableScroller" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" />
+                    <Grid x:Name="FolderPanel" Visibility="Collapsed" />
+                    <ScrollViewer x:Name="OverviewPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" />
+                    <TextBlock x:Name="ContentMessage" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="24"
+                               TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ProgressBar x:Name="LoadProgress" IsIndeterminate="True" VerticalAlignment="Top" Margin="8,1,8,0" Visibility="Collapsed"
+                                 AutomationProperties.Name="$(progress.loading)" />
+                </Grid>
+            </Border>
+
+            <ContentControl x:Name="PreviewSplitter" Grid.Row="1" Style="{StaticResource Splitter}" AutomationProperties.Name="$(splitter.preview)"
+                            AutomationProperties.HelpText="$(splitter.help)" AutomationProperties.LocalizedControlType="$(splitter.type)" />
+
+            <Grid x:Name="PreviewCard" Grid.Row="2" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" />
+        </Grid>
+    </Grid>
+
+    <Grid x:Name="StatusBar" Grid.Row="4" Padding="10,3,10,4" ColumnSpacing="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="StatusLeft" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="StatusMid" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="StatusRight" Grid.Column="2" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Grid>
+</Grid>

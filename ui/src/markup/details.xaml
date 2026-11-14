@@ -1,0 +1,118 @@
+<!-- The event details view (preview pane and Event Properties). Loaded by xaml::load: {NS} stands for the XAML namespaces, a dollar sign and a key in brackets for a text from the string table (see strings.rs). -->
+<Grid {NS}>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid Padding="14,10,8,2" ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid MinWidth="20" VerticalAlignment="Top" Margin="0,3,0,0">
+            <TextBlock x:Name="IcRed" Text="&#xE783;" Style="{StaticResource Glyph}" FontSize="16" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed" />
+            <TextBlock x:Name="IcYellow" Text="&#xE7BA;" Style="{StaticResource Glyph}" FontSize="16" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+            <TextBlock x:Name="IcBlue" Text="&#xE946;" Style="{StaticResource Glyph}" FontSize="16" Foreground="{ThemeResource InfoBrush}" Visibility="Collapsed" />
+            <TextBlock x:Name="IcGrey" Text="&#xE8FD;" Style="{StaticResource Glyph}" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+            <!-- The colours of the search highlight, read from here so they follow the theme. -->
+            <TextBlock x:Name="HighlightBack" Foreground="{ThemeResource SearchHighlightBrush}" Visibility="Collapsed" />
+            <TextBlock x:Name="HighlightText" Foreground="{ThemeResource SearchHighlightTextBrush}" Visibility="Collapsed" />
+        </Grid>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock x:Name="Title" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock x:Name="Sub" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" VerticalAlignment="Top">
+            <Button x:Name="PrevButton" Style="{StaticResource ToolButton}" Visibility="Collapsed" AutomationProperties.Name="$(details.previous)"
+                    ToolTipService.ToolTip="$(details.previous)">
+                <TextBlock Text="&#xE70E;" Style="{StaticResource Glyph}" FontSize="12" />
+            </Button>
+            <Button x:Name="NextButton" Style="{StaticResource ToolButton}" Visibility="Collapsed" AutomationProperties.Name="$(details.next)"
+                    ToolTipService.ToolTip="$(details.next)">
+                <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="12" />
+            </Button>
+            <Button x:Name="CopilotButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.copilot)"
+                    ToolTipService.ToolTip="$(details.copilot.tip)">
+                <TextBlock Text="&#x2728;" FontFamily="Segoe UI Symbol" IsColorFontEnabled="False" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           AutomationProperties.AccessibilityView="Raw" />
+            </Button>
+            <Button x:Name="CopyButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.copy)"
+                    ToolTipService.ToolTip="$(details.copy.tip;key=Ctrl+C)">
+                <TextBlock Text="&#xE8C8;" Style="{StaticResource Glyph}" FontSize="13" />
+            </Button>
+            <Button x:Name="OpenButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.open)"
+                    ToolTipService.ToolTip="$(details.open.tip;key=Enter)">
+                <TextBlock Text="&#xE8A7;" Style="{StaticResource Glyph}" FontSize="13" />
+            </Button>
+        </StackPanel>
+    </Grid>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,0,8,0" Spacing="2">
+        <RadioButton x:Name="Tab0" Style="{StaticResource Tab}" Content="$(details.tab.general)" />
+        <RadioButton x:Name="Tab1" Style="{StaticResource Tab}" Content="$(details.tab.details)" />
+        <RadioButton x:Name="Tab2" Style="{StaticResource Tab}" Content="$(details.tab.xml)" />
+    </StackPanel>
+    <Border Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+        <Grid>
+            <!-- The panes take focus so they can be scrolled with the keyboard. -->
+            <ScrollViewer x:Name="General" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" Padding="14,10,14,12"
+                          IsTabStop="True" UseSystemFocusVisuals="True" AutomationProperties.Name="$(details.tab.general)">
+                <StackPanel Spacing="14">
+                    <TextBlock x:Name="Message" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <Grid ColumnSpacing="12" RowSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="$(details.log)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FLog" Grid.Column="1" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Column="2" Text="$(details.logged)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FLogged" Grid.Column="3" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="1" Text="$(details.source)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FSource" Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="$(details.task)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FTask" Grid.Row="1" Grid.Column="3" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="2" Text="$(details.eventid)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FEventId" Grid.Row="2" Grid.Column="1" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="$(details.keywords)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FKeywords" Grid.Row="2" Grid.Column="3" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="3" Text="$(details.level)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FLevel" Grid.Row="3" Grid.Column="1" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="$(details.user)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FUser" Grid.Row="3" Grid.Column="3" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="4" Text="$(details.opcode)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FOpcode" Grid.Row="4" Grid.Column="1" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="4" Grid.Column="2" Text="$(details.computer)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FComputer" Grid.Row="4" Grid.Column="3" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="5" Text="$(details.process)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FProcess" Grid.Row="5" Grid.Column="1" Style="{StaticResource FieldValue}" />
+                        <TextBlock Grid.Row="5" Grid.Column="2" Text="$(details.record)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FRecord" Grid.Row="5" Grid.Column="3" Style="{StaticResource FieldValue}" />
+                        <TextBlock x:Name="LCorrelation" Grid.Row="6" Text="$(details.correlation)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock x:Name="FCorrelation" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource FieldValue}" />
+                    </Grid>
+                    <HyperlinkButton x:Name="SearchWeb" Content="$(details.searchweb)" Padding="0" />
+                </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer x:Name="Details" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                          HorizontalScrollMode="Auto" Padding="14,10,14,12" FlowDirection="LeftToRight"
+                          IsTabStop="True" UseSystemFocusVisuals="True" AutomationProperties.Name="$(details.tab.details)">
+                <TextBlock x:Name="Friendly" FontFamily="Cascadia Mono, Consolas" FontSize="12" IsTextSelectionEnabled="True" />
+            </ScrollViewer>
+            <TextBox x:Name="Xml" Visibility="Collapsed" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FlowDirection="LeftToRight"
+                     FontFamily="Cascadia Mono, Consolas" FontSize="12" BorderThickness="0" Background="Transparent" Margin="4,4,4,4"
+                     AutomationProperties.Name="$(details.xml.name)"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            <TextBlock x:Name="Empty" Text="$(details.empty)" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="24"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Grid>
+    </Border>
+</Grid>

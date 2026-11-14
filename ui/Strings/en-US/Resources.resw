@@ -1,0 +1,563 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  BetterEventViewer's text, in English: the source that translations are made from.
+
+  To translate: copy this file to Strings\<language>\Resources.resw (for example Strings\de-DE)
+  and translate each <value>. A language folder in the source tree is built into the program;
+  one placed next to BetterEventViewer.exe is picked up without rebuilding.
+
+  - {name} is filled in by the program. Keep the braces and the name; move it where the
+    sentence needs it.
+  - & in a menu text comes before the access key (the underlined letter). Pick a letter that
+    is free in the same menu, or add one in brackets as East Asian menus do: ファイル(&amp;F).
+  - Entries ending in .one / .other are plural forms. Add .zero, .two, .few or .many if the
+    language has those forms, and leave out the ones it does not use.
+  - Leave untranslated: search syntax (id:, source:, level:, -word), log names such as
+    Application and System, and file name patterns.
+  - A <comment> explains where a text is used when that is not obvious.
+
+  Run the program with /lang:qps-ploc to see a pseudo-translation made from this file: text
+  that stays plain English is not in this file, and text cut off at "]" does not fit.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <!-- The installed package (Settings > Apps, Open with) -->
+  <data name="manifest.description" xml:space="preserve"><value>A fast event log viewer for Windows.</value></data>
+  <data name="manifest.filetype" xml:space="preserve"><value>Event log file</value><comment>The name of .evtx, .evt and .etl files in Open with.</comment></data>
+
+  <!-- Application -->
+  <data name="app.name" xml:space="preserve"><value>BetterEventViewer</value><comment>The product name: not translated.</comment></data>
+  <data name="app.title" xml:space="preserve"><value>{view} – BetterEventViewer</value><comment>Window title: the open log or view, then the program.</comment></data>
+  <data name="app.admin" xml:space="preserve"><value>Administrator</value><comment>Shown in the title bar and status bar when running elevated.</comment></data>
+  <data name="app.notelevated" xml:space="preserve"><value>Not elevated</value></data>
+  <data name="app.notelevated.tip" xml:space="preserve"><value>The Security log and log settings need administrator rights. Use File &gt; Restart as Administrator.</value></data>
+
+  <!-- Key names, as they are printed on the keyboard -->
+  <data name="key.ctrl" xml:space="preserve"><value>Ctrl</value></data>
+  <data name="key.shift" xml:space="preserve"><value>Shift</value></data>
+  <data name="key.alt" xml:space="preserve"><value>Alt</value></data>
+  <data name="key.enter" xml:space="preserve"><value>Enter</value></data>
+  <data name="key.esc" xml:space="preserve"><value>Esc</value></data>
+  <data name="key.left" xml:space="preserve"><value>Left</value><comment>The Left arrow key.</comment></data>
+  <data name="key.right" xml:space="preserve"><value>Right</value><comment>The Right arrow key.</comment></data>
+  <data name="key.menu" xml:space="preserve"><value>Menu key</value></data>
+
+  <!-- Buttons -->
+  <data name="button.ok" xml:space="preserve"><value>OK</value></data>
+  <data name="button.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="button.close" xml:space="preserve"><value>Close</value></data>
+  <data name="button.save" xml:space="preserve"><value>Save</value></data>
+  <data name="button.apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="button.clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="button.delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="button.hide" xml:space="preserve"><value>Hide</value><comment>Hides a progress dialog; the work continues.</comment></data>
+  <data name="button.connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="button.browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="button.choose" xml:space="preserve"><value>Choose…</value></data>
+
+  <!-- Menu bar -->
+  <data name="menu.file" xml:space="preserve"><value>&amp;File</value></data>
+  <data name="menu.file.open" xml:space="preserve"><value>&amp;Open Saved Log…</value></data>
+  <data name="menu.file.saveall" xml:space="preserve"><value>Save &amp;All Events As…</value></data>
+  <data name="menu.file.saveselected" xml:space="preserve"><value>Save &amp;Selected Events…</value></data>
+  <data name="menu.file.connect" xml:space="preserve"><value>&amp;Connect to Another Computer…</value></data>
+  <data name="menu.file.local" xml:space="preserve"><value>Connect to &amp;Local Computer</value></data>
+  <data name="menu.file.import" xml:space="preserve"><value>&amp;Import Custom View…</value></data>
+  <data name="menu.file.elevate" xml:space="preserve"><value>&amp;Restart as Administrator</value></data>
+  <data name="menu.file.exit" xml:space="preserve"><value>E&amp;xit</value></data>
+  <data name="menu.action" xml:space="preserve"><value>&amp;Action</value></data>
+  <data name="menu.action.filter" xml:space="preserve"><value>&amp;Filter Current Log…</value></data>
+  <data name="menu.action.clearfilter" xml:space="preserve"><value>&amp;Clear Filter</value></data>
+  <data name="menu.action.createview" xml:space="preserve"><value>Create Custom &amp;View…</value></data>
+  <data name="menu.action.editview" xml:space="preserve"><value>&amp;Edit Custom View…</value></data>
+  <data name="menu.action.deleteview" xml:space="preserve"><value>&amp;Delete Custom View</value></data>
+  <data name="menu.action.exportview" xml:space="preserve"><value>E&amp;xport Custom View…</value></data>
+  <data name="menu.action.clearlog" xml:space="preserve"><value>Clear &amp;Log…</value></data>
+  <data name="menu.action.properties" xml:space="preserve"><value>&amp;Properties</value></data>
+  <data name="menu.action.refresh" xml:space="preserve"><value>&amp;Refresh</value></data>
+  <data name="menu.action.live" xml:space="preserve"><value>Live &amp;Updates</value></data>
+  <data name="menu.event" xml:space="preserve"><value>&amp;Event</value></data>
+  <data name="menu.event.properties" xml:space="preserve"><value>Event &amp;Properties</value></data>
+  <data name="menu.event.copy" xml:space="preserve"><value>&amp;Copy</value></data>
+  <data name="menu.event.copy.text" xml:space="preserve"><value>Details as &amp;Text</value></data>
+  <data name="menu.event.copy.xml" xml:space="preserve"><value>Details as &amp;XML</value></data>
+  <data name="menu.event.copy.json" xml:space="preserve"><value>As &amp;JSON</value></data>
+  <data name="menu.event.copy.message" xml:space="preserve"><value>&amp;Message Only</value></data>
+  <data name="menu.event.onlyid" xml:space="preserve"><value>Show &amp;Only This Event ID</value></data>
+  <data name="menu.event.onlysource" xml:space="preserve"><value>Show Only This &amp;Source</value></data>
+  <data name="menu.event.hideid" xml:space="preserve"><value>&amp;Hide This Event ID</value></data>
+  <data name="menu.event.onlyid.n" xml:space="preserve"><value>Show &amp;Only Event ID {id}</value></data>
+  <data name="menu.event.onlysource.n" xml:space="preserve"><value>Show Only Sou&amp;rce “{source}”</value></data>
+  <data name="menu.event.hideid.n" xml:space="preserve"><value>&amp;Hide Event ID {id}</value></data>
+  <data name="menu.event.around" xml:space="preserve"><value>Events &amp;Around This Time</value></data>
+  <data name="menu.event.copilot" xml:space="preserve"><value>Ask Copilot A&amp;bout This Event</value></data>
+  <data name="menu.event.web" xml:space="preserve"><value>Search the &amp;Web for This Event</value></data>
+  <data name="menu.view" xml:space="preserve"><value>&amp;View</value></data>
+  <data name="menu.view.tree" xml:space="preserve"><value>Log &amp;Tree</value></data>
+  <data name="menu.view.preview" xml:space="preserve"><value>&amp;Preview Pane</value></data>
+  <data name="menu.view.previewright" xml:space="preserve"><value>Preview Pane on the &amp;Right</value></data>
+  <data name="menu.view.statusbar" xml:space="preserve"><value>&amp;Status Bar</value></data>
+  <data name="menu.view.analytic" xml:space="preserve"><value>Show &amp;Analytic and Debug Logs</value></data>
+  <data name="menu.view.hideempty" xml:space="preserve"><value>Hide &amp;Empty Logs</value></data>
+  <data name="menu.view.columns" xml:space="preserve"><value>Add/Remove &amp;Columns…</value></data>
+  <data name="menu.view.sort" xml:space="preserve"><value>Sort &amp;By</value></data>
+  <data name="menu.view.ms" xml:space="preserve"><value>Show &amp;Milliseconds</value></data>
+  <data name="menu.view.utc" xml:space="preserve"><value>Show Times in &amp;UTC</value></data>
+  <data name="menu.view.theme" xml:space="preserve"><value>T&amp;heme</value></data>
+  <data name="menu.view.theme.system" xml:space="preserve"><value>Use &amp;system setting</value></data>
+  <data name="menu.view.theme.light" xml:space="preserve"><value>&amp;Light</value></data>
+  <data name="menu.view.theme.dark" xml:space="preserve"><value>&amp;Dark</value></data>
+  <data name="menu.help" xml:space="preserve"><value>&amp;Help</value></data>
+  <data name="menu.help.search" xml:space="preserve"><value>&amp;Search and Shortcuts</value></data>
+  <data name="menu.help.about" xml:space="preserve"><value>&amp;About BetterEventViewer</value></data>
+
+  <!-- Context menus -->
+  <data name="menu.tree.expand" xml:space="preserve"><value>E&amp;xpand</value></data>
+  <data name="menu.tree.collapse" xml:space="preserve"><value>Co&amp;llapse</value></data>
+  <data name="menu.tree.enable" xml:space="preserve"><value>&amp;Enable Log</value></data>
+  <data name="menu.tree.disable" xml:space="preserve"><value>&amp;Disable Log</value></data>
+  <data name="menu.tree.copyname" xml:space="preserve"><value>Copy Log &amp;Name</value></data>
+  <data name="menu.tree.location" xml:space="preserve"><value>&amp;Open File Location</value></data>
+  <data name="menu.tree.remove" xml:space="preserve"><value>Re&amp;move from List</value></data>
+  <data name="menu.tree.delete" xml:space="preserve"><value>&amp;Delete</value></data>
+  <data name="menu.columns.restore" xml:space="preserve"><value>&amp;Restore Default Columns</value></data>
+  <data name="menu.search.case" xml:space="preserve"><value>Match &amp;Case</value></data>
+  <data name="menu.search.word" xml:space="preserve"><value>Match &amp;Whole Word</value></data>
+  <data name="menu.search.none" xml:space="preserve"><value>No recent searches</value></data>
+  <data name="menu.search.clear" xml:space="preserve"><value>Clear &amp;Recent Searches</value></data>
+  <data name="menu.search.syntax" xml:space="preserve"><value>Search &amp;Syntax…</value></data>
+
+  <!-- Toolbar -->
+  <data name="toolbar.tree" xml:space="preserve"><value>Show or hide the log tree</value></data>
+  <data name="toolbar.tree.tip" xml:space="preserve"><value>Show or hide the log tree ({key})</value></data>
+  <data name="toolbar.refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="toolbar.refresh.tip" xml:space="preserve"><value>Refresh ({key})</value></data>
+  <data name="toolbar.live.on" xml:space="preserve"><value>Live updates: on</value><comment>The button's name for screen readers, with its state.</comment></data>
+  <data name="toolbar.live.off" xml:space="preserve"><value>Live updates: paused</value></data>
+  <data name="toolbar.live.on.tip" xml:space="preserve"><value>Live updates are on: new events appear as they are logged. Select to pause.</value></data>
+  <data name="toolbar.live.off.tip" xml:space="preserve"><value>Live updates are paused. Select to resume.</value></data>
+  <data name="toolbar.filter" xml:space="preserve"><value>Filter current log</value></data>
+  <data name="toolbar.filter.tip" xml:space="preserve"><value>Filter Current Log… ({key})</value></data>
+  <data name="toolbar.clearfilter" xml:space="preserve"><value>Clear filter</value></data>
+  <data name="toolbar.clearfilter.tip" xml:space="preserve"><value>Clear Filter</value></data>
+  <data name="toolbar.save" xml:space="preserve"><value>Save events as</value></data>
+  <data name="toolbar.save.tip" xml:space="preserve"><value>Save Events As… ({key})</value></data>
+  <data name="toolbar.properties" xml:space="preserve"><value>Log properties</value></data>
+  <data name="toolbar.properties.tip" xml:space="preserve"><value>Log Properties</value></data>
+  <data name="chip.tip.critical" xml:space="preserve"><value>Show only Critical events. Select again to show all levels; Ctrl+click adds a level.</value></data>
+  <data name="chip.tip.error" xml:space="preserve"><value>Show only Error events</value></data>
+  <data name="chip.tip.warning" xml:space="preserve"><value>Show only Warning events</value></data>
+  <data name="chip.tip.information" xml:space="preserve"><value>Show only Information events</value></data>
+  <data name="chip.tip.verbose" xml:space="preserve"><value>Show only Verbose events</value></data>
+  <data name="chip.name.one" xml:space="preserve"><value>{level}: {n} event</value><comment>A level button's name for screen readers. {level} is Critical, Error, …</comment></data>
+  <data name="chip.name.other" xml:space="preserve"><value>{level}: {n} events</value></data>
+
+  <!-- Search box -->
+  <data name="search.name" xml:space="preserve"><value>Search events</value></data>
+  <data name="search.help" xml:space="preserve"><value>Filters the list as you type. Enter selects the next result.</value><comment>Read by screen readers after the box's name.</comment></data>
+  <data name="search.placeholder" xml:space="preserve"><value>Search ({key})   id:4624  source:…  -exclude</value><comment>The examples show the search syntax; translate only "Search" and "exclude".</comment></data>
+  <data name="search.tip" xml:space="preserve"><value>Filters the list as you type. Words, id:, source:, level:, user:, task:, log:, computer:, message:, "phrases" and -exclusions. Enter selects the next result (Shift+Enter the previous); Down goes to the list.</value></data>
+  <data name="search.options" xml:space="preserve"><value>Search options</value></data>
+  <data name="search.options.tip" xml:space="preserve"><value>Search options and recent searches</value></data>
+  <data name="search.options.tip.case" xml:space="preserve"><value>Search options and recent searches (Match Case is on)</value></data>
+  <data name="search.options.tip.word" xml:space="preserve"><value>Search options and recent searches (Match Whole Word is on)</value></data>
+  <data name="search.options.tip.both" xml:space="preserve"><value>Search options and recent searches (Match Case and Match Whole Word are on)</value></data>
+
+  <!-- Log tree -->
+  <data name="tree.name" xml:space="preserve"><value>Logs</value></data>
+  <data name="tree.help" xml:space="preserve"><value>The Right and Left arrow keys open and close folders.</value></data>
+  <data name="tree.search.name" xml:space="preserve"><value>Find a log</value></data>
+  <data name="tree.search.placeholder" xml:space="preserve"><value>Find a log ({key})</value></data>
+  <data name="tree.expanded" xml:space="preserve"><value>expanded</value><comment>Said by screen readers after a folder's name.</comment></data>
+  <data name="tree.collapsed" xml:space="preserve"><value>collapsed</value></data>
+  <data name="tree.disabled" xml:space="preserve"><value>disabled</value><comment>Said after the name of a log whose logging is turned off.</comment></data>
+  <data name="tree.tip.type" xml:space="preserve"><value>Type: {kind}</value><comment>Tooltip of a log. {kind} is Administrative, Operational, Analytic or Debug.</comment></data>
+  <data name="tree.tip.disabled" xml:space="preserve"><value>Logging is disabled</value></data>
+  <data name="nav.root.local" xml:space="preserve"><value>BetterEventViewer (Local)</value></data>
+  <data name="nav.root.remote" xml:space="preserve"><value>BetterEventViewer ({computer})</value></data>
+  <data name="nav.customviews" xml:space="preserve"><value>Custom Views</value></data>
+  <data name="nav.adminevents" xml:space="preserve"><value>Administrative Events</value></data>
+  <data name="nav.serverroles" xml:space="preserve"><value>Server Roles</value></data>
+  <data name="nav.windowslogs" xml:space="preserve"><value>Windows Logs</value></data>
+  <data name="nav.appslogs" xml:space="preserve"><value>Applications and Services Logs</value></data>
+  <data name="nav.savedlogs" xml:space="preserve"><value>Saved Logs</value></data>
+  <data name="channel.forwarded" xml:space="preserve"><value>Forwarded Events</value></data>
+  <data name="channel.hardware" xml:space="preserve"><value>Hardware Events</value></data>
+  <data name="session.local" xml:space="preserve"><value>Local</value></data>
+  <data name="logtype.admin" xml:space="preserve"><value>Administrative</value></data>
+  <data name="logtype.operational" xml:space="preserve"><value>Operational</value></data>
+  <data name="logtype.analytic" xml:space="preserve"><value>Analytic</value></data>
+  <data name="logtype.debug" xml:space="preserve"><value>Debug</value></data>
+  <data name="logtype.saved" xml:space="preserve"><value>Saved log</value></data>
+  <data name="logtype.view" xml:space="preserve"><value>Custom view</value></data>
+  <data name="logtype.folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="splitter.tree" xml:space="preserve"><value>Resize the log tree</value></data>
+  <data name="splitter.preview" xml:space="preserve"><value>Resize the preview pane</value></data>
+  <data name="splitter.help" xml:space="preserve"><value>Use the arrow keys to resize.</value></data>
+  <data name="splitter.type" xml:space="preserve"><value>splitter</value><comment>The kind of control, as a screen reader names it.</comment></data>
+
+  <!-- Event list -->
+  <data name="list.name" xml:space="preserve"><value>Events</value></data>
+  <data name="list.help" xml:space="preserve"><value>Enter opens the event's properties. The Menu key opens more commands.</value></data>
+  <data name="list.row" xml:space="preserve"><value>{level}, {time}, {source}, event ID {id}, {task}</value><comment>What a screen reader says for an event in the list.</comment></data>
+  <data name="list.row.message" xml:space="preserve"><value>{level}, {time}, {source}, event ID {id}, {task}, {message}</value></data>
+  <data name="col.level" xml:space="preserve"><value>Level</value></data>
+  <data name="col.time" xml:space="preserve"><value>Date and Time</value></data>
+  <data name="col.source" xml:space="preserve"><value>Source</value></data>
+  <data name="col.eventid" xml:space="preserve"><value>Event ID</value></data>
+  <data name="col.task" xml:space="preserve"><value>Task Category</value></data>
+  <data name="col.keywords" xml:space="preserve"><value>Keywords</value></data>
+  <data name="col.user" xml:space="preserve"><value>User</value></data>
+  <data name="col.opcode" xml:space="preserve"><value>Op Code</value></data>
+  <data name="col.log" xml:space="preserve"><value>Log</value></data>
+  <data name="col.computer" xml:space="preserve"><value>Computer</value></data>
+  <data name="col.pid" xml:space="preserve"><value>Process ID</value></data>
+  <data name="col.tid" xml:space="preserve"><value>Thread ID</value></data>
+  <data name="col.record" xml:space="preserve"><value>Record ID</value></data>
+  <data name="col.activity" xml:space="preserve"><value>Correlation Id</value></data>
+  <data name="col.related" xml:space="preserve"><value>Relative Correlation Id</value></data>
+  <data name="col.message" xml:space="preserve"><value>Message</value></data>
+  <data name="column.help" xml:space="preserve"><value>Select to sort by this column. Ctrl+Left and Ctrl+Right change its width.</value></data>
+  <data name="column.sorted.asc" xml:space="preserve"><value>{column}, sorted ascending</value></data>
+  <data name="column.sorted.desc" xml:space="preserve"><value>{column}, sorted descending</value></data>
+  <data name="level.critical" xml:space="preserve"><value>Critical</value></data>
+  <data name="level.error" xml:space="preserve"><value>Error</value></data>
+  <data name="level.warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="level.information" xml:space="preserve"><value>Information</value></data>
+  <data name="level.verbose" xml:space="preserve"><value>Verbose</value></data>
+  <data name="level.other" xml:space="preserve"><value>Level {n}</value><comment>A level that has no name: its number.</comment></data>
+  <data name="task.none" xml:space="preserve"><value>None</value><comment>Shown for an event with no task category or no keywords.</comment></data>
+  <data name="value.na" xml:space="preserve"><value>N/A</value><comment>Shown for an event with no user.</comment></data>
+  <data name="opcode.info" xml:space="preserve"><value>Info</value></data>
+  <data name="opcode.start" xml:space="preserve"><value>Start</value></data>
+  <data name="opcode.stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="opcode.dcstart" xml:space="preserve"><value>DCStart</value></data>
+  <data name="opcode.dcstop" xml:space="preserve"><value>DCStop</value></data>
+  <data name="opcode.extension" xml:space="preserve"><value>Extension</value></data>
+  <data name="opcode.reply" xml:space="preserve"><value>Reply</value></data>
+  <data name="opcode.resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="opcode.suspend" xml:space="preserve"><value>Suspend</value></data>
+  <data name="opcode.send" xml:space="preserve"><value>Send</value></data>
+  <data name="opcode.receive" xml:space="preserve"><value>Receive</value></data>
+  <data name="keyword.auditfailure" xml:space="preserve"><value>Audit Failure</value></data>
+  <data name="keyword.auditsuccess" xml:space="preserve"><value>Audit Success</value></data>
+  <data name="keyword.classic" xml:space="preserve"><value>Classic</value></data>
+  <data name="keyword.correlationhint" xml:space="preserve"><value>Correlation Hint</value></data>
+  <data name="keyword.responsetime" xml:space="preserve"><value>Response Time</value></data>
+  <data name="keyword.sqm" xml:space="preserve"><value>Sqm</value></data>
+  <data name="keyword.wdicontext" xml:space="preserve"><value>Wdi Context</value></data>
+  <data name="keyword.wdidiag" xml:space="preserve"><value>Wdi Diag</value></data>
+  <data name="message.notfound" xml:space="preserve"><value>No description is available for event ID {id} from source {source}. The component that logs this event is not installed on this computer, or its installation is damaged.&#13;&#10;&#13;&#10;If the event was logged on another computer, its display information has to be saved with the event.</value></data>
+  <data name="message.included" xml:space="preserve"><value>The event includes this information:</value></data>
+  <data name="error.code" xml:space="preserve"><value>Error {code}</value></data>
+  <data name="error.log.access" xml:space="preserve"><value>You need administrator rights to read this log. Use File &gt; Restart as Administrator.</value></data>
+  <data name="error.query" xml:space="preserve"><value>The query is not valid.&#10;{error}</value></data>
+  <data name="empty.none" xml:space="preserve"><value>There are no events to show.</value></data>
+  <data name="empty.nosearch" xml:space="preserve"><value>No events match the search.</value></data>
+  <data name="empty.search" xml:space="preserve"><value>No events match “{text}”.&#10;Press {key} to clear the search.</value></data>
+  <data name="empty.levels" xml:space="preserve"><value>No events of the selected levels.</value></data>
+  <data name="progress.loading" xml:space="preserve"><value>Loading events</value></data>
+
+  <!-- The line beside the view's title, and the status bar -->
+  <data name="status.events.one" xml:space="preserve"><value>{n} event</value></data>
+  <data name="status.events.other" xml:space="preserve"><value>{n} events</value></data>
+  <data name="status.shown.one" xml:space="preserve"><value>{shown} of {n} event</value><comment>How many events the search or level buttons leave, of how many loaded. The plural form follows {n}.</comment></data>
+  <data name="status.shown.other" xml:space="preserve"><value>{shown} of {n} events</value></data>
+  <data name="status.filtered" xml:space="preserve"><value>filtered</value></data>
+  <data name="status.loading" xml:space="preserve"><value>loading…</value></data>
+  <data name="status.messages" xml:space="preserve"><value>reading messages…</value></data>
+  <data name="status.new.one" xml:space="preserve"><value>{n} new</value><comment>Events that arrived through live updates.</comment></data>
+  <data name="status.new.other" xml:space="preserve"><value>{n} new</value></data>
+  <data name="status.reading" xml:space="preserve"><value>Reading logs…</value></data>
+  <data name="status.loaded.one" xml:space="preserve"><value>Loaded {n} event in {seconds} s</value><comment>"s" is the unit, seconds.</comment></data>
+  <data name="status.loaded.other" xml:space="preserve"><value>Loaded {n} events in {seconds} s</value></data>
+  <data name="status.loaded.say.one" xml:space="preserve"><value>{view}: {n} event</value><comment>Said by screen readers when a log has loaded.</comment></data>
+  <data name="status.loaded.say.other" xml:space="preserve"><value>{view}: {n} events</value></data>
+  <data name="status.read.one" xml:space="preserve"><value>{n} event and its message read in {seconds} s</value></data>
+  <data name="status.read.other" xml:space="preserve"><value>{n} events and their messages read in {seconds} s</value></data>
+  <data name="status.summary" xml:space="preserve"><value>Summary built in {seconds} s</value></data>
+  <data name="status.waiting" xml:space="preserve"><value>Waiting for the event messages to be read…</value></data>
+  <data name="status.saved.one" xml:space="preserve"><value>Saved {n} event to {path}</value></data>
+  <data name="status.saved.other" xml:space="preserve"><value>Saved {n} events to {path}</value></data>
+  <data name="status.copied.one" xml:space="preserve"><value>Copied {n} event</value></data>
+  <data name="status.copied.other" xml:space="preserve"><value>Copied {n} events</value></data>
+  <data name="status.settings" xml:space="preserve"><value>Log settings saved.</value></data>
+  <data name="status.nomatch" xml:space="preserve"><value>No events match “{text}”.</value></data>
+  <data name="status.result" xml:space="preserve"><value>Result {n} of {total}</value></data>
+  <data name="status.result.wrapped.end" xml:space="preserve"><value>Result {n} of {total} · reached the end, continued from the first</value></data>
+  <data name="status.result.wrapped.start" xml:space="preserve"><value>Result {n} of {total} · reached the start, continued from the last</value></data>
+  <data name="status.result.say" xml:space="preserve"><value>{status}: {event}</value><comment>Said by screen readers after Find Next: the result's position, then the event.</comment></data>
+
+  <!-- Event details (preview pane and Event Properties) -->
+  <data name="details.title" xml:space="preserve"><value>Event {id}, {source}</value></data>
+  <data name="details.empty" xml:space="preserve"><value>Select an event to see its details.</value></data>
+  <data name="details.previous" xml:space="preserve"><value>Previous event</value></data>
+  <data name="details.next" xml:space="preserve"><value>Next event</value></data>
+  <data name="details.copilot" xml:space="preserve"><value>Ask Copilot</value></data>
+  <data name="details.copilot.tip" xml:space="preserve"><value>Ask Copilot about this event</value></data>
+  <data name="details.copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="details.copy.tip" xml:space="preserve"><value>Copy the event's details and XML ({key})</value></data>
+  <data name="details.open" xml:space="preserve"><value>Event properties</value></data>
+  <data name="details.open.tip" xml:space="preserve"><value>Event Properties ({key})</value></data>
+  <data name="details.tab.general" xml:space="preserve"><value>General</value></data>
+  <data name="details.tab.details" xml:space="preserve"><value>Details</value></data>
+  <data name="details.tab.xml" xml:space="preserve"><value>XML</value></data>
+  <data name="details.xml.name" xml:space="preserve"><value>Event XML</value></data>
+  <data name="details.log" xml:space="preserve"><value>Log Name</value></data>
+  <data name="details.logged" xml:space="preserve"><value>Logged</value></data>
+  <data name="details.source" xml:space="preserve"><value>Source</value></data>
+  <data name="details.task" xml:space="preserve"><value>Task Category</value></data>
+  <data name="details.eventid" xml:space="preserve"><value>Event ID</value></data>
+  <data name="details.keywords" xml:space="preserve"><value>Keywords</value></data>
+  <data name="details.level" xml:space="preserve"><value>Level</value></data>
+  <data name="details.user" xml:space="preserve"><value>User</value></data>
+  <data name="details.opcode" xml:space="preserve"><value>OpCode</value></data>
+  <data name="details.computer" xml:space="preserve"><value>Computer</value></data>
+  <data name="details.process" xml:space="preserve"><value>Process ID</value></data>
+  <data name="details.record" xml:space="preserve"><value>Record ID</value></data>
+  <data name="details.correlation" xml:space="preserve"><value>Correlation</value></data>
+  <data name="details.qualifiers" xml:space="preserve"><value>{id} (qualifiers {qualifiers})</value></data>
+  <data name="details.thread" xml:space="preserve"><value>{pid}  (thread {tid})</value></data>
+  <data name="details.searchweb" xml:space="preserve"><value>Search the web for this event</value></data>
+  <data name="details.reading" xml:space="preserve"><value>Reading the message…</value></data>
+  <data name="details.unreadable" xml:space="preserve"><value>The event could not be read again: {error}</value></data>
+  <data name="time.justnow" xml:space="preserve"><value>just now</value></data>
+  <data name="time.minutes.one" xml:space="preserve"><value>{n} minute ago</value></data>
+  <data name="time.minutes.other" xml:space="preserve"><value>{n} minutes ago</value></data>
+  <data name="time.hours.one" xml:space="preserve"><value>{n} hour ago</value></data>
+  <data name="time.hours.other" xml:space="preserve"><value>{n} hours ago</value></data>
+  <data name="time.days.one" xml:space="preserve"><value>{n} day ago</value></data>
+  <data name="time.days.other" xml:space="preserve"><value>{n} days ago</value></data>
+  <data name="time.months.one" xml:space="preserve"><value>{n} month ago</value></data>
+  <data name="time.months.other" xml:space="preserve"><value>{n} months ago</value></data>
+  <data name="time.years.one" xml:space="preserve"><value>{n} year ago</value></data>
+  <data name="time.years.other" xml:space="preserve"><value>{n} years ago</value></data>
+  <data name="around.title" xml:space="preserve"><value>Events around {time}</value></data>
+
+  <!-- Copied and exported text -->
+  <data name="export.label" xml:space="preserve"><value>{label}:</value><comment>A field's label in copied text, such as "Source:".</comment></data>
+  <data name="export.log" xml:space="preserve"><value>Log Name</value></data>
+  <data name="export.source" xml:space="preserve"><value>Source</value></data>
+  <data name="export.date" xml:space="preserve"><value>Date</value></data>
+  <data name="export.eventid" xml:space="preserve"><value>Event ID</value></data>
+  <data name="export.task" xml:space="preserve"><value>Task Category</value></data>
+  <data name="export.level" xml:space="preserve"><value>Level</value></data>
+  <data name="export.keywords" xml:space="preserve"><value>Keywords</value></data>
+  <data name="export.user" xml:space="preserve"><value>User</value></data>
+  <data name="export.computer" xml:space="preserve"><value>Computer</value></data>
+  <data name="export.description" xml:space="preserve"><value>Description</value></data>
+  <data name="export.xml" xml:space="preserve"><value>Event Xml</value></data>
+
+  <!-- Copilot -->
+  <data name="copilot.prompt" xml:space="preserve"><value>Explain this Windows event log entry: what it means, whether it indicates a problem, and how to fix it if it does.&#10;&#10;Log: {log}&#10;Source: {source}&#10;Event ID: {id}&#10;Level: {level}&#10;Task Category: {task}&#10;Keywords: {keywords}&#10;Logged: {time}&#10;&#10;Message:&#10;{message}</value><comment>The question sent to Copilot. Translate it so Copilot answers in this language.</comment></data>
+  <data name="copilot.nomessage" xml:space="preserve"><value>(no message)</value></data>
+  <data name="copilot.asked.app" xml:space="preserve"><value>Asked {app} about event {id} (the question is also on the clipboard).</value></data>
+  <data name="copilot.asked.web" xml:space="preserve"><value>Asked Copilot on the web about event {id} (the question is also on the clipboard).</value></data>
+
+  <!-- Folder view -->
+  <data name="folder.list" xml:space="preserve"><value>Logs in this folder</value></data>
+  <data name="folder.help" xml:space="preserve"><value>Enter opens the selected log.</value></data>
+  <data name="folder.name" xml:space="preserve"><value>Name</value></data>
+  <data name="folder.type" xml:space="preserve"><value>Type</value></data>
+  <data name="folder.count" xml:space="preserve"><value>Number of Events</value></data>
+  <data name="folder.size" xml:space="preserve"><value>Size</value></data>
+  <data name="folder.modified" xml:space="preserve"><value>Modified</value></data>
+  <data name="folder.items.one" xml:space="preserve"><value>{n} item</value></data>
+  <data name="folder.items.other" xml:space="preserve"><value>{n} items</value></data>
+  <data name="folder.say.count" xml:space="preserve"><value>events: {count}</value><comment>Said by screen readers for a log in the folder view.</comment></data>
+  <data name="folder.say.modified" xml:space="preserve"><value>modified {time}</value></data>
+
+  <!-- Overview and Summary -->
+  <data name="overview.title" xml:space="preserve"><value>Overview and Summary</value></data>
+  <data name="overview.reading" xml:space="preserve"><value>Reading the administrative logs…</value></data>
+  <data name="overview.refreshed" xml:space="preserve"><value>Last refreshed {time}</value></data>
+  <data name="overview.summary" xml:space="preserve"><value>Summary of administrative events (last 7 days)</value></data>
+  <data name="overview.card.week" xml:space="preserve"><value>in 7 days</value><comment>Follows a large number: "128 in 7 days".</comment></data>
+  <data name="overview.card.detail" xml:space="preserve"><value>{hour} in the last hour · {day} in 24 hours</value></data>
+  <data name="overview.problems" xml:space="preserve"><value>Most frequent problems</value></data>
+  <data name="overview.problems.hint" xml:space="preserve"><value>Select a row to see those events.</value></data>
+  <data name="overview.none" xml:space="preserve"><value>No critical events, errors or warnings in the last 7 days.</value></data>
+  <data name="overview.hour" xml:space="preserve"><value>Last hour</value></data>
+  <data name="overview.day" xml:space="preserve"><value>24 hours</value></data>
+  <data name="overview.week" xml:space="preserve"><value>7 days</value></data>
+  <data name="overview.row" xml:space="preserve"><value>{level}, event ID {id}, {source}, {log}: {hour} in the last hour, {day} in 24 hours, {week} in 7 days</value><comment>What a screen reader says for a row under "Most frequent problems".</comment></data>
+
+  <!-- Filter Current Log, Create and Edit Custom View -->
+  <data name="filter.title" xml:space="preserve"><value>Filter Current Log</value></data>
+  <data name="view.create.title" xml:space="preserve"><value>Create Custom View</value></data>
+  <data name="view.edit.title" xml:space="preserve"><value>Edit Custom View</value></data>
+  <data name="filter.name" xml:space="preserve"><value>Name</value></data>
+  <data name="filter.description" xml:space="preserve"><value>Description</value></data>
+  <data name="filter.optional" xml:space="preserve"><value>Optional</value></data>
+  <data name="filter.tab.filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="filter.tab.xml" xml:space="preserve"><value>XML</value></data>
+  <data name="filter.logged" xml:space="preserve"><value>Logged</value></data>
+  <data name="filter.logged.0" xml:space="preserve"><value>Any time</value></data>
+  <data name="filter.logged.1" xml:space="preserve"><value>Last hour</value></data>
+  <data name="filter.logged.2" xml:space="preserve"><value>Last 12 hours</value></data>
+  <data name="filter.logged.3" xml:space="preserve"><value>Last 24 hours</value></data>
+  <data name="filter.logged.4" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="filter.logged.5" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="filter.logged.6" xml:space="preserve"><value>Custom range…</value></data>
+  <data name="filter.from" xml:space="preserve"><value>From</value></data>
+  <data name="filter.to" xml:space="preserve"><value>To</value></data>
+  <data name="filter.to.placeholder" xml:space="preserve"><value>Now</value></data>
+  <data name="filter.date.help" xml:space="preserve"><value>A date and time, for example 2026-11-11 14:30.</value></data>
+  <data name="filter.level" xml:space="preserve"><value>Event level</value></data>
+  <data name="filter.logs" xml:space="preserve"><value>Event logs</value></data>
+  <data name="filter.logs.hint" xml:space="preserve"><value>Log names, separated by commas.</value></data>
+  <data name="filter.sources" xml:space="preserve"><value>Event sources</value></data>
+  <data name="filter.sources.placeholder" xml:space="preserve"><value>All sources</value></data>
+  <data name="filter.sources.tip" xml:space="preserve"><value>Choose from the sources in the loaded events</value></data>
+  <data name="filter.sources.none" xml:space="preserve"><value>No sources in the loaded events</value></data>
+  <data name="filter.ids" xml:space="preserve"><value>Event IDs</value></data>
+  <data name="filter.ids.placeholder" xml:space="preserve"><value>All event IDs</value></data>
+  <data name="filter.ids.hint" xml:space="preserve"><value>IDs and ranges, separated by commas. Put a minus sign before IDs to exclude them. For example: 1,3,5-99,-76</value></data>
+  <data name="filter.keywords" xml:space="preserve"><value>Keywords</value></data>
+  <data name="filter.tasks" xml:space="preserve"><value>Task categories</value></data>
+  <data name="filter.tasks.placeholder" xml:space="preserve"><value>All (numbers)</value></data>
+  <data name="filter.users" xml:space="preserve"><value>Users</value></data>
+  <data name="filter.users.placeholder" xml:space="preserve"><value>All users</value></data>
+  <data name="filter.computers" xml:space="preserve"><value>Computers</value></data>
+  <data name="filter.computers.placeholder" xml:space="preserve"><value>All computers</value></data>
+  <data name="filter.xml.name" xml:space="preserve"><value>Query XML</value></data>
+  <data name="filter.manual" xml:space="preserve"><value>Edit query manually</value></data>
+  <data name="filter.manual.hint" xml:space="preserve"><value>A query edited by hand is used as written; the Filter tab no longer applies to it.</value></data>
+  <data name="filter.error.name" xml:space="preserve"><value>Give the custom view a name.</value></data>
+  <data name="filter.error.logs" xml:space="preserve"><value>Choose at least one event log.</value></data>
+  <data name="filter.error.from" xml:space="preserve"><value>“{text}” is not a date and time for From. Use the form 2026-11-11 14:30.</value></data>
+  <data name="filter.error.to" xml:space="preserve"><value>“{text}” is not a date and time for To. Use the form 2026-11-11 14:30.</value></data>
+  <data name="filter.error.id" xml:space="preserve"><value>“{text}” is not an event ID or range. Use numbers and ranges separated by commas, for example 1,3,5-99,-76.</value></data>
+  <data name="filter.error.range" xml:space="preserve"><value>“{text}” is not a valid range. Event IDs go from 0 to 65535.</value></data>
+  <data name="filter.error.task" xml:space="preserve"><value>“{text}” is not a task category number.</value></data>
+  <data name="filter.error.account" xml:space="preserve"><value>The account “{name}” was not found.</value></data>
+  <data name="view.delete.title" xml:space="preserve"><value>Delete Custom View</value></data>
+  <data name="view.delete.text" xml:space="preserve"><value>Delete the custom view “{name}”?</value></data>
+  <data name="view.export.title" xml:space="preserve"><value>Export Custom View</value></data>
+  <data name="view.import.title" xml:space="preserve"><value>Import Custom View</value></data>
+  <data name="view.error.save" xml:space="preserve"><value>Cannot save the custom view</value></data>
+  <data name="view.error.shared" xml:space="preserve"><value>This custom view is shared with the Windows Event Viewer and needs administrator rights to change.</value></data>
+  <data name="view.error.delete" xml:space="preserve"><value>Cannot delete the custom view</value></data>
+  <data name="view.error.export" xml:space="preserve"><value>Cannot export the custom view</value></data>
+  <data name="view.error.import" xml:space="preserve"><value>The file is not a custom view, or it cannot be saved.</value></data>
+
+  <!-- Opening and saving files -->
+  <data name="file.open.title" xml:space="preserve"><value>Open Saved Log</value></data>
+  <data name="file.save.title" xml:space="preserve"><value>Save Events As</value></data>
+  <data name="file.saveselected.title" xml:space="preserve"><value>Save Selected Events</value></data>
+  <data name="file.saveas.title" xml:space="preserve"><value>Save As</value></data>
+  <data name="file.save.none" xml:space="preserve"><value>There are no events to save.</value></data>
+  <data name="file.save.error" xml:space="preserve"><value>Cannot save the events</value></data>
+  <data name="file.type.logs" xml:space="preserve"><value>Event Log Files</value><comment>File type names in the Open and Save dialogs; the pattern, such as (*.evtx), is added after them.</comment></data>
+  <data name="file.type.all" xml:space="preserve"><value>All Files</value></data>
+  <data name="file.type.evtx" xml:space="preserve"><value>Event Files</value></data>
+  <data name="file.type.xml" xml:space="preserve"><value>XML</value></data>
+  <data name="file.type.txt" xml:space="preserve"><value>Text (Tab delimited)</value></data>
+  <data name="file.type.csv" xml:space="preserve"><value>CSV (Comma delimited)</value></data>
+  <data name="file.type.json" xml:space="preserve"><value>JSON</value></data>
+  <data name="file.type.view" xml:space="preserve"><value>Custom View Files</value></data>
+  <data name="progress.saving" xml:space="preserve"><value>Saving events…</value></data>
+
+  <!-- Clearing and changing logs -->
+  <data name="clear.title" xml:space="preserve"><value>Clear the {name} log?</value></data>
+  <data name="clear.text.empty" xml:space="preserve"><value>This log has no events. You can save a copy of the log first, as an .evtx file you can open later.</value></data>
+  <data name="clear.text.one" xml:space="preserve"><value>Its {n} event will be deleted. You can save a copy of the log first, as an .evtx file you can open later.</value></data>
+  <data name="clear.text.other" xml:space="preserve"><value>All {n} events in it will be deleted. You can save a copy of the log first, as an .evtx file you can open later.</value></data>
+  <data name="clear.save" xml:space="preserve"><value>Save and Clear</value></data>
+  <data name="clear.error" xml:space="preserve"><value>Cannot clear the log</value></data>
+  <data name="clear.error.admin" xml:space="preserve"><value>Clearing a log needs administrator rights. Use File &gt; Restart as Administrator, then try again.</value></data>
+  <data name="progress.clearing" xml:space="preserve"><value>Clearing the log…</value></data>
+  <data name="log.error" xml:space="preserve"><value>Cannot change the log</value></data>
+  <data name="log.error.admin" xml:space="preserve"><value>Enabling or disabling a log needs administrator rights. Use File &gt; Restart as Administrator.</value></data>
+
+  <!-- Log Properties -->
+  <data name="props.title" xml:space="preserve"><value>{name} Properties</value></data>
+  <data name="props.readonly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="props.readonly.message" xml:space="preserve"><value>Changing log settings and clearing logs needs administrator rights.</value></data>
+  <data name="props.elevate" xml:space="preserve"><value>Restart as administrator</value></data>
+  <data name="props.name" xml:space="preserve"><value>Log name</value></data>
+  <data name="props.path" xml:space="preserve"><value>Path</value></data>
+  <data name="props.type" xml:space="preserve"><value>Type</value></data>
+  <data name="props.size" xml:space="preserve"><value>Size</value></data>
+  <data name="props.size.value" xml:space="preserve"><value>{size} ({bytes} bytes)</value></data>
+  <data name="props.events" xml:space="preserve"><value>Events</value></data>
+  <data name="props.created" xml:space="preserve"><value>Created</value></data>
+  <data name="props.modified" xml:space="preserve"><value>Modified</value></data>
+  <data name="props.accessed" xml:space="preserve"><value>Accessed</value></data>
+  <data name="props.enable" xml:space="preserve"><value>Enable logging</value></data>
+  <data name="props.maxsize" xml:space="preserve"><value>Maximum log size (KB)</value></data>
+  <data name="props.full" xml:space="preserve"><value>When the log is full</value></data>
+  <data name="props.full.overwrite" xml:space="preserve"><value>Overwrite events as needed (oldest events first)</value></data>
+  <data name="props.full.archive" xml:space="preserve"><value>Archive the log when full, do not overwrite events</value></data>
+  <data name="props.full.keep" xml:space="preserve"><value>Do not overwrite events (clear the log manually)</value></data>
+  <data name="props.trace.note" xml:space="preserve"><value>Analytic and Debug logs must be disabled before their size or retention can be changed. Enabling one starts a trace session; disabling it keeps the events already logged.</value></data>
+  <data name="props.clearlog" xml:space="preserve"><value>Clear Log…</value></data>
+  <data name="props.error" xml:space="preserve"><value>Cannot change the log settings</value></data>
+  <data name="props.view.text.one" xml:space="preserve"><value>This view reads {n} log:&#10;{logs}</value></data>
+  <data name="props.view.text.other" xml:space="preserve"><value>This view reads {n} logs:&#10;{logs}</value></data>
+
+  <!-- Add/Remove Columns -->
+  <data name="columns.title" xml:space="preserve"><value>Add/Remove Columns</value></data>
+  <data name="columns.intro" xml:space="preserve"><value>Choose the columns to show in the event list.</value></data>
+  <data name="columns.tip" xml:space="preserve"><value>Tip: the context menu of a column header shows or hides columns too. Drag a header's edge, or press Ctrl+Left and Ctrl+Right on it, to resize the column.</value></data>
+  <data name="columns.defaults" xml:space="preserve"><value>Restore defaults</value></data>
+
+  <!-- Search and Shortcuts -->
+  <data name="help.title" xml:space="preserve"><value>Search and Shortcuts</value></data>
+  <data name="help.intro" xml:space="preserve"><value>The search box filters the list as you type. Matches are highlighted in the preview. The button next to the box has Match Case, Match Whole Word and recent searches. A level button shows one level; Ctrl+click combines levels.</value></data>
+  <data name="help.syntax" xml:space="preserve"><value>Search syntax</value></data>
+  <data name="help.syntax.words.example" xml:space="preserve"><value>disk error</value><comment>An example search of two words.</comment></data>
+  <data name="help.syntax.words" xml:space="preserve"><value>Events containing all the words: message, source, task, level, user or computer</value></data>
+  <data name="help.syntax.number" xml:space="preserve"><value>A number also matches that event ID</value></data>
+  <data name="help.syntax.id" xml:space="preserve"><value>Event IDs; ranges work too (id:1000-1100)</value></data>
+  <data name="help.syntax.source" xml:space="preserve"><value>Source (provider) name contains the text</value></data>
+  <data name="help.syntax.fields" xml:space="preserve"><value>Also user:, task:, log:, computer:, message:, keywords:</value></data>
+  <data name="help.syntax.phrase.example" xml:space="preserve"><value>"two words"</value><comment>An example of a quoted phrase; keep the straight quotes.</comment></data>
+  <data name="help.syntax.phrase" xml:space="preserve"><value>An exact phrase</value></data>
+  <data name="help.syntax.exclude.example" xml:space="preserve"><value>-word</value><comment>An example of an excluded word; keep the minus sign.</comment></data>
+  <data name="help.syntax.exclude" xml:space="preserve"><value>Leave out events that match (also -id:7036)</value></data>
+  <data name="help.keys" xml:space="preserve"><value>Keyboard shortcuts</value></data>
+  <data name="help.key.search" xml:space="preserve"><value>Search (also {key})</value></data>
+  <data name="help.key.next" xml:space="preserve"><value>Next result; {key1} or {key2} for the previous one</value></data>
+  <data name="help.key.clear" xml:space="preserve"><value>Clear the search</value></data>
+  <data name="help.key.filter" xml:space="preserve"><value>Filter Current Log</value></data>
+  <data name="help.key.findlog" xml:space="preserve"><value>Find a log in the tree</value></data>
+  <data name="help.key.tree" xml:space="preserve"><value>Show or hide the log tree</value></data>
+  <data name="help.key.panes" xml:space="preserve"><value>Move between the log tree, the event list, the preview and the search box</value></data>
+  <data name="help.key.refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="help.key.properties" xml:space="preserve"><value>Event Properties (in the event list)</value></data>
+  <data name="help.key.copy" xml:space="preserve"><value>Copy the selected events</value></data>
+  <data name="help.key.menu" xml:space="preserve"><value>Open the context menu of the selected log, event or column</value></data>
+  <data name="help.key.column" xml:space="preserve"><value>Make the focused column narrower or wider</value></data>
+  <data name="help.key.alt" xml:space="preserve"><value>Show the access keys of the menus</value></data>
+  <data name="help.key.files" xml:space="preserve"><value>Save Events As / Open Saved Log</value></data>
+
+  <!-- About -->
+  <data name="about.title" xml:space="preserve"><value>About</value></data>
+  <data name="about.version" xml:space="preserve"><value>Version {version}</value></data>
+  <data name="about.text" xml:space="preserve"><value>A fast event log viewer for Windows, built in Rust on WinUI 3 and the Windows Event Log API. No MMC, no .NET.</value></data>
+  <data name="about.copyright" xml:space="preserve"><value>Copyright © {year} {author}</value></data>
+  <data name="about.license" xml:space="preserve"><value>Released under the MIT License.</value></data>
+  <data name="about.licenses" xml:space="preserve"><value>Licenses</value><comment>The button in About that shows the license and third-party notices.</comment></data>
+  <data name="about.licenses.title" xml:space="preserve"><value>Licenses</value></data>
+  <data name="about.licenses.app" xml:space="preserve"><value>BetterEventViewer</value><comment>Heading over the app's own license; a product name, not translated.</comment></data>
+  <data name="about.licenses.thirdparty" xml:space="preserve"><value>Third-party software</value></data>
+  <data name="about.admin" xml:space="preserve"><value>Running as administrator.</value></data>
+  <data name="about.user" xml:space="preserve"><value>Running as a standard user.</value></data>
+
+  <!-- Connect to Another Computer -->
+  <data name="connect.title" xml:space="preserve"><value>Connect to Another Computer</value></data>
+  <data name="connect.intro" xml:space="preserve"><value>Choose the computer whose event logs you want to view.</value></data>
+  <data name="connect.name" xml:space="preserve"><value>Computer name</value></data>
+  <data name="connect.placeholder" xml:space="preserve"><value>Name or IP address, for example SERVER01</value></data>
+  <data name="connect.browse" xml:space="preserve"><value>Browse for a computer</value><comment>The Browse button's name for screen readers.</comment></data>
+  <data name="connect.other" xml:space="preserve"><value>Connect as another user</value></data>
+  <data name="connect.other.hint" xml:space="preserve"><value>Windows asks for the user name and password when you connect. You are also asked if your own account is refused.</value></data>
+  <data name="connect.error" xml:space="preserve"><value>Cannot connect to {computer}</value></data>
+  <data name="progress.connecting" xml:space="preserve"><value>Connecting to {computer}…</value></data>
+  <data name="credentials.caption" xml:space="preserve"><value>Connect to {computer}</value></data>
+  <data name="credentials.message" xml:space="preserve"><value>Enter the credentials of an account that can read the event logs on {computer}.</value></data>
+  <data name="credentials.error" xml:space="preserve"><value>Cannot ask for credentials</value></data>
+</root>

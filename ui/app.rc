@@ -1,0 +1,36 @@
+#include <winuser.h>
+#include <winver.h>
+// version.h and app.manifest are written by build.rs from Cargo.toml, into OUT_DIR.
+#include "version.h"
+
+1 RT_MANIFEST "app.manifest"
+
+// What Explorer shows under Properties > Details.
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VER_NUMBERS
+PRODUCTVERSION VER_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", VER_AUTHOR
+            VALUE "FileDescription", "BetterEventViewer"
+            VALUE "FileVersion", VER_STRING
+            VALUE "InternalName", "BetterEventViewer"
+            VALUE "LegalCopyright", VER_COPYRIGHT
+            VALUE "OriginalFilename", "BetterEventViewer.exe"
+            VALUE "ProductName", "BetterEventViewer"
+            VALUE "ProductVersion", VER_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+
+// The app's icon (Explorer, the window, Alt+Tab). Drawn by packaging/make-assets.ps1.
+1 ICON "packaging/app.ico"

@@ -1,0 +1,5 @@
+# The GNU toolchain: winio-winui3 and the build's windres step need MinGW-w64 (see README).
+[toolchain]
+channel = "stable-x86_64-pc-windows-gnu"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

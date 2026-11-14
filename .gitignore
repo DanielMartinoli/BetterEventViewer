@@ -1,0 +1,9 @@
+# Build output (cargo, the MSIX pipeline, the test tools).
+target/
+dist/
+
+# Editors.
+*.user
+.vs/
+.vscode/
+.idea/

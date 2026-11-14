@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The MSIX package manifest. package.ps1 fills in the {{…}} values and adds, at the end, the
+  activatable classes of the Windows App SDK runtime, which is part of this package (so the
+  package needs nothing else installed). ms-resource: texts come from Strings\<language>\Resources.resw.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap5 rescap">
+
+  <Identity Name="{{Name}}" Publisher="{{Publisher}}" Version="{{Version}}" ProcessorArchitecture="{{Architecture}}" />
+
+  <Properties>
+    <DisplayName>BetterEventViewer</DisplayName>
+    <PublisherDisplayName>{{PublisherDisplayName}}</PublisherDisplayName>
+    <Description>ms-resource:Resources/manifest.description</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <!-- One Resource per language in Strings\ (package.ps1). -->
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="BetterEventViewer.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="BetterEventViewer"
+        Description="ms-resource:Resources/manifest.description"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- "BetterEventViewer" at a command prompt or in Run, with eventvwr-style arguments
+             (/c:System, /l:file.evtx). Restart as Administrator goes through it too. -->
+        <uap5:Extension Category="windows.appExecutionAlias">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="BetterEventViewer.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+        <!-- Offered in Open with for saved logs; the file is passed as the argument. -->
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="eventlog" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>ms-resource:Resources/manifest.filetype</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.evtx</uap:FileType>
+              <uap:FileType>.evt</uap:FileType>
+              <uap:FileType>.etl</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A desktop app (Win32, full trust)... -->
+    <rescap:Capability Name="runFullTrust" />
+    <!-- ...that can restart itself as administrator (File > Restart as Administrator). -->
+    <rescap:Capability Name="allowElevation" />
+  </Capabilities>
+</Package>

@@ -1,0 +1,138 @@
+# Architecture
+
+BetterEventViewer is two Rust crates in one workspace, plus packaging and test tools.
+
+```
+core/            evtcore: the event log engine. No UI. Everything that calls wevtapi.
+ui/              the app: WinUI 3 through the winio-winui3 projection.
+  src/           code (see "The app" below)
+  src/markup/    static XAML, loaded at run time
+  Strings/       every user-visible text, one .resw per language
+  packaging/     the MSIX pipeline, manifest template, icon generator
+  tests/         integration tests that need no UI
+tools/           UI test module, announcement listener, metadata dump (see tools/README.md)
+docs/            this file
+```
+
+`README.md` says what the app does and how to build it. `AGENTS.md` is the working guide:
+commands, conventions and the traps. This file explains how the code is put together and why.
+
+## The engine (`core/`, crate `evtcore`)
+
+| Module | What it owns |
+| --- | --- |
+| `wevt` | The raw Windows Event Log API: handles closed on drop, `Error`, rendering variant values, string helpers (`wz`, `from_wide`). |
+| `session` | A connection to this computer or a remote one, with caches of publisher metadata and of level/task/opcode/keyword names. `Session::fork` gives a thread its own metadata handles. |
+| `channels` | Listing logs, their type and state, log properties and settings, clearing, exporting to .evtx, the tree path of a channel name. |
+| `query` | `EventRecord`, `Target` (what to read) and `Origin` (where one event can be read again). `load` streams events in batches with the columns only; `fill_messages` formats the messages on several threads. |
+| `filter` | `Filter` (the Filter Current Log fields) to XPath and QueryList XML, event ID lists, the Administrative Events query. |
+| `subscribe` | A pull subscription for live updates. |
+| `views` | Custom views, stored in Event Viewer's own format and folders. |
+| `export` | CSV, tab-separated text, JSON and the copy-to-clipboard text. |
+| `xml` | A small XML reader, pretty printer and the "friendly" view of event XML. |
+| `time`, `users` | FILETIME formatting and parsing; SID and account names. |
+| `text` | The engine's own user-visible strings, with a translator hook the app installs. |
+
+Two measurements shaped the engine. Rendering an event's system properties takes about 8 µs,
+but formatting its message takes about 170 µs, and message formatting only scales across
+threads when each thread opens its own publisher metadata. So a log is read in two passes:
+the columns first (fast, so the list fills at once), then the messages in parallel, newest
+first, matched back to rows by (channel, record ID).
+
+The engine has no dependency on the app. Its tests (`core/tests/engine.rs`) read this
+computer's logs and need no administrator rights.
+
+## The app (`ui/`, binary `BetterEventViewer`)
+
+### One window, one `Main`
+
+`window::Main` is the main window and all shared state. It is created once and reached from
+anywhere on the UI thread with `window::app()`. Behaviour is written as `impl Main` blocks,
+spread over the modules by subject. That is the central pattern of the app: to find where
+something is done, find the module for the subject, not a class.
+
+| Module | Subject |
+| --- | --- |
+| `main` | Entry point, the XAML `Application`, the log file (`log`). |
+| `window` | `Main` itself: layout, panes and splitters, theme, text size, accelerators, F6 pane cycling, settings on exit, announcements (`announce`, `set_status`). |
+| `nav` | The log tree: `Node` (the model) and the flat list of visible nodes shown in a ListBox. |
+| `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
+| `details` | The event details view, used by the preview pane and the Event Properties dialog. |
+| `overview` | The other content panels: Overview and Summary, and the folder view. Opening tree nodes. |
+| `commands/` | What the menus, toolbar and shortcuts do: `menus`, `views`, `files`, `logs`, `events`, `session`. |
+| `dialogs/` | The app's own ContentDialogs: shared plumbing in `mod`, then one file per dialog. |
+| `platform/` | Win32 and shell calls behind plain functions: standard dialogs, elevation, clipboard, text collation, window helpers. No XAML. |
+| `strings` | Localization: the string table, plurals, number and size formats, the pseudo-locale. |
+| `a11y` | Accessibility calls the projection lacks: automation names and screen reader announcements, the system text size. |
+| `xaml` | Loading markup, escaping text for markup, bound rows (`Row`). |
+| `rt` | The async runtime on the UI thread, background work, `Local`. |
+| `vlist` | The virtual list behind the event list. |
+| `settings` | Settings in the registry; `settings::key` lists every one. |
+
+### Threads
+
+All XAML objects live on the UI thread. Three things cross threads, all through `rt`:
+
+- `rt::spawn(async { … })` runs a future on the UI thread. `rt::background(|| …).await`
+  runs a closure on a worker thread and resumes on the UI thread; `rt::sta` does the same
+  on a single-threaded apartment thread, which the standard Windows dialogs need.
+- `rt::Poster` posts a closure to the UI thread from any thread. The load pipeline uses it:
+  worker threads post batches back, tagged with the view's *generation* number, and
+  `Main` drops batches whose generation is no longer current.
+- `rt::Local<T>` lets a UI-thread value ride in a closure that WinRT requires to be `Send`.
+  Event handlers are only ever called on the UI thread; `Local::get` asserts that.
+
+Event handlers capture nothing tied to the window: they call `app()` when they run. Event
+registrations are kept alive with `rt::keep` (or `.forget()`); dropping the revoker would
+unsubscribe.
+
+### XAML without a XAML compiler
+
+The projection (`winio-winui3`) is a subset of WinUI and there is no markup compiler, so:
+
+- Markup is text, parsed at run time by `xaml::load` (XamlReader). Static markup is in
+  `ui/src/markup/*.xaml`; markup that depends on data is built with `format!` next to the
+  code that uses it. In markup, `{NS}` stands for the namespace declarations, `$(key)` for a
+  text from the string table, and `{FLOW}` for the reading direction.
+- Elements are found by `x:Name` with `xaml::find` and events are attached in code.
+- List rows are `IObservableMap`s (`xaml::Row`); templates bind to them with
+  `{Binding [Key]}`, and updating an entry updates the row.
+- The event list is virtual: `vlist::Virtual` implements `IObservableVector` and asks `Main`
+  for a row only when XAML scrolls it into view. Do not hold a `RefCell` borrow across
+  `vlist.reset()`: XAML calls back synchronously.
+- Where a WinUI type or interface is missing from the projection but its factory or IID is
+  known, it is called through the vtable: see `window::set_resize_cursor` and `a11y`. The
+  slots come from the WinUI metadata (`tools/winmd-interface.ps1`), never from memory.
+
+### Text
+
+No user-visible text is written in code or markup. `ui/Strings/en-US/Resources.resw` is the
+source; `tr!("key")`, `tr!("key", name = value)` and `trn!("key", count)` read it, and the
+build embeds every language folder. `strings.rs` documents the rules (named values, plural
+forms, no sentences built from fragments). Tests check that every key used exists.
+
+### Accessibility
+
+Names, help text and heading levels are attributes in the markup. Names that change, and
+announcements for screen readers, go through `a11y`. `Main::set_status` shows text in the
+status bar and announces it; `Main::announce` only announces. The rule: when something
+changes away from the keyboard focus, say so.
+
+## Packaging
+
+`ui/packaging/package.ps1` builds the release executable and packs a self-contained MSIX
+bundle: the Windows App SDK runtime files are copied into the package, their activatable
+classes are added to the package manifest, and their resource indexes are merged into the
+package's `resources.pri`. Run from a build folder the app uses the installed runtime instead
+(`main.rs` checks `platform::is_packaged`). The README's "MSIX package" section has the details.
+
+## Decisions worth knowing
+
+- **GNU toolchain.** `winio-winui3` and the resource step (windres) use MinGW-w64. MinGW's GCC
+  links its own default manifest; `ui/build.rs` supplies ours under that name instead.
+- **No native Find dialog.** The toolbar search box is the Find (Ctrl+F, F3, Enter for next).
+- **Standard dialogs where Windows has them** (Open/Save, Select Computer, credentials);
+  ContentDialogs for the app's own.
+- **Own icon.** Drawn by `ui/packaging/make-assets.ps1`; nothing of Microsoft's is shipped
+  except the Windows App SDK runtime in the package, under its own license.
+- **Settings in the registry** (`HKCU\Software\BetterEventViewer`), as strings.

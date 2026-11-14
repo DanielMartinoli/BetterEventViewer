@@ -1,0 +1,363 @@
+//! Low-level helpers over wevtapi: owned handles, errors, EVT_VARIANT decoding and the
+//! "call twice to size the buffer" pattern most Evt* property functions use.
+
+use std::fmt;
+
+use windows_sys::Win32::Foundation::GetLastError;
+use windows_sys::Win32::System::EventLog::EvtClose;
+
+pub const ERROR_INSUFFICIENT_BUFFER: u32 = 122;
+pub const ERROR_NO_MORE_ITEMS: u32 = 259;
+pub const ERROR_CANCELLED: u32 = 1223;
+pub const ERROR_ACCESS_DENIED: u32 = 5;
+pub const ERROR_EVT_CHANNEL_NOT_FOUND: u32 = 15007;
+pub const ERROR_EVT_MESSAGE_NOT_FOUND: u32 = 15027;
+pub const ERROR_EVT_MESSAGE_ID_NOT_FOUND: u32 = 15028;
+pub const ERROR_EVT_UNRESOLVED_VALUE_INSERT: u32 = 15029;
+pub const ERROR_EVT_UNRESOLVED_PARAMETER_INSERT: u32 = 15030;
+pub const ERROR_EVT_MAX_INSERTS_REACHED: u32 = 15031;
+pub const ERROR_EVT_MESSAGE_LOCALE_NOT_FOUND: u32 = 15033;
+pub const ERROR_EVT_INVALID_QUERY: u32 = 15001;
+
+/// A Win32 error code from the event log API.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Error(pub u32);
+
+impl Error {
+    pub fn last() -> Error {
+        Error(unsafe { GetLastError() })
+    }
+    pub fn is_access_denied(&self) -> bool {
+        self.0 == ERROR_ACCESS_DENIED
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.0 == ERROR_CANCELLED
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", system_message(self.0))
+    }
+}
+
+impl std::error::Error for Error {}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// The system's text for a Win32 error code.
+pub fn system_message(code: u32) -> String {
+    use windows_sys::Win32::System::Diagnostics::Debug::{FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW};
+    let mut buf = [0u16; 1024];
+    let n = unsafe {
+        FormatMessageW(
+            FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+            std::ptr::null(),
+            code,
+            0,
+            buf.as_mut_ptr(),
+            buf.len() as u32,
+            std::ptr::null(),
+        )
+    };
+    let s = String::from_utf16_lossy(&buf[..n as usize]);
+    let s = s.trim_end();
+    if s.is_empty() { crate::text::tf("error.code", &[("code", &code.to_string())]) } else { s.to_string() }
+}
+
+/// An owned EVT_HANDLE, closed on drop.
+#[derive(Debug)]
+pub struct Handle(pub isize);
+
+impl Handle {
+    pub fn new(h: isize) -> Result<Handle> {
+        if h == 0 { Err(Error::last()) } else { Ok(Handle(h)) }
+    }
+    pub fn raw(&self) -> isize {
+        self.0
+    }
+}
+
+impl Drop for Handle {
+    fn drop(&mut self) {
+        if self.0 != 0 {
+            unsafe { EvtClose(self.0) };
+        }
+    }
+}
+
+/// NUL-terminated UTF-16 copy of a string.
+pub fn wz(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+/// Reads a NUL-terminated UTF-16 string.
+///
+/// # Safety
+/// `p` must be null or point to a NUL-terminated UTF-16 string.
+pub unsafe fn from_wide_ptr(p: *const u16) -> String {
+    if p.is_null() {
+        return String::new();
+    }
+    unsafe {
+        let mut n = 0;
+        while *p.add(n) != 0 {
+            n += 1;
+        }
+        String::from_utf16_lossy(std::slice::from_raw_parts(p, n))
+    }
+}
+
+/// Text from a UTF-16 buffer, stopping at the first NUL.
+pub fn from_wide(buf: &[u16]) -> String {
+    let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..n])
+}
+
+// ---------------------------------------------------------------------------------------------
+// EVT_VARIANT
+// ---------------------------------------------------------------------------------------------
+
+pub mod vt {
+    pub const NULL: u32 = 0;
+    pub const STRING: u32 = 1;
+    pub const ANSI_STRING: u32 = 2;
+    pub const SBYTE: u32 = 3;
+    pub const BYTE: u32 = 4;
+    pub const INT16: u32 = 5;
+    pub const UINT16: u32 = 6;
+    pub const INT32: u32 = 7;
+    pub const UINT32: u32 = 8;
+    pub const INT64: u32 = 9;
+    pub const UINT64: u32 = 10;
+    pub const SINGLE: u32 = 11;
+    pub const DOUBLE: u32 = 12;
+    pub const BOOLEAN: u32 = 13;
+    pub const BINARY: u32 = 14;
+    pub const GUID: u32 = 15;
+    pub const SIZE_T: u32 = 16;
+    pub const FILETIME: u32 = 17;
+    pub const SYSTIME: u32 = 18;
+    pub const SID: u32 = 19;
+    pub const HEX_INT32: u32 = 20;
+    pub const HEX_INT64: u32 = 21;
+    pub const EVT_HANDLE: u32 = 32;
+    pub const XML: u32 = 35;
+    pub const ARRAY: u32 = 128;
+    pub const MASK: u32 = 127;
+}
+
+/// EVT_VARIANT, with the value union read as raw bits.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct Variant {
+    pub bits: u64,
+    pub count: u32,
+    pub ty: u32,
+}
+
+impl Variant {
+    pub fn null() -> Variant {
+        Variant { bits: 0, count: 0, ty: vt::NULL }
+    }
+    pub fn base(&self) -> u32 {
+        self.ty & vt::MASK
+    }
+    pub fn is_array(&self) -> bool {
+        self.ty & vt::ARRAY != 0
+    }
+    pub fn is_null(&self) -> bool {
+        self.ty == vt::NULL
+    }
+
+    pub fn string(&self) -> Option<String> {
+        if self.is_array() || self.bits == 0 {
+            return None;
+        }
+        match self.base() {
+            vt::STRING | vt::XML => Some(unsafe { from_wide_ptr(self.bits as *const u16) }),
+            vt::ANSI_STRING => unsafe {
+                let p = self.bits as *const u8;
+                let mut n = 0;
+                while *p.add(n) != 0 {
+                    n += 1;
+                }
+                Some(String::from_utf8_lossy(std::slice::from_raw_parts(p, n)).into_owned())
+            },
+            _ => None,
+        }
+    }
+
+    /// Integer value of any integral type (sign-extended types are returned as their bits).
+    pub fn u64(&self) -> Option<u64> {
+        if self.is_array() {
+            return None;
+        }
+        let b = self.bits;
+        Some(match self.base() {
+            vt::SBYTE | vt::BYTE => b & 0xFF,
+            vt::INT16 | vt::UINT16 => b & 0xFFFF,
+            vt::INT32 | vt::UINT32 | vt::HEX_INT32 | vt::BOOLEAN => b & 0xFFFF_FFFF,
+            vt::INT64 | vt::UINT64 | vt::HEX_INT64 | vt::SIZE_T | vt::FILETIME => b,
+            _ => return None,
+        })
+    }
+
+    pub fn guid(&self) -> Option<u128> {
+        if self.base() != vt::GUID || self.is_array() || self.bits == 0 {
+            return None;
+        }
+        let bytes = unsafe { std::slice::from_raw_parts(self.bits as *const u8, 16) };
+        Some(u128::from_le_bytes(bytes.try_into().ok()?))
+    }
+
+    /// The raw bytes of a SID value.
+    pub fn sid(&self) -> Option<Vec<u8>> {
+        if self.base() != vt::SID || self.is_array() || self.bits == 0 {
+            return None;
+        }
+        unsafe {
+            let p = self.bits as *const u8;
+            let sub_count = *p.add(1) as usize;
+            let len = 8 + 4 * sub_count;
+            Some(std::slice::from_raw_parts(p, len).to_vec())
+        }
+    }
+
+    /// Display text for a value, the way Event Viewer shows event data.
+    pub fn display(&self) -> String {
+        if self.is_array() {
+            return self.display_array();
+        }
+        let b = self.bits;
+        match self.base() {
+            vt::NULL => String::new(),
+            vt::STRING | vt::ANSI_STRING | vt::XML => self.string().unwrap_or_default(),
+            vt::SBYTE => (b as i8).to_string(),
+            vt::BYTE => (b as u8).to_string(),
+            vt::INT16 => (b as i16).to_string(),
+            vt::UINT16 => (b as u16).to_string(),
+            vt::INT32 => (b as i32).to_string(),
+            vt::UINT32 => (b as u32).to_string(),
+            vt::INT64 => (b as i64).to_string(),
+            vt::UINT64 | vt::SIZE_T => b.to_string(),
+            vt::SINGLE => f32::from_bits(b as u32).to_string(),
+            vt::DOUBLE => f64::from_bits(b).to_string(),
+            vt::BOOLEAN => {
+                if b as u32 != 0 {
+                    "true".into()
+                } else {
+                    "false".into()
+                }
+            }
+            vt::HEX_INT32 => format!("0x{:x}", b as u32),
+            vt::HEX_INT64 => format!("0x{b:x}"),
+            vt::GUID => self.guid().map(format_guid).unwrap_or_default(),
+            vt::FILETIME => crate::time::iso8601(b),
+            vt::SYSTIME => unsafe {
+                let st = &*(b as *const windows_sys::Win32::Foundation::SYSTEMTIME);
+                format!(
+                    "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}Z",
+                    st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds
+                )
+            },
+            vt::SID => self.sid().map(|s| crate::users::sid_string(&s)).unwrap_or_default(),
+            vt::BINARY => {
+                let bytes = unsafe { std::slice::from_raw_parts(b as *const u8, self.count as usize) };
+                bytes.iter().map(|x| format!("{x:02X}")).collect()
+            }
+            _ => String::new(),
+        }
+    }
+
+    fn display_array(&self) -> String {
+        let n = self.count as usize;
+        if self.bits == 0 || n == 0 {
+            return String::new();
+        }
+        let p = self.bits as *const u8;
+        let item = |i: usize| -> String {
+            unsafe {
+                match self.base() {
+                    vt::STRING => from_wide_ptr(*(p as *const *const u16).add(i)),
+                    vt::BYTE => (*p.add(i)).to_string(),
+                    vt::SBYTE => (*(p as *const i8).add(i)).to_string(),
+                    vt::UINT16 => (*(p as *const u16).add(i)).to_string(),
+                    vt::INT16 => (*(p as *const i16).add(i)).to_string(),
+                    vt::UINT32 => (*(p as *const u32).add(i)).to_string(),
+                    vt::INT32 => (*(p as *const i32).add(i)).to_string(),
+                    vt::HEX_INT32 => format!("0x{:x}", *(p as *const u32).add(i)),
+                    vt::UINT64 => (*(p as *const u64).add(i)).to_string(),
+                    vt::INT64 => (*(p as *const i64).add(i)).to_string(),
+                    vt::HEX_INT64 => format!("0x{:x}", *(p as *const u64).add(i)),
+                    vt::GUID => {
+                        let g = std::slice::from_raw_parts(p.add(i * 16), 16);
+                        format_guid(u128::from_le_bytes(g.try_into().unwrap()))
+                    }
+                    _ => String::new(),
+                }
+            }
+        };
+        (0..n).map(item).collect::<Vec<_>>().join(", ")
+    }
+}
+
+/// {XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}, from a GUID's in-memory (little-endian) bytes.
+pub fn format_guid(g: u128) -> String {
+    let b = g.to_le_bytes();
+    let d1 = u32::from_le_bytes(b[0..4].try_into().unwrap());
+    let d2 = u16::from_le_bytes(b[4..6].try_into().unwrap());
+    let d3 = u16::from_le_bytes(b[6..8].try_into().unwrap());
+    format!(
+        "{{{d1:08X}-{d2:04X}-{d3:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}}}",
+        b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]
+    )
+}
+
+/// A buffer of EVT_VARIANTs (8-byte aligned) filled by one of the Evt*Property functions.
+pub struct VariantBuf(pub Vec<u64>);
+
+impl VariantBuf {
+    pub fn get(&self) -> Variant {
+        if self.0.len() < 2 {
+            return Variant::null();
+        }
+        unsafe { *(self.0.as_ptr() as *const Variant) }
+    }
+}
+
+/// Calls `f(size, buffer, used)` twice: once to learn the size, once to fill the buffer.
+pub fn property(mut f: impl FnMut(u32, *mut Variant, *mut u32) -> i32) -> Result<VariantBuf> {
+    let mut used = 0u32;
+    let mut buf: Vec<u64> = vec![0; 32];
+    if f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut Variant, &mut used) != 0 {
+        return Ok(VariantBuf(buf));
+    }
+    let e = Error::last();
+    if e.0 != ERROR_INSUFFICIENT_BUFFER {
+        return Err(e);
+    }
+    buf = vec![0; (used as usize).div_ceil(8) + 1];
+    if f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut Variant, &mut used) == 0 {
+        return Err(Error::last());
+    }
+    Ok(VariantBuf(buf))
+}
+
+/// Calls a string-returning function (buffer in UTF-16 units) with a growing buffer.
+pub fn string_call(mut f: impl FnMut(u32, *mut u16, *mut u32) -> i32) -> Result<String> {
+    let mut used = 0u32;
+    let mut buf = vec![0u16; 512];
+    if f(buf.len() as u32, buf.as_mut_ptr(), &mut used) != 0 {
+        return Ok(from_wide(&buf));
+    }
+    let e = Error::last();
+    if e.0 != ERROR_INSUFFICIENT_BUFFER {
+        return Err(e);
+    }
+    buf = vec![0u16; used as usize + 1];
+    if f(buf.len() as u32, buf.as_mut_ptr(), &mut used) == 0 {
+        return Err(Error::last());
+    }
+    Ok(from_wide(&buf))
+}

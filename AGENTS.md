@@ -1,0 +1,120 @@
+# Working on BetterEventViewer
+
+For anyone changing this code, human or agent. Read `docs/ARCHITECTURE.md` first for how the
+code is organised; this file is how to work in it without breaking things.
+
+## Commands
+
+The build needs the GNU Rust toolchain (rustup installs it from `rust-toolchain.toml`) and
+MinGW-w64 binutils on PATH. `build.ps1` puts them there; so does any shell where `dlltool`
+and `windres` resolve.
+
+| Task | Command |
+| --- | --- |
+| Build (debug) | `.\build.ps1` or `cargo build` |
+| Build and run release | `.\build.ps1 -Release -Run` |
+| Everything a change must pass | `.\build.ps1 -Check` (format check, clippy with warnings as errors, all tests) |
+| Tests only | `cargo test --workspace` |
+| Format | `cargo fmt --all` |
+| MSIX bundle | `Build-Package.cmd` (or `ui\packaging\package.ps1`, `-Register` to install the build) |
+
+Output is in `target\` at the repository root. Tests need no administrator rights; the
+engine tests read this computer's event logs.
+
+## Before you call a change done
+
+1. `.\build.ps1 -Check` passes.
+2. If it touches the UI, run the app and look at it. Use `tools\ui-test` (below); do not
+   rely on the code compiling. Check the log: `%TEMP%\BetterEventViewer.log` gets every
+   panic, unhandled exception, XAML parse error (with the markup) and missing string.
+3. If it adds or changes text, run with `/lang:qps-ploc` and look for plain English (text
+   that is not in the string table) and for text cut off before its closing `]`.
+4. If it touches packaging, run `ui\packaging\package.ps1` and, with Developer Mode on,
+   `-Register`, then start the installed app.
+
+## Testing the UI without disturbing the person at the computer
+
+`tools\ui-test\UiTest.psm1` drives one instance that it started itself, in the background:
+
+```powershell
+Import-Module .\tools\ui-test\UiTest.psm1
+Start-TestApp -AppArgs '/c:System'          # starts target\debug\BetterEventViewer.exe
+Get-UiTree -Under List -Depth 2             # what a screen reader is told
+Get-AppScreenshot -Out target\shot.png      # a picture of the window, even when covered
+Invoke-UiElement -Id FilterButton           # press a button by its x:Name
+Send-AppKey -Vk 0x75 -Times 3               # F6 three times: focus reaches the search box
+Send-AppText -Text 'error'
+Stop-TestApp
+```
+
+Rules, each learned the hard way:
+
+- **Never use UI Automation's `SetValue`, `SetFocus`, SendKeys, or screen capture.** They
+  take the keyboard focus or read the real screen; the person's next keystrokes land in the
+  test window. The module has no such function on purpose.
+- **Never act on "the BetterEventViewer process".** There may be another copy running that
+  someone is using. Every function works on the instance `Start-TestApp` started.
+- Windows activates the window when a dialog or menu opens in it. The module notices and
+  gives the focus back within a moment, but keep such steps few, and prefer
+  `Invoke-UiElement` on a toolbar button to `Open-AppMenu`, which holds the focus longest.
+- A test instance writes real settings (last log opened, columns). Leave them as you found
+  them, and stop the instance with `Stop-TestApp` (settings are not saved on that exit).
+- Screen reader announcements are checked with `tools\uia-listen` (see `tools\README.md`).
+- A right-to-left window (`/lang:qps-plocm`) is captured mirrored: pass `-Flip`.
+
+Not testable this way, so say so when it matters: anything behind a UAC prompt, Ctrl+click
+and other combinations that read the real keyboard, a real contrast theme, the system text
+size, a real screen reader.
+
+## Conventions
+
+**Text.** No user-visible text in code or markup. Add a key to
+`ui/Strings/en-US/Resources.resw` and use `tr!`, `trn!` (counted text: `.one`/`.other`) or
+`$(key)` in markup. Values are named (`{count}`); never join fragments into a sentence. Menu
+texts mark their access key with `&`: keep them unique within a menu. The engine's own text
+is in `core/src/text.rs` and must also be in the .resw (a test checks).
+
+**Accessibility.** Every control needs a name: visible text, or `AutomationProperties.Name`.
+Icons use the `Glyph` style, which hides them from screen readers. State shown only by
+colour or an icon also goes in a name or tooltip. When something changes away from the
+focus, call `Main::announce` (or `set_status`). Everything must work from the keyboard;
+context menus use `ContextRequested`, not `RightTapped`.
+
+**Layout.** Sizes are minimums (`MinWidth`, `MinHeight`), not fixed, so controls grow with
+longer translations and with the system text size. Fixed widths that cannot be avoided are
+multiplied by `Main::text_scale`.
+
+**Markup.** Static markup goes in `ui/src/markup/`; text for attributes built with
+`format!` goes through `xaml::esc`. A XAML mistake is a run-time error: it is logged with the
+whole markup, so check the log.
+
+**Structure.** Behaviour is `impl Main` in the module for its subject (see the table in
+`docs/ARCHITECTURE.md`); keep each file to one subject (one that passes about 800 lines usually holds two). Win32 goes in
+`platform/`, never inline in UI code. New settings get a constant in `settings::key`.
+The engine (`core/`) never depends on the app.
+
+**Errors.** `unwrap`/`expect` only for our own static markup and names (a failure is a bug in
+this repository, found on first run). Anything that depends on the system, a file or the user
+returns a `Result` and ends in a dialog or the status bar.
+
+**Unsafe.** Only for Win32 and WinRT calls, kept in `platform/`, `a11y`, `rt`, `settings`,
+`strings` and the engine (two more: `main` initialises WinRT, `window` sets the resize cursor). Calls through a vtable need the IID and slot from the metadata
+(`tools\winmd-interface.ps1`), in a comment.
+
+**Dependencies.** Adding a crate needs an entry in `THIRD-PARTY-NOTICES.md` (a test checks)
+and a license compatible with MIT.
+
+## Traps
+
+- The projection is a subset. Missing: the `Automation` namespace, `Border`, `SizeChanged`,
+  `FlowDirection` setters, `InputSystemCursor`, `VisualTreeHelper`. Use markup, a Grid,
+  `LayoutUpdated`, or a vtable call; check `~/.cargo/registry/src/*/winio-winui3-*/` for what exists.
+- An attribute value starting with `{` is a markup extension to XAML; `xaml::esc` handles it.
+- `IObservableMap` rows get their screen reader name from `AutomationProperties.Name` on
+  the template's root element, which also needs `AccessibilityView="Raw"`.
+- `cargo clippy --fix` once rewrote `1 as *const u16` (MAKEINTRESOURCE) to a dangling
+  pointer with a different address. Read what automatic fixes change.
+- PowerShell 5.1 runs the packaging scripts: no `??`, no ternary, and `$PSScriptRoot` is
+  empty in parameter defaults.
+- Windows will not install an unsigned package that contains an app. Test packages with
+  Developer Mode and `package.ps1 -Register`.

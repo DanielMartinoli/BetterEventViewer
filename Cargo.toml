@@ -1,0 +1,29 @@
+# BetterEventViewer: the event log engine (core/) and the app (ui/) build as one workspace.
+# See docs/ARCHITECTURE.md for how the pieces fit, and AGENTS.md for how to work on them.
+[workspace]
+resolver = "3"
+members = ["core", "ui"]
+# A stand-alone test tool with its own dependencies (the full `windows` crate).
+exclude = ["tools/uia-listen"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Daniel Martinoli"]
+license = "MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+# WinRT and Win32 names are what the documentation and the projection use.
+upper_case_acronyms = "allow"
+# Dialog builders take what the dialog shows; grouping it into structs would not make it clearer.
+too_many_arguments = "allow"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

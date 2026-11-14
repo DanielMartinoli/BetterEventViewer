@@ -1,0 +1,41 @@
+<!-- The folder view (the logs in a folder). Loaded by xaml::load: {NS} stands for the XAML namespaces, a dollar sign and a key in brackets for a text from the string table (see strings.rs). {W1} to {W4} are column widths, filled in by overview.rs. -->
+<Grid {NS}>
+    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="14,6,8,6">
+        <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="200" /><ColumnDefinition Width="{W1}" /><ColumnDefinition Width="{W2}" />
+                <ColumnDefinition Width="{W3}" /><ColumnDefinition Width="{W4}" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="$(folder.name)" FontSize="12" Margin="22,0,0,0" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="$(folder.type)" FontSize="12" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="2" Text="$(folder.count)" FontSize="12" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                       ToolTipService.ToolTip="$(folder.count)" />
+            <TextBlock Grid.Column="3" Text="$(folder.size)" FontSize="12" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="4" Text="$(folder.modified)" FontSize="12" TextTrimming="CharacterEllipsis" />
+        </Grid>
+    </Border>
+    <ListBox x:Name="FolderList" Grid.Row="1" SelectionMode="Single" Padding="0,2,0,4" Background="Transparent"
+             ItemContainerStyle="{StaticResource DenseRow}" AutomationProperties.Name="$(folder.list)"
+             AutomationProperties.HelpText="$(folder.help)">
+        <ListBox.ItemContainerTransitions><TransitionCollection /></ListBox.ItemContainerTransitions>
+        <ListBox.ItemTemplate>
+            <DataTemplate>
+                <Grid MinHeight="26" ColumnSpacing="10" Background="Transparent" Opacity="{Binding [Opacity]}" AutomationProperties.Name="{Binding [Say]}" AutomationProperties.AccessibilityView="Raw">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="200" /><ColumnDefinition Width="{W1}" /><ColumnDefinition Width="{W2}" />
+                        <ColumnDefinition Width="{W3}" /><ColumnDefinition Width="{W4}" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding [Glyph]}" Style="{StaticResource Glyph}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{Binding [Name]}" Style="{StaticResource Cell}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding [Type]}" Style="{StaticResource Cell}" />
+                    <TextBlock Grid.Column="2" Text="{Binding [Count]}" Style="{StaticResource Cell}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="3" Text="{Binding [Size]}" Style="{StaticResource Cell}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="4" Text="{Binding [Modified]}" Style="{StaticResource Cell}" />
+                </Grid>
+            </DataTemplate>
+        </ListBox.ItemTemplate>
+    </ListBox>
+</Grid>

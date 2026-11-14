@@ -1,0 +1,93 @@
+[package]
+name = "bettereventviewer"
+description = "BetterEventViewer: a fast, modern Windows Event Viewer (WinUI 3, all Rust)"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "BetterEventViewer"
+path = "src/main.rs"
+
+[dependencies]
+# The event log engine.
+evtcore = { path = "../core" }
+
+windows-core = "0.100"
+windows-collections = "0.100"
+windows-future = "0.100"
+windows-reference = "0.100"
+windows-time = "0.100"
+
+# WinRT / COM projections. winio-winui3 builds on this subset of the `windows` crate, so it
+# is used under the same name for every WinRT and COM type that crosses into WinUI.
+[dependencies.windows]
+package = "winio-windows-subset"
+version = "0.3.0-alpha.3"
+features = [
+    "ApplicationModel_DataTransfer",
+    "Foundation",
+    "Graphics",
+    "Storage_Streams",
+    "System",
+    "UI",
+    "UI_ViewManagement",
+    "UI_Xaml_Interop",
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+]
+
+[dependencies.winui3]
+package = "winio-winui3"
+version = "0.7.0-alpha.8"
+features = [
+    "UI_Composition_SystemBackdrops",
+    "UI_Dispatching",
+    "UI_Input",
+    "UI_Windowing",
+    "UI_Xaml",
+    "UI_Xaml_Controls",
+    "UI_Xaml_Controls_Primitives",
+    "UI_Xaml_Documents",
+    "UI_Xaml_Input",
+    "UI_Xaml_Interop",
+    "UI_Xaml_Markup",
+    "UI_Xaml_Media",
+    "UI_Xaml_Media_Imaging",
+    "UI_Xaml_XamlTypeInfo",
+]
+
+# Plain Win32 calls (tokens, DPI, keyboard state, dates, shell execute, the Font dialog).
+[dependencies.windows-sys]
+version = "0.59"
+features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Credentials",
+    "Win32_Storage_Packaging_Appx",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_System_Ole",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]

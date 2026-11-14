@@ -1,0 +1,14 @@
+# A test tool, not part of the workspace: it uses the full `windows` crate, which the app
+# deliberately does not depend on. Build it here: cargo build (in tools/uia-listen).
+[package]
+name = "uia-listen"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+windows = { version = "0.62", features = ["Win32_UI_Accessibility", "Win32_System_Com", "Win32_Foundation"] }
+windows-core = "0.62"
+
+[workspace]

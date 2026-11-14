@@ -1,0 +1,245 @@
+//! The selected events: Event Properties, copying, quick filters, events around a time,
+//! and asking Copilot or the web about an event.
+
+use super::CopyFormat;
+use crate::details::DetailsView;
+use crate::platform::{self};
+use crate::rt::{self, Local};
+use crate::table::{Base, Current};
+use crate::window::{Main, app};
+use evtcore::filter::Filter;
+use evtcore::{EventRecord, Origin, export};
+use std::rc::Rc;
+use windows_core::Interface;
+use winui3::Microsoft::UI::Xaml::Controls::ContentDialogResult;
+use winui3::Microsoft::UI::Xaml::FrameworkElement;
+
+impl Main {
+    pub async fn event_properties(self: Rc<Self>) {
+        let Some(idx) = self.table.selected_event.get() else { return };
+        let Some(e) = self.table.event(idx) else { return };
+        let Some(cur) = self.current() else { return };
+        if self.dialogs.is_open() {
+            return;
+        }
+        let Ok(view) = DetailsView::new() else { return };
+        let _ = view.prev.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Visible);
+        let _ = view.next.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Visible);
+        let _ = view.open.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Collapsed);
+        if let Ok(fe) = view.root.cast::<FrameworkElement>() {
+            let _ = fe.SetWidth(820.0);
+            let _ = fe.SetHeight(540.0);
+        }
+        let me = app();
+        view.show(&e, cur.origin(&e), &|t| me.format_time(t));
+        view.ensure_xml();
+        *self.preview.dialog_view.borrow_mut() = Some(view.clone());
+        self.highlight_preview();
+        rt::keep(view.copilot.Click(|_, _| {
+            app().ask_copilot();
+            Ok(())
+        }));
+        for delta in [-1i32, 1] {
+            let v = Local::new(Rc::downgrade(&view));
+            let b = if delta < 0 { view.prev.clone() } else { view.next.clone() };
+            rt::keep(b.Click(move |_, _| {
+                let m = app();
+                if let (Some(v), Some(idx)) = (v.get().upgrade(), m.step_selection(delta))
+                    && let (Some(e), Some(cur)) = (m.table.event(idx), m.current())
+                {
+                    v.show(&e, cur.origin(&e), &|t| m.format_time(t));
+                    v.ensure_xml();
+                    m.highlight_preview();
+                }
+                Ok(())
+            }));
+        }
+        {
+            let v = Local::new(Rc::downgrade(&view));
+            rt::keep(view.copy.Click(move |_, _| {
+                if let Some(v) = v.get().upgrade()
+                    && let Some(e) = v.event()
+                {
+                    platform::copy_text(&export::details_text(&e, v.xml().as_deref()));
+                }
+                Ok(())
+            }));
+        }
+        // The event header in the view is the title; the dialog adds none of its own.
+        view.use_as_title();
+        let d = self.dialogs.create("", &view.root, None, tr!("button.close"), Some(900.0));
+        let r = self.dialogs.show(&d).await;
+        let _ = r == ContentDialogResult::None;
+        *self.preview.dialog_view.borrow_mut() = None;
+        self.table.focus();
+    }
+
+    pub fn copy_events(&self, format: CopyFormat) {
+        let ids = self.selected_events();
+        let Some(cur) = self.current() else { return };
+        let events: Vec<EventRecord> = {
+            let all = self.table.events.borrow();
+            ids.iter().filter_map(|&i| all.get(i as usize).cloned()).collect()
+        };
+        if events.is_empty() {
+            return;
+        }
+        match format {
+            CopyFormat::Json => {
+                let text = if events.len() == 1 {
+                    export::json(&events[0])
+                } else {
+                    let mut v = Vec::new();
+                    let refs: Vec<&EventRecord> = events.iter().collect();
+                    let _ = export::write_json(&mut v, &refs);
+                    String::from_utf8_lossy(&v).into_owned()
+                };
+                platform::copy_text(&text);
+            }
+            CopyFormat::Message => {
+                platform::copy_text(&events.iter().map(|e| e.message.to_string()).collect::<Vec<_>>().join("\r\n\r\n"));
+            }
+            CopyFormat::Details | CopyFormat::Xml => {
+                // The XML is read again for each event (in the background).
+                let session = self.session();
+                let origins: Vec<(EventRecord, Origin)> = events
+                    .into_iter()
+                    .map(|e| {
+                        let o = cur.origin(&e);
+                        (e, o)
+                    })
+                    .collect();
+                let n = origins.len();
+                rt::spawn(async move {
+                    let text = rt::background(move || {
+                        let mut out = Vec::new();
+                        for (e, o) in origins.iter().take(500) {
+                            let xml =
+                                evtcore::query::fetch(&session, o, e.record_id).ok().and_then(|h| evtcore::query::event_xml(h.raw()).ok());
+                            out.push(match format {
+                                CopyFormat::Xml => xml.map(|x| evtcore::xml::pretty(&x).replace('\n', "\r\n")).unwrap_or_default(),
+                                _ => export::details_text(e, xml.as_deref()),
+                            });
+                        }
+                        out.join("\r\n")
+                    })
+                    .await;
+                    platform::copy_text(&text);
+                    app().set_status(&trn!("status.copied", n.min(500)));
+                });
+            }
+        }
+    }
+
+    pub fn quick_filter(&self, which: u8) {
+        let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) else { return };
+        let source = if e.provider.contains(' ') { format!("source:\"{}\"", e.provider) } else { format!("source:{}", e.provider) };
+        let current = self.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default();
+        let text = match which {
+            0 => format!("id:{}", e.event_id),
+            1 => source,
+            _ => format!("{} -id:{}", current.trim(), e.event_id).trim().to_string(),
+        };
+        self.set_search_text(&text);
+        let idx = self.table.selected_event.get();
+        if let Some(i) = idx {
+            self.select_event(i, false);
+        }
+    }
+
+    /// Everything logged within five minutes of the selected event, across the Windows logs
+    /// and the event's own log.
+    pub fn events_around(&self) {
+        let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) else { return };
+        let span = 5 * 60 * 10_000_000u64;
+        let (from, to) = (e.time.saturating_sub(span), e.time + span);
+        let mut logs: Vec<String> = ["Application", "System", "Setup"].iter().map(|s| s.to_string()).collect();
+        if self.is_elevated {
+            logs.push("Security".into());
+        }
+        if !logs.iter().any(|l| l.eq_ignore_ascii_case(&e.channel)) {
+            logs.push(e.channel.to_string());
+        }
+        let paths: Vec<(String, bool)> = match self.current().map(|c| c.base) {
+            Some(Base::File(f)) => vec![(f, true)],
+            _ => logs.into_iter().map(|l| (l, false)).collect(),
+        };
+        let xpath = format!(
+            "*[System[TimeCreated[@SystemTime&gt;='{}' and @SystemTime&lt;='{}']]]",
+            evtcore::time::iso8601(from),
+            evtcore::time::iso8601(to)
+        );
+        let q = evtcore::filter::query_list(&paths, &xpath, None);
+        let record = e.record_id;
+        let channel = e.channel.clone();
+        self.show_events(Current {
+            key: format!("around:{}", e.time),
+            title: tr!("around.title", time = self.format_time(e.time)),
+            base: Base::List(q),
+            filter: Filter::default(),
+            custom_xml: None,
+        });
+        // Select the event the view was opened from once it is loaded.
+        rt::spawn(async move {
+            for _ in 0..100 {
+                rt::sleep(std::time::Duration::from_millis(100)).await;
+                let m = app();
+                if !m.table.loading.get() {
+                    let idx = m.table.events.borrow().iter().position(|x| x.record_id == record && x.channel == channel);
+                    if let Some(i) = idx {
+                        m.select_event(i as u32, false);
+                    }
+                    break;
+                }
+            }
+        });
+    }
+
+    pub fn search_web(&self) {
+        let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) else { return };
+        let q = format!("\"Event ID {}\" \"{}\"", e.event_id, e.provider);
+        platform::open_url(&format!("https://www.bing.com/search?q={}", crate::details::url_encode(&q)));
+    }
+}
+
+impl Main {
+    /// Asks Microsoft Copilot about the selected event: the question goes to the Copilot app
+    /// (ms-copilot:) or, without it, to Copilot on the web. It is also put on the clipboard,
+    /// so it can be pasted if Copilot does not fill it in.
+    pub fn ask_copilot(&self) {
+        let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) else { return };
+        let mut message: String = e.message.replace("\r\n", "\n").trim().to_string();
+        if message.chars().count() > 1200 {
+            message = message.chars().take(1200).collect::<String>() + "…";
+        }
+        // The question is in the app's language, so Copilot answers in it.
+        let mut prompt = tr!(
+            "copilot.prompt",
+            log = evtcore::channels::display_name(&e.channel),
+            source = e.provider,
+            id = e.event_id,
+            level = e.level_name,
+            task = e.task_name,
+            keywords = if e.keywords_name.is_empty() { tr!("task.none") } else { &e.keywords_name },
+            time = evtcore::time::display_local(e.time, false),
+            message = if message.is_empty() { tr!("copilot.nomessage") } else { &message },
+        );
+        // Copilot takes prompts of up to 2,000 characters.
+        if prompt.chars().count() > 2000 {
+            prompt = prompt.chars().take(1999).collect::<String>() + "…";
+        }
+        platform::copy_text(&prompt);
+        let q = crate::details::percent_encode(&prompt);
+        match platform::protocol_handler("ms-copilot") {
+            Some(app_name) => {
+                // The form the app declares for questions (LaunchSuggestionUri in its manifest).
+                platform::open_url(&format!("ms-copilot:chat?q={q}"));
+                self.set_status(&tr!("copilot.asked.app", app = app_name, id = e.event_id));
+            }
+            None => {
+                platform::open_url(&format!("https://copilot.microsoft.com/?q={q}"));
+                self.set_status(&tr!("copilot.asked.web", id = e.event_id));
+            }
+        }
+    }
+}
