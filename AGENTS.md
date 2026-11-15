@@ -51,8 +51,10 @@ Rules:
 
 - **Never act on "the BetterEventViewer process".** There may be another copy running that
   someone is using. Every function works on the instance `Start-TestApp` started.
-- A test instance writes real settings (last log opened, columns). Leave them as you found
-  them, and stop the instance with `Stop-TestApp` (settings are not saved on that exit).
+- A test instance keeps its settings in `settings-Test.ini` (`Start-TestApp -Settings`), not
+  in the person's `settings.ini`; never start one with `-Settings ''`. `Stop-TestApp` exits
+  without saving; close the window (WM_CLOSE) to test saving. Unit tests never read or write
+  settings.
 - Screen reader announcements are checked with `tools\uia-listen` (see `tools\README.md`).
 - A right-to-left window (`/lang:qps-plocm`) is captured mirrored: pass `-Flip`.
 

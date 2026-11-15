@@ -220,6 +220,7 @@ $ns = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10'
 
 # A copy installed with -Register runs from the package folder this build replaces: it is
 # removed first (and registered again by -Register), so it is never left without its files.
+# Its data (settings, custom views) is kept for the copy registered next.
 $registered = @(Get-AppxPackage -Name $Name -ErrorAction SilentlyContinue |
     Where-Object { $_.InstallLocation -and $_.InstallLocation.StartsWith($work, [StringComparison]::OrdinalIgnoreCase) })
 if ($registered) {
@@ -227,7 +228,7 @@ if ($registered) {
     if ($running) { throw 'BetterEventViewer is running from the registered test package. Close it, then build again.' }
     foreach ($p in $registered) {
         Write-Host "    removing the registered test package $($p.PackageFullName)"
-        Remove-AppxPackage -Package $p.PackageFullName
+        Remove-AppxPackage -Package $p.PackageFullName -PreserveApplicationData
     }
     if (-not $Register) { Write-Host '    (run with -Register to install the new build)' }
 }
@@ -349,7 +350,12 @@ if ($Register) {
     }
     Get-AppxPackage -Name $Name | ForEach-Object {
         Write-Host "    removing $($_.PackageFullName)"
-        Remove-AppxPackage -Package $_.PackageFullName
+        # A copy registered from a build folder keeps its data; an installed one cannot.
+        if ($_.InstallLocation -and $_.InstallLocation.StartsWith($work, [StringComparison]::OrdinalIgnoreCase)) {
+            Remove-AppxPackage -Package $_.PackageFullName -PreserveApplicationData
+        } else {
+            Remove-AppxPackage -Package $_.PackageFullName
+        }
     }
     $hostArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -and $archList -contains 'arm64') { 'arm64' } else { @($archList)[0] }
     Add-AppxPackage -Register (Join-Path $work "$hostArch\layout\AppxManifest.xml")

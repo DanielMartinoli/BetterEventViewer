@@ -112,7 +112,9 @@ impl Col {
     }
 }
 
-pub const DEFAULT_COLUMNS: [Col; 6] = [Col::Level, Col::Time, Col::Source, Col::EventId, Col::Task, Col::Message];
+/// The columns of a first run: Event Viewer's, without Message, which the preview pane (to
+/// the right of the list by default) shows in full.
+pub const DEFAULT_COLUMNS: [Col; 5] = [Col::Level, Col::Time, Col::Source, Col::EventId, Col::Task];
 
 #[derive(Clone, Copy, Debug)]
 pub struct ColState {
@@ -215,6 +217,7 @@ mod tests {
         }
         assert_eq!(Col::from_key("eventid"), Some(Col::EventId), "saved settings are matched whatever their case");
         assert_eq!(Col::from_key("Nope"), None);
-        assert!(DEFAULT_COLUMNS.contains(&Col::Message));
+        assert!(!DEFAULT_COLUMNS.contains(&Col::Message), "the preview shows the message");
+        assert!(Col::ALL.contains(&Col::Message), "the Message column can still be added");
     }
 }

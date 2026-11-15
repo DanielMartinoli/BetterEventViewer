@@ -72,11 +72,20 @@ function Find-UiElement([int]$ProcessId, [string]$Id) {
     ($env:LOCALAPPDATA\Microsoft\WindowsApps\BetterEventViewer.exe) to test the installed package.
 .PARAMETER AppArgs
     The app's arguments, for example '/c:System' or '/c:System /lang:qps-ploc'.
+.PARAMETER Settings
+    Which settings file the instance uses: settings-<Settings>.ini (default 'Test') in the app's
+    data folder (the package's LocalState folder when installed, %LOCALAPPDATA%\BetterEventViewer
+    for a build), never the person's own settings.ini. Delete that file to test a first run.
 #>
 function Start-TestApp {
-    param([string]$AppArgs = '/c:System', [string]$Exe = (Join-Path $script:Repo 'target\debug\BetterEventViewer.exe'), [int]$WaitSeconds = 4)
+    param([string]$AppArgs = '/c:System', [string]$Exe = (Join-Path $script:Repo 'target\debug\BetterEventViewer.exe'), [int]$WaitSeconds = 4,
+        [string]$Settings = 'Test')
     $before = @(Get-Process BetterEventViewer -ErrorAction SilentlyContinue | ForEach-Object Id)
-    $started = Start-Process $Exe -ArgumentList $AppArgs -PassThru
+    # The instance keeps its settings in settings-Test.ini, not in the
+    # person's own (see ui/src/settings.rs).
+    $previous = $env:BETTEREVENTVIEWER_SETTINGS
+    $env:BETTEREVENTVIEWER_SETTINGS = $Settings
+    try { $started = Start-Process $Exe -ArgumentList $AppArgs -PassThru } finally { $env:BETTEREVENTVIEWER_SETTINGS = $previous }
     $deadline = (Get-Date).AddSeconds(20)
     do {
         Start-Sleep -Milliseconds 100

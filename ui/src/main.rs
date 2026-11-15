@@ -23,6 +23,7 @@ mod table;
 mod vlist;
 mod window;
 mod xaml;
+mod xml_view;
 
 use std::cell::RefCell;
 use std::io::Write;

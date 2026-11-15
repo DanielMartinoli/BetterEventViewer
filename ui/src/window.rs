@@ -245,7 +245,8 @@ impl Main {
             menu_items: RefCell::new(MenuItems::default()),
             system_dialog_open: Cell::new(false),
             context_menu: RefCell::new(None),
-            preview_right: Cell::new(settings::get_bool(settings::key::PREVIEW_RIGHT, false)),
+            // To the right by default: on today's wide screens the list keeps its height.
+            preview_right: Cell::new(settings::get_bool(settings::key::PREVIEW_RIGHT, true)),
             preview_size: Cell::new((
                 settings::get_f64(settings::key::PREVIEW_HEIGHT).unwrap_or(300.0).max(80.0),
                 settings::get_f64(settings::key::PREVIEW_WIDTH).unwrap_or(460.0).max(160.0),

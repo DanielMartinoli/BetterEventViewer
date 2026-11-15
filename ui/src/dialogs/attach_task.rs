@@ -22,16 +22,14 @@ impl Dialogs {
     /// Asks for the task to attach to `trigger`, starting from `form`, and showing `error`
     /// (the reason the last attempt failed) when there is one.
     pub async fn attach_task(&self, owner: isize, trigger: &EventTrigger, form: &TaskForm, error: Option<&str>) -> Option<TaskForm> {
-        let what = match (&trigger.source, trigger.event_id) {
-            (Some(source), Some(id)) => tr!("task.trigger.event", log = trigger.log, source = source, id = id),
-            _ => tr!("task.trigger.log", log = trigger.log),
+        // The title says what the task is attached to; the first line, when it runs.
+        let (title, what) = match (&trigger.source, trigger.event_id) {
+            (Some(source), Some(id)) => (tr!("task.title.event"), tr!("task.when.event", log = trigger.log, source = source, id = id)),
+            _ => (tr!("task.title.log"), tr!("task.when.log", log = trigger.log)),
         };
         let panel: StackPanel = load(&format!(
             r#"<StackPanel {{NS}} Spacing="14" Width="480">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="$(task.when)" Style="{{StaticResource FieldLabel}}" />
-                    <TextBlock Text="{what}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                </StackPanel>
+                <TextBlock Text="{what}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                 <TextBox x:Name="Name" Header="$(task.name)" IsSpellCheckEnabled="False" AutomationProperties.IsRequiredForForm="True" />
                 <TextBox x:Name="Description" Header="$(task.description)" PlaceholderText="$(filter.optional)" />
                 <StackPanel Spacing="6">
@@ -39,7 +37,7 @@ impl Dialogs {
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBox x:Name="Program" IsSpellCheckEnabled="False" AutomationProperties.Name="$(task.program)"
-                                 AutomationProperties.IsRequiredForForm="True" PlaceholderText="C:\Tools\notify.exe" VerticalAlignment="Center" />
+                                 AutomationProperties.IsRequiredForForm="True" VerticalAlignment="Center" />
                         <Button x:Name="Browse" Grid.Column="1" Content="$(button.browse)" MinWidth="96" VerticalAlignment="Stretch"
                                 AutomationProperties.Name="$(task.browse)" />
                     </Grid>
@@ -97,7 +95,7 @@ impl Dialogs {
                 Ok(())
             }));
         }
-        let d = self.create(tr!("task.title"), &panel.cast().unwrap(), Some(tr!("task.create")), tr!("button.cancel"), None);
+        let d = self.create(title, &panel.cast().unwrap(), Some(tr!("task.create")), tr!("button.cancel"), None);
         // Create is only possible with a name and a program.
         let update = {
             let (name, program, d) = (name.clone(), program.clone(), d.clone());

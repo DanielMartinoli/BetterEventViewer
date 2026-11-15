@@ -13,6 +13,6 @@ mod text;
 mod window;
 
 pub use dialogs::{Credentials, Filter, filter, pick_computer, pick_file_typed, prompt_credentials};
-pub use shell::{copy_text, is_elevated, is_packaged, open_url, protocol_handler, restart_elevated};
+pub use shell::{copy_text, is_elevated, is_packaged, open_url, package_family_name, protocol_handler, restart_elevated};
 pub use text::{compare_text, sort_key};
 pub use window::{app_icon, ctrl_down, dpi_scale, mirror_window, shift_down};

@@ -8,6 +8,13 @@
             <StaticResource x:Key="RowHoverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="RowPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
             <SolidColorBrush x:Key="RowOutlineBrush" Color="Transparent" />
+            <!-- XML highlighting (xml_view.rs). -->
+            <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FF808080" />
+            <SolidColorBrush x:Key="XmlNameBrush" Color="#FF569CD6" />
+            <SolidColorBrush x:Key="XmlAttributeBrush" Color="#FF9CDCFE" />
+            <SolidColorBrush x:Key="XmlValueBrush" Color="#FFCE9178" />
+            <SolidColorBrush x:Key="XmlCommentBrush" Color="#FF6A9955" />
+            <SolidColorBrush x:Key="XmlEntityBrush" Color="#FFC586C0" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="InfoBrush" Color="#FF005FB8" />
@@ -16,6 +23,12 @@
             <StaticResource x:Key="RowHoverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="RowPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
             <SolidColorBrush x:Key="RowOutlineBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FF800000" />
+            <SolidColorBrush x:Key="XmlNameBrush" Color="#FF800000" />
+            <SolidColorBrush x:Key="XmlAttributeBrush" Color="#FFC50000" />
+            <SolidColorBrush x:Key="XmlValueBrush" Color="#FF0000FF" />
+            <SolidColorBrush x:Key="XmlCommentBrush" Color="#FF007000" />
+            <SolidColorBrush x:Key="XmlEntityBrush" Color="#FFAF00DB" />
         </ResourceDictionary>
         <!-- Contrast themes: the system's colours only. A selected row is outlined rather than
              filled, so every colour inside it keeps the contrast the theme promises. -->
@@ -26,6 +39,14 @@
             <SolidColorBrush x:Key="RowHoverBrush" Color="Transparent" />
             <SolidColorBrush x:Key="RowPressedBrush" Color="Transparent" />
             <SolidColorBrush x:Key="RowOutlineBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <!-- XML: the theme's text colour, values in its link colour, which it also keeps
+                 readable on the window's background. -->
+            <SolidColorBrush x:Key="XmlDelimiterBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="XmlNameBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="XmlAttributeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="XmlValueBrush" Color="{ThemeResource SystemColorHotlightColor}" />
+            <SolidColorBrush x:Key="XmlCommentBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="XmlEntityBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
     <x:Double x:Key="MenuBarHeight">{MENU_HEIGHT}</x:Double>

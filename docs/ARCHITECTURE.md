@@ -32,7 +32,7 @@ commands, conventions and the traps. This file explains how the code is put toge
 | `names` | Names Windows has for codes, from system message tables: standard levels, opcodes and keywords (wevtapi.dll), bug check names (ntoskrnl.exe), exception texts (ntdll.dll, else the Win32 error they map to). |
 | `views` | Custom views, stored in Event Viewer's own format and folders. |
 | `export` | CSV, tab-separated text, JSON and the copy-to-clipboard text. |
-| `xml` | A small XML reader, pretty printer and the "friendly" view of event XML. |
+| `xml` | A small XML reader, pretty printer, the "friendly" view of event XML, and `highlight` (the spans to colour, for the XML views). |
 | `time`, `users` | FILETIME formatting and parsing; SID and account names. |
 | `text` | The engine's own user-visible strings, with a translator hook the app installs. |
 
@@ -61,6 +61,7 @@ something is done, find the module for the subject, not a class.
 | `nav` | The log tree: `Node` (the model) and the flat list of visible nodes shown in a ListBox. |
 | `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
 | `details` | The event details view, used by the preview pane and the Event Properties dialog. |
+| `xml_view` | Highlighted XML with line numbers: a TextBlock coloured by TextHighlighters (one per kind of token, theme brushes `Xml…Brush`). The XML tabs and the Filter dialog's read-only query. |
 | `overview` | The other content panels: Overview and Summary, and the folder view. Opening tree nodes. |
 | `history` | The Overview's Restarts and shutdowns and App crashes sections, each row a link to its event (`reveal_event`). |
 | `subscriptions` | The Subscriptions page (the tree node), in the overview's scrolling panel. |
@@ -140,4 +141,9 @@ package's `resources.pri`. Run from a build folder the app uses the installed ru
   ContentDialogs for the app's own.
 - **Own icon.** Drawn by `ui/packaging/make-assets.ps1`; nothing of Microsoft's is shipped
   except the Windows App SDK runtime in the package, under its own license.
-- **Settings in the registry** (`HKCU\Software\BetterEventViewer`), as strings.
+- **Settings in a file in the app's data folder** (`ui/src/settings.rs`), as Microsoft recommends
+  for packaged apps: `settings.ini` in the package's LocalState folder (kept across updates,
+  removed with the app), or `%LOCALAPPDATA%\BetterEventViewer` for a build run from `target`.
+  Not the registry: a packaged app's HKCU writes go to a private copy whose reads blend with the
+  real HKCU, so settings written outside the package leak in. Settings from the registry key of
+  earlier versions are imported once.

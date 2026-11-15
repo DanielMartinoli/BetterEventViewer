@@ -113,19 +113,12 @@ impl Dialogs {
     async fn licenses(&self) {
         const LICENSE: &str = include_str!("../../../LICENSE");
         const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES.md");
+        let content = super::notices::xaml(tr!("about.licenses.app"), LICENSE, tr!("about.licenses.thirdparty"), NOTICES);
         let panel: UIElement = load(&format!(
             r#"<ScrollViewer {{NS}} Width="640" MaxHeight="520" VerticalScrollBarVisibility="Auto" IsTabStop="True" UseSystemFocusVisuals="True"
                              AutomationProperties.Name="$(about.licenses.title)">
-                <StackPanel Spacing="10" Margin="0,0,16,0" FlowDirection="LeftToRight">
-                    <TextBlock Text="$(about.licenses.app)" Style="{{StaticResource Section}}" />
-                    <TextBlock Text="{}" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="12" />
-                    <TextBlock Text="$(about.licenses.thirdparty)" Style="{{StaticResource Section}}" Margin="0,8,0,0" />
-                    <TextBlock Text="{}" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontSize="12" />
-                </StackPanel>
-            </ScrollViewer>"#,
-            esc(LICENSE.trim()),
-            // (The heading above replaces the file's own title line.)
-            esc(NOTICES.trim().trim_start_matches("# Third-party notices").trim())
+                <StackPanel Spacing="10" Margin="0,0,16,0" FlowDirection="LeftToRight">{content}</StackPanel>
+            </ScrollViewer>"#
         ))
         .ok()
         .unwrap_or_else(|| Self::text(LICENSE));

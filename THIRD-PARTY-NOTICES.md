@@ -1,11 +1,12 @@
 # Third-party notices
 
-BetterEventViewer's own source code is licensed under the MIT License (see `LICENSE`). It is
-built with, and its binaries contain, the third-party software listed here. This file is shown
-in the app (Help > About > Licenses) and shipped in the MSIX package.
+BetterEventViewer's own source code is licensed under the MIT License. It is built with, and
+contains, the third-party software listed here.
 
-`ui/tests/notices.rs` fails when a crate in `Cargo.lock` is missing from this file: add new
-dependencies here, with their license.
+<!-- For maintainers: this file is shown in the app (Help > About > Licenses, rendered by
+ui/src/dialogs/help.rs, which leaves out comments like this one and shows each "###" section
+collapsed) and shipped in the MSIX package. ui/tests/notices.rs fails when a crate in
+Cargo.lock is missing from it: add new dependencies here, with their license. -->
 
 ## Compiled into the executable
 
@@ -30,7 +31,7 @@ Where a component offers a choice of licenses, BetterEventViewer uses it under t
 
 ## In the MSIX package only
 
-The package made by `ui/packaging/package.ps1` contains the **Windows App SDK runtime**
+The MSIX package contains the **Windows App SDK runtime**
 (WinUI 3, Foundation, InteractiveExperiences and DWriteCore), copyright (c) Microsoft
 Corporation. These files are not covered by BetterEventViewer's MIT License: they are
 distributed unmodified under the *Microsoft Software License Terms – Microsoft Windows App
@@ -41,7 +42,9 @@ third-party notices are in the package as `WindowsAppSDK-LICENSE.txt` and
 BetterEventViewer is not affiliated with or endorsed by Microsoft. Windows and Copilot are
 trademarks of the Microsoft group of companies.
 
-## The MIT License
+## License texts
+
+### The MIT License
 
 The MIT-licensed components above are used under these terms, with the copyright notices in
 the tables:
@@ -61,7 +64,7 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## The Unicode License v3 (unicode-ident's data tables)
+### The Unicode License v3 (unicode-ident's data tables)
 
 Copyright © 1991-2023 Unicode, Inc. Permission is hereby granted, free of charge, to any person
 obtaining a copy of data files and any associated documentation (the "Data Files") or software

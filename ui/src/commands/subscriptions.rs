@@ -154,13 +154,13 @@ impl Main {
     }
 
     pub async fn delete_subscription(self: Rc<Self>, name: String) {
-        if !self.dialogs.confirm(tr!("subs.delete.title"), &tr!("subs.delete.text", name = name), tr!("subs.delete")).await {
+        if !self.dialogs.confirm(&tr!("subs.delete.title", name = name), tr!("subs.delete.text"), tr!("button.delete")).await {
             return;
         }
         let n = name.clone();
         match rt::background(move || subscriptions::delete(&n)).await {
             Ok(()) => self.set_status(&tr!("status.subs.deleted", name = name)),
-            Err(e) => self.dialogs.message(tr!("subs.delete.title"), &tr!("subs.error", error = e)).await,
+            Err(e) => self.dialogs.message(&tr!("subs.delete.title", name = name), &tr!("subs.error", error = e)).await,
         }
         self.show_subscriptions().await;
     }

@@ -551,7 +551,9 @@ mod tests {
     fn is_key(s: &str) -> bool {
         let mut parts = s.split('.');
         let ok = |p: &str| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
-        s.contains('.') && s.starts_with(|c: char| c.is_ascii_lowercase()) && parts.all(ok)
+        // File names ("settings.ini") look like keys but are not.
+        let file = s.rsplit('.').next().is_some_and(|last| ["ini", "tmp", "txt", "xml", "exe", "dll"].contains(&last));
+        s.contains('.') && s.starts_with(|c: char| c.is_ascii_lowercase()) && parts.all(ok) && !file
     }
 
     fn placeholders(s: &str) -> Vec<String> {

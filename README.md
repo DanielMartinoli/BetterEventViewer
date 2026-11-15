@@ -64,10 +64,11 @@ Everything the built-in Event Viewer does for logs, with the same names and file
 - **Console tree**: Custom Views (Server Roles, Administrative Events, your views), Windows Logs, Applications
   and Services Logs (grouped by publisher as Event Viewer does), Saved Logs, Subscriptions. Record counts next to every log.
 - **Event list** with Event Viewer's columns (Level, Date and Time, Source, Event ID, Task Category, Keywords, User,
-  Op Code, Log, Computer, Process/Thread ID, Record ID, Correlation IDs) plus a **Message** column. Add/remove
+  Op Code, Log, Computer, Process/Thread ID, Record ID, Correlation IDs) plus a **Message** column (not shown at
+  first: the preview pane has the message). Add/remove
   columns (View menu or right-click the header), resize, sort by any column.
-- **Preview pane** (below or to the right) and **Event Properties** with General, Details (friendly view) and XML,
-  previous/next and Copy. Copy produces Event Viewer's text format (fields plus event XML).
+- **Preview pane** (to the right of the list, or below it) and **Event Properties** with General, Details (friendly view) and XML
+  (syntax highlighted, with line numbers), previous/next and Copy. Copy produces Event Viewer's text format (fields plus event XML).
 - **Filter Current Log** with every field of the original (Logged, levels, sources, Event IDs with ranges and
   exclusions, task category, keywords, user, computer) and an **XML** tab with *Edit query manually*.
   Filters are evaluated by the event log service (XPath/QueryList), like Event Viewer.
@@ -165,7 +166,8 @@ the `Language` setting overrides it. Only English ships so far.
 
 - Runs as the invoking user. The Security log, clearing logs and changing log settings need administrator rights:
   **File > Restart as Administrator**.
-- Settings live in `HKCU\Software\BetterEventViewer`; unhandled errors are written to `%TEMP%\BetterEventViewer.log`.
+- Settings live in `settings.ini` in `%LOCALAPPDATA%\Packages\BetterEventViewer_<id>\LocalState` (installed)
+  or `%LOCALAPPDATA%\BetterEventViewer` (run from a build); unhandled errors are written to `%TEMP%\BetterEventViewer.log`.
 - `ui\build.rs` embeds the app manifest (Common Controls 6 for the standard dialogs, per-monitor DPI, long paths),
   the icon and the version information (version and author from `Cargo.toml`).
   MinGW's GCC links its own `default-manifest.o`, so the build supplies ours under that name with `-B`.

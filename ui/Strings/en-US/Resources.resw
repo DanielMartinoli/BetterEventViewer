@@ -487,9 +487,14 @@
   <data name="subs.admin" xml:space="preserve"><value>Only an administrator can view and change subscriptions.</value></data>
   <data name="subs.service.stopped" xml:space="preserve"><value>The Windows Event Collector service must be running and set up to collect events before subscriptions can be shown or created.</value></data>
   <data name="subs.service.missing" xml:space="preserve"><value>The Windows Event Collector service is not installed on this computer.</value></data>
-  <data name="subs.service.start" xml:space="preserve"><value>Start the service</value></data>
-  <data name="subs.service.title" xml:space="preserve"><value>Windows Event Collector</value></data>
-  <data name="subs.service.confirm" xml:space="preserve"><value>Start the Windows Event Collector service and set it to start automatically (delayed start)? This is what “wecutil qc” does.</value><comment>wecutil qc is a command: not translated.</comment></data>
+  <data name="subs.service.start" xml:space="preserve"><value>Start service</value></data>
+  <data name="subs.service.setup" xml:space="preserve"><value>Start the service…</value><comment>The button on the Subscriptions page; it asks first.</comment></data>
+  <data name="task.title.event" xml:space="preserve"><value>Attach a task to this event</value></data>
+  <data name="task.title.log" xml:space="preserve"><value>Attach a task to this log</value></data>
+  <data name="task.when.event" xml:space="preserve"><value>Starts a program each time event {id} from {source} is logged in the {log} log.</value></data>
+  <data name="task.when.log" xml:space="preserve"><value>Starts a program each time an event is logged in the {log} log.</value></data>
+  <data name="subs.service.title" xml:space="preserve"><value>Start the Windows Event Collector service?</value></data>
+  <data name="subs.service.confirm" xml:space="preserve"><value>Subscriptions need this service to collect events. It starts now, and from then on a little after Windows starts. You can change this later in Services.</value><comment>"Services" is the Windows tool of that name.</comment></data>
   <data name="subs.error" xml:space="preserve"><value>Subscriptions could not be read: {error}</value></data>
   <data name="subs.error.save" xml:space="preserve"><value>The subscription could not be saved: {error}</value></data>
   <data name="subs.error.events" xml:space="preserve"><value>Select the events to collect.</value></data>
@@ -513,9 +518,9 @@
   <data name="subs.name" xml:space="preserve"><value>Subscription name</value></data>
   <data name="subs.description" xml:space="preserve"><value>Description</value></data>
   <data name="subs.log" xml:space="preserve"><value>Destination log</value></data>
-  <data name="subs.type" xml:space="preserve"><value>Subscription type and source computers</value></data>
-  <data name="subs.type.collector" xml:space="preserve"><value>Collector initiated: this computer connects to the computers listed</value></data>
-  <data name="subs.type.source" xml:space="preserve"><value>Source computer initiated: computers set up by Group Policy connect to this one</value></data>
+  <data name="subs.type" xml:space="preserve"><value>Type</value></data>
+  <data name="subs.type.collector" xml:space="preserve"><value>This computer connects to the computers you list.</value></data>
+  <data name="subs.type.source" xml:space="preserve"><value>Computers set up by Group Policy connect to this computer.</value></data>
   <data name="subs.computers" xml:space="preserve"><value>Source computers</value></data>
   <data name="subs.computers.placeholder" xml:space="preserve"><value>One computer per line</value></data>
   <data name="subs.computers.add" xml:space="preserve"><value>Add…</value></data>
@@ -553,9 +558,8 @@
   <data name="subs.status.retry" xml:space="preserve"><value>Next retry: {time}</value></data>
   <data name="subs.status.heartbeat" xml:space="preserve"><value>Last heartbeat: {time}</value></data>
   <data name="subs.retry" xml:space="preserve"><value>Retry</value></data>
-  <data name="subs.delete" xml:space="preserve"><value>Delete</value></data>
-  <data name="subs.delete.title" xml:space="preserve"><value>Delete subscription</value></data>
-  <data name="subs.delete.text" xml:space="preserve"><value>Delete the subscription “{name}”? Events it has already collected stay in their log.</value></data>
+  <data name="subs.delete.title" xml:space="preserve"><value>Delete the subscription “{name}”?</value></data>
+  <data name="subs.delete.text" xml:space="preserve"><value>The events it has already collected stay in their log.</value></data>
   <data name="menu.subs.create" xml:space="preserve"><value>&amp;Create Subscription…</value></data>
   <data name="menu.subs.properties" xml:space="preserve"><value>&amp;Properties</value></data>
   <data name="menu.subs.status" xml:space="preserve"><value>&amp;Runtime Status</value></data>
@@ -575,9 +579,6 @@
   <data name="menu.event.attachtask" xml:space="preserve"><value>Attach &amp;Task To This Event…</value></data>
   <data name="menu.action.attachtask" xml:space="preserve"><value>Attach a &amp;Task To This Log…</value></data>
   <data name="task.title" xml:space="preserve"><value>Attach a task</value></data>
-  <data name="task.when" xml:space="preserve"><value>When this is logged</value></data>
-  <data name="task.trigger.event" xml:space="preserve"><value>Event {id} from {source} in the {log} log</value></data>
-  <data name="task.trigger.log" xml:space="preserve"><value>Any event in the {log} log</value></data>
   <data name="task.name" xml:space="preserve"><value>Task name</value></data>
   <data name="task.description" xml:space="preserve"><value>Description</value></data>
   <data name="task.program" xml:space="preserve"><value>Program or script to start</value></data>

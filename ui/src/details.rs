@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use evtcore::{EventRecord, Origin};
 use windows_core::{HSTRING, Interface};
-use winui3::Microsoft::UI::Xaml::Controls::{Button, HyperlinkButton, RadioButton, TextBlock, TextBox};
+use winui3::Microsoft::UI::Xaml::Controls::{Button, Grid, HyperlinkButton, RadioButton, TextBlock};
 use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, UIElement, Visibility};
 
 use crate::rt::{self, Local};
@@ -37,7 +37,7 @@ pub struct DetailsView {
     correlation_label: TextBlock,
     pub search_web: HyperlinkButton,
     friendly: TextBlock,
-    xml: TextBox,
+    xml: Rc<crate::xml_view::XmlView>,
     pub tab: Cell<usize>,
     /// The event shown, its origin and (once read) its XML.
     pub shown: RefCell<Option<(EventRecord, Origin, Option<String>)>>,
@@ -84,7 +84,11 @@ impl DetailsView {
             correlation_label: f("LCorrelation"),
             search_web: find(&root, "SearchWeb"),
             friendly: f("Friendly"),
-            xml: find(&root, "Xml"),
+            xml: {
+                let view = crate::xml_view::XmlView::new(tr!("details.xml.name"))?;
+                find::<Grid>(&root, "Xml").Children()?.Append(&view.root)?;
+                view
+            },
             tab: Cell::new(0),
             shown: RefCell::new(None),
             version: Cell::new(0),
@@ -206,7 +210,7 @@ impl DetailsView {
             let _ = b.SetIsEnabled(true);
         }
         set(&self.friendly, "");
-        let _ = self.xml.SetText(&HSTRING::new());
+        self.xml.set_text("");
         *self.shown.borrow_mut() = Some((e.clone(), origin, None));
         self.select_tab(self.tab.get());
     }
@@ -281,7 +285,7 @@ impl DetailsView {
                     })
                     .collect();
                 set(&self.friendly, &lines.join("\n"));
-                let _ = self.xml.SetText(&HSTRING::from(evtcore::xml::pretty(&xml).replace('\n', "\r")));
+                self.xml.set_text(&evtcore::xml::pretty(&xml));
                 let with_message = {
                     let mut shown = self.shown.borrow_mut();
                     match shown.as_mut() {
@@ -306,7 +310,7 @@ impl DetailsView {
             Err(code) => {
                 let msg = tr!("details.unreadable", error = evtcore::Error(code));
                 set(&self.friendly, &msg);
-                let _ = self.xml.SetText(&HSTRING::from(msg));
+                self.xml.set_text(&msg);
                 if let Some((e, _, _)) = self.shown.borrow().as_ref()
                     && e.message.is_empty()
                 {

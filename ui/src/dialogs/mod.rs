@@ -1,7 +1,8 @@
 //! The app's own dialogs, built on ContentDialog. This module has what they share (creating
 //! and showing a dialog, messages, confirmations, progress); each dialog is in its own file:
 //! `filter` (Filter Current Log and custom views, with the XML tab), `properties` (Log
-//! Properties), `columns`, `help` (Search and Shortcuts, About), `connect`, `attach_task` and `subscription`
+//! Properties), `columns`, `help` (Search and Shortcuts, About, Licenses; `notices` renders the
+//! license files), `connect`, `attach_task` and `subscription`
 //! (Subscription Properties and Runtime Status).
 //! Standard Windows dialogs (Open/Save, Select Computer, credentials) are in `platform`.
 
@@ -25,6 +26,7 @@ mod columns;
 mod connect;
 mod filter;
 mod help;
+mod notices;
 mod properties;
 mod subscription;
 

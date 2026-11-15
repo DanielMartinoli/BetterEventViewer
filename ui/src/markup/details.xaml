@@ -107,10 +107,8 @@
                           IsTabStop="True" UseSystemFocusVisuals="True" AutomationProperties.Name="$(details.tab.details)">
                 <TextBlock x:Name="Friendly" FontFamily="Cascadia Mono, Consolas" FontSize="12" IsTextSelectionEnabled="True" />
             </ScrollViewer>
-            <TextBox x:Name="Xml" Visibility="Collapsed" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" FlowDirection="LeftToRight"
-                     FontFamily="Cascadia Mono, Consolas" FontSize="12" BorderThickness="0" Background="Transparent" Margin="4,4,4,4"
-                     AutomationProperties.Name="$(details.xml.name)"
-                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            <!-- The XML, highlighted: an XmlView (xml_view.rs), put in here by details.rs. -->
+            <Grid x:Name="Xml" Visibility="Collapsed" />
             <TextBlock x:Name="Empty" Text="$(details.empty)" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="24"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </Grid>

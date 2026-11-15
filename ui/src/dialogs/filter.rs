@@ -117,9 +117,15 @@ impl Dialogs {
                     </Grid>
                 </StackPanel>
                 <StackPanel x:Name="XmlPane" Visibility="Collapsed" Spacing="8">
-                    <TextBox x:Name="Xml" AcceptsReturn="True" Height="400" FontFamily="Cascadia Mono, Consolas" FontSize="12" IsReadOnly="True"
-                             TextWrapping="NoWrap" IsSpellCheckEnabled="False" AutomationProperties.Name="$(filter.xml.name)" FlowDirection="LeftToRight"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    <!-- The query, highlighted (an XmlView in XmlFrame) while it is read-only; the TextBox
+                         holds it and is where it is edited by hand. -->
+                    <Grid Height="400" FlowDirection="LeftToRight">
+                        <TextBox x:Name="Xml" AcceptsReturn="True" FontFamily="Cascadia Mono, Consolas" FontSize="12" IsReadOnly="True"
+                                 TextWrapping="NoWrap" IsSpellCheckEnabled="False" AutomationProperties.Name="$(filter.xml.name)"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                        <Grid x:Name="XmlFrame" BorderBrush="{{ThemeResource ControlStrokeColorDefaultBrush}}" BorderThickness="1" CornerRadius="4"
+                              Background="{{ThemeResource ControlFillColorDefaultBrush}}" />
+                    </Grid>
                     <CheckBox x:Name="Manual" Content="$(filter.manual)" AutomationProperties.HelpText="$(filter.manual.hint)" />
                     <TextBlock Style="{{StaticResource Hint}}" Text="$(filter.manual.hint)" />
                 </StackPanel>
@@ -153,6 +159,19 @@ impl Dialogs {
         let manual: CheckBox = find(&fe, "Manual");
         let filter_pane: FrameworkElement = find(&fe, "FilterPane");
         let xml_pane: FrameworkElement = find(&fe, "XmlPane");
+        // The highlighted view of the query, over the TextBox, which shows when the query is
+        // edited by hand (or if the view cannot be made).
+        let xml_frame: FrameworkElement = find(&fe, "XmlFrame");
+        let xml_view = crate::xml_view::XmlView::new(tr!("filter.xml.name")).ok();
+        match &xml_view {
+            Some(v) => {
+                let _ = xml_frame.cast::<winui3::Microsoft::UI::Xaml::Controls::Grid>().and_then(|g| g.Children()?.Append(&v.root));
+                let _ = xml.SetVisibility(Visibility::Collapsed);
+            }
+            None => {
+                let _ = xml_frame.SetVisibility(Visibility::Collapsed);
+            }
+        }
         let tabs: [RadioButton; 2] = [find(&fe, "TabFilter"), find(&fe, "TabXml")];
 
         if let Some((meta, l)) = view {
@@ -335,6 +354,7 @@ impl Dialogs {
 
         let build = Rc::new(build);
         let show_tab = {
+            let xml_view = xml_view.clone();
             let (filter_pane, xml_pane, tabs, xml, read, show_error, build, manual) = (
                 filter_pane.clone(),
                 xml_pane.clone(),
@@ -350,6 +370,9 @@ impl Dialogs {
                     match read().and_then(|(f, l)| build(&f, &l)) {
                         Ok(q) => {
                             set_text(&xml, &q.replace('\n', "\r"));
+                            if let Some(v) = &xml_view {
+                                v.set_text(&q);
+                            }
                             show_error(None);
                         }
                         Err(e) => {
@@ -378,10 +401,20 @@ impl Dialogs {
             }));
         }
         let set_manual = {
-            let (xml, manual, filter_pane) = (xml.clone(), manual.clone(), filter_pane.clone());
+            let (xml, manual, filter_pane, xml_frame, xml_view) =
+                (xml.clone(), manual.clone(), filter_pane.clone(), xml_frame.clone(), xml_view.clone());
             Rc::new(move |on: bool| {
                 set_checked(&manual, on);
                 let _ = xml.SetIsReadOnly(!on);
+                // Edited in the TextBox; shown highlighted again, as edited, when it is not.
+                if let Some(v) = &xml_view {
+                    let v_on = if on { Visibility::Collapsed } else { Visibility::Visible };
+                    let _ = xml.SetVisibility(if on { Visibility::Visible } else { Visibility::Collapsed });
+                    let _ = xml_frame.SetVisibility(v_on);
+                    if !on {
+                        v.set_text(&text_of(&xml));
+                    }
+                }
                 let _ = filter_pane.SetIsHitTestVisible(!on);
                 let _ = filter_pane.SetOpacity(if on { 0.5 } else { 1.0 });
             })
@@ -395,6 +428,9 @@ impl Dialogs {
         }
         if let Some(x) = initial_xml {
             set_text(&xml, &x.replace('\n', "\r"));
+            if let Some(v) = &xml_view {
+                v.set_text(x);
+            }
             set_manual(true);
             (show_tab)(1);
         }

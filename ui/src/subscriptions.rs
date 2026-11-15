@@ -115,7 +115,7 @@ impl Main {
             ),
             Page::NotElevated => message(warn.0, warn.1, tr!("subs.admin"), Some(("Elevate", tr!("props.elevate")))),
             Page::Service(ServiceState::NotInstalled) => message(warn.0, warn.1, tr!("subs.service.missing"), None),
-            Page::Service(_) => message(info.0, info.1, tr!("subs.service.stopped"), Some(("SetUp", tr!("subs.service.start")))),
+            Page::Service(_) => message(info.0, info.1, tr!("subs.service.stopped"), Some(("SetUp", tr!("subs.service.setup")))),
             Page::Error(e) => message("\u{E783}", "SystemFillColorCriticalBrush", &tr!("subs.error", error = e), None),
             Page::List(list) if list.is_empty() => {
                 format!(

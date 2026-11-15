@@ -32,6 +32,18 @@ pub fn is_packaged() -> bool {
     r != APPMODEL_ERROR_NO_PACKAGE && (r == ERROR_INSUFFICIENT_BUFFER || r == 0)
 }
 
+/// The package family name (`Name_PublisherHash`) when the app runs from its package.
+pub fn package_family_name() -> Option<String> {
+    use windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
+    use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+    let mut len = 0u32;
+    if unsafe { GetCurrentPackageFamilyName(&mut len, std::ptr::null_mut()) } != ERROR_INSUFFICIENT_BUFFER {
+        return None;
+    }
+    let mut buf = vec![0u16; len as usize];
+    (unsafe { GetCurrentPackageFamilyName(&mut len, buf.as_mut_ptr()) } == 0).then(|| evtcore::wevt::from_wide(&buf))
+}
+
 /// Starts this program again through the UAC prompt. False if the prompt was declined.
 pub fn restart_elevated() -> bool {
     use windows_sys::Win32::UI::Shell::{SHELLEXECUTEINFOW, ShellExecuteExW};

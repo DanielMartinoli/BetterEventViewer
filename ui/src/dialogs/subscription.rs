@@ -63,10 +63,16 @@ impl Dialogs {
             log_items.insert(0, s.log.clone());
         }
         let log_xaml: String = log_items.iter().map(|l| format!(r#"<ComboBoxItem Content="{}" />"#, esc(l))).collect();
-        let delivery_xaml: String = ["subs.delivery.normal", "subs.delivery.bandwidth", "subs.delivery.latency", "subs.delivery.custom"]
-            .iter()
-            .map(|k| format!(r#"<ComboBoxItem Content="{}" />"#, esc(crate::strings::t(k))))
-            .collect();
+        // "Custom" is a setting wecutil makes: offered only when the subscription has it.
+        let delivery_keys: &[&str] = if s.delivery == Delivery::Custom {
+            &["subs.delivery.normal", "subs.delivery.bandwidth", "subs.delivery.latency", "subs.delivery.custom"]
+        } else {
+            &["subs.delivery.normal", "subs.delivery.bandwidth", "subs.delivery.latency"]
+        };
+        // Advanced opens by itself when something in it is not the default.
+        let advanced = s.delivery != Delivery::Normal || s.https || s.port.is_some() || s.user.is_some();
+        let delivery_xaml: String =
+            delivery_keys.iter().map(|k| format!(r#"<ComboBoxItem Content="{}" />"#, esc(crate::strings::t(k)))).collect();
         let events = if s.query.trim().is_empty() {
             tr!("subs.events.none").to_string()
         } else {
@@ -88,7 +94,13 @@ impl Dialogs {
                 <TextBox x:Name="Description" Header="$(subs.description)" PlaceholderText="$(filter.optional)" />
                 <StackPanel Spacing="6">
                     <TextBlock Text="$(subs.type)" Style="{{StaticResource FieldLabel}}" />
-                    <RadioButton x:Name="Collector" GroupName="Kind" Content="$(subs.type.collector)" />
+                    <RadioButton x:Name="Collector" GroupName="Kind" AutomationProperties.Name="$(subs.type.collector.short)"
+                                 AutomationProperties.HelpText="$(subs.type.collector)">
+                        <StackPanel>
+                            <TextBlock Text="$(subs.type.collector.short)" />
+                            <TextBlock Text="$(subs.type.collector)" Style="{{StaticResource Hint}}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </RadioButton>
                     <StackPanel x:Name="CollectorPane" Spacing="6" Margin="28,0,0,0">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -99,7 +111,13 @@ impl Dialogs {
                         </Grid>
                         <TextBlock Style="{{StaticResource Hint}}" Text="$(subs.computers.hint)" />
                     </StackPanel>
-                    <RadioButton x:Name="Source" GroupName="Kind" Content="$(subs.type.source)" />
+                    <RadioButton x:Name="Source" GroupName="Kind" AutomationProperties.Name="$(subs.type.source.short)"
+                                 AutomationProperties.HelpText="$(subs.type.source)">
+                        <StackPanel>
+                            <TextBlock Text="$(subs.type.source.short)" />
+                            <TextBlock Text="$(subs.type.source)" Style="{{StaticResource Hint}}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </RadioButton>
                     <StackPanel x:Name="SourcePane" Spacing="6" Margin="28,0,0,0">
                         <TextBox x:Name="Sddl" Header="$(subs.sddl)" IsSpellCheckEnabled="False" FontFamily="Cascadia Mono, Consolas" FlowDirection="LeftToRight" />
                         <TextBlock Style="{{StaticResource Hint}}" Text="$(subs.sddl.hint)" />
@@ -114,7 +132,7 @@ impl Dialogs {
                     </Grid>
                     <CheckBox x:Name="Existing" Content="$(subs.existing)" />
                 </StackPanel>
-                <TextBlock Text="$(subs.advanced)" Style="{{StaticResource FieldLabel}}" />
+                <Expander Header="$(subs.advanced)" IsExpanded="{advanced}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                 <Grid ColumnSpacing="12" RowSpacing="12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -135,8 +153,10 @@ impl Dialogs {
                         <TextBlock Style="{{StaticResource Hint}}" Margin="28,0,0,0" Text="$(subs.account.hint)" />
                     </StackPanel>
                 </Grid>
+                </Expander>
             </StackPanel>"#,
             events = esc(&events),
+            advanced = if advanced { "True" } else { "False" },
         ))
         .ok()?;
         let fe: FrameworkElement = panel.cast().ok()?;
