@@ -587,12 +587,14 @@ mod tests {
         files(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src")), &mut sources);
         for entry in sources {
             let src = std::fs::read_to_string(entry.path()).unwrap();
+            // Unit tests name files and other dotted text that are not keys.
+            let src = src.split("#[cfg(test)]").next().unwrap_or_default();
             for piece in src.split('"').skip(1).step_by(2) {
                 if is_key(piece) && !has(piece) {
                     missing.push(format!("{}: {piece}", entry.file_name().to_string_lossy()));
                 }
             }
-            let mut rest = src.as_str();
+            let mut rest = src;
             while let Some(i) = rest.find("$(") {
                 let key: String = rest[i + 2..].chars().take_while(|c| !matches!(c, ')' | ';')).collect();
                 if is_key(&key) && !has(&key) {

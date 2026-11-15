@@ -73,9 +73,7 @@ pub fn open_url(url: &str) {
 
 /// The name of the app that handles a URI scheme ("Copilot" for ms-copilot), if any.
 pub fn protocol_handler(scheme: &str) -> Option<String> {
-    use windows_sys::Win32::UI::Shell::AssocQueryStringW;
-    const ASSOCF_IS_PROTOCOL: u32 = 0x1000;
-    const ASSOCSTR_FRIENDLYAPPNAME: i32 = 4;
+    use windows_sys::Win32::UI::Shell::{ASSOCF_IS_PROTOCOL, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW};
     let s = evtcore::wevt::wz(scheme);
     let mut buf = [0u16; 512];
     let mut n = buf.len() as u32;

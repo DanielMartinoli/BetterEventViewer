@@ -232,25 +232,8 @@
   <data name="level.other" xml:space="preserve"><value>Level {n}</value><comment>A level that has no name: its number.</comment></data>
   <data name="task.none" xml:space="preserve"><value>None</value><comment>Shown for an event with no task category or no keywords.</comment></data>
   <data name="value.na" xml:space="preserve"><value>N/A</value><comment>Shown for an event with no user.</comment></data>
-  <data name="opcode.info" xml:space="preserve"><value>Info</value></data>
-  <data name="opcode.start" xml:space="preserve"><value>Start</value></data>
-  <data name="opcode.stop" xml:space="preserve"><value>Stop</value></data>
-  <data name="opcode.dcstart" xml:space="preserve"><value>DCStart</value></data>
-  <data name="opcode.dcstop" xml:space="preserve"><value>DCStop</value></data>
-  <data name="opcode.extension" xml:space="preserve"><value>Extension</value></data>
-  <data name="opcode.reply" xml:space="preserve"><value>Reply</value></data>
-  <data name="opcode.resume" xml:space="preserve"><value>Resume</value></data>
-  <data name="opcode.suspend" xml:space="preserve"><value>Suspend</value></data>
-  <data name="opcode.send" xml:space="preserve"><value>Send</value></data>
-  <data name="opcode.receive" xml:space="preserve"><value>Receive</value></data>
   <data name="keyword.auditfailure" xml:space="preserve"><value>Audit Failure</value></data>
   <data name="keyword.auditsuccess" xml:space="preserve"><value>Audit Success</value></data>
-  <data name="keyword.classic" xml:space="preserve"><value>Classic</value></data>
-  <data name="keyword.correlationhint" xml:space="preserve"><value>Correlation Hint</value></data>
-  <data name="keyword.responsetime" xml:space="preserve"><value>Response Time</value></data>
-  <data name="keyword.sqm" xml:space="preserve"><value>Sqm</value></data>
-  <data name="keyword.wdicontext" xml:space="preserve"><value>Wdi Context</value></data>
-  <data name="keyword.wdidiag" xml:space="preserve"><value>Wdi Diag</value></data>
   <data name="message.notfound" xml:space="preserve"><value>No description is available for event ID {id} from source {source}. The component that logs this event is not installed on this computer, or its installation is damaged.&#13;&#10;&#13;&#10;If the event was logged on another computer, its display information has to be saved with the event.</value></data>
   <data name="message.included" xml:space="preserve"><value>The event includes this information:</value></data>
   <data name="error.code" xml:space="preserve"><value>Error {code}</value></data>
@@ -386,6 +369,48 @@
   <data name="overview.week" xml:space="preserve"><value>7 days</value></data>
   <data name="overview.row" xml:space="preserve"><value>{level}, event ID {id}, {source}, {log}: {hour} in the last hour, {day} in 24 hours, {week} in 7 days</value><comment>What a screen reader says for a row under "Most frequent problems".</comment></data>
 
+  <!-- Overview: restarts, shutdowns and app crashes -->
+  <data name="overview.history.one" xml:space="preserve"><value>Restarts and shutdowns (last {n} day)</value></data>
+  <data name="overview.history.other" xml:space="preserve"><value>Restarts and shutdowns (last {n} days)</value></data>
+  <data name="overview.crashes.one" xml:space="preserve"><value>App crashes (last {n} day)</value></data>
+  <data name="overview.crashes.other" xml:space="preserve"><value>App crashes (last {n} days)</value></data>
+  <data name="overview.history.hint" xml:space="preserve"><value>Select a row to open its event in the log.</value></data>
+  <data name="overview.history.none" xml:space="preserve"><value>No restarts or shutdowns are recorded in this period.</value></data>
+  <data name="overview.crashes.none" xml:space="preserve"><value>No application crashes or hangs are recorded in this period.</value></data>
+  <data name="overview.history.error" xml:space="preserve"><value>The history could not be read: {error}</value></data>
+  <data name="overview.more" xml:space="preserve"><value>Showing the latest {shown} of {total}.</value></data>
+  <data name="history.col.when" xml:space="preserve"><value>When</value></data>
+  <data name="history.col.what" xml:space="preserve"><value>What happened</value></data>
+  <data name="history.col.why" xml:space="preserve"><value>Why</value></data>
+  <data name="history.col.by" xml:space="preserve"><value>Started by</value></data>
+  <data name="history.col.started" xml:space="preserve"><value>Started again</value></data>
+  <data name="history.col.app" xml:space="preserve"><value>Application</value></data>
+  <data name="history.restart" xml:space="preserve"><value>Restart</value></data>
+  <data name="history.shutdown" xml:space="preserve"><value>Shutdown</value></data>
+  <data name="history.unexpected" xml:space="preserve"><value>Unexpected shutdown</value></data>
+  <data name="history.crash" xml:space="preserve"><value>Crash (stop error)</value><comment>Windows stopped with a bug check, the "blue screen".</comment></data>
+  <data name="history.unknown" xml:space="preserve"><value>Restart, cause not recorded</value></data>
+  <data name="history.why.none" xml:space="preserve"><value>No reason given</value></data>
+  <data name="history.why.comment" xml:space="preserve"><value>{reason} – “{comment}”</value><comment>The reason chosen for a shutdown, then the comment typed.</comment></data>
+  <data name="history.why.unexpected" xml:space="preserve"><value>Power loss, a hang, or a forced restart</value></data>
+  <data name="history.why.powerbutton" xml:space="preserve"><value>The power button was held down</value></data>
+  <data name="history.why.stop" xml:space="preserve"><value>Stop code {code}</value></data>
+  <data name="history.why.stop.named" xml:space="preserve"><value>{name} (stop code {code})</value><comment>{name} is the bug check name, such as DPC_WATCHDOG_VIOLATION: not translated.</comment></data>
+  <data name="history.why.stop.unknown" xml:space="preserve"><value>Stop code not recorded</value></data>
+  <data name="history.why.unknown" xml:space="preserve"><value>Nothing in the log says how the session before ended</value></data>
+  <data name="history.by" xml:space="preserve"><value>{process} for {user}</value><comment>The process that asked for the restart or shutdown, and the account it acted for.</comment></data>
+  <data name="crash.crash" xml:space="preserve"><value>Crashed</value></data>
+  <data name="crash.hang" xml:space="preserve"><value>Stopped responding</value></data>
+  <data name="crash.dotnet" xml:space="preserve"><value>Unhandled .NET exception</value></data>
+  <data name="crash.app.version" xml:space="preserve"><value>{app} {version}</value></data>
+  <data name="crash.why.hang" xml:space="preserve"><value>Closed after it stopped responding</value></data>
+  <data name="crash.why.code" xml:space="preserve"><value>{name} ({code})</value></data>
+  <data name="crash.why.rawcode" xml:space="preserve"><value>Exception {code}</value></data>
+  <data name="crash.why.module" xml:space="preserve"><value>{why} in {module}</value><comment>{module} is the DLL or program the crash happened in.</comment></data>
+  <data name="crash.why.none" xml:space="preserve"><value>No details recorded</value></data>
+  <data name="status.log.missing" xml:space="preserve"><value>The log {log} is not in the tree.</value></data>
+  <data name="status.event.missing" xml:space="preserve"><value>The event is no longer in the log.</value></data>
+
   <!-- Filter Current Log, Create and Edit Custom View -->
   <data name="filter.title" xml:space="preserve"><value>Filter Current Log</value></data>
   <data name="view.create.title" xml:space="preserve"><value>Create Custom View</value></data>
@@ -454,6 +479,118 @@
   <data name="file.save.error" xml:space="preserve"><value>Cannot save the events</value></data>
   <data name="file.type.logs" xml:space="preserve"><value>Event Log Files</value><comment>File type names in the Open and Save dialogs; the pattern, such as (*.evtx), is added after them.</comment></data>
   <data name="file.type.all" xml:space="preserve"><value>All Files</value></data>
+
+  <!-- Subscriptions (event forwarding) -->
+  <data name="nav.subscriptions" xml:space="preserve"><value>Subscriptions</value></data>
+  <data name="subs.intro" xml:space="preserve"><value>Collect events from other computers into a log on this computer. Subscriptions need the Windows Event Collector service on this computer and Windows Remote Management on the computers sending events.</value></data>
+  <data name="subs.create.button" xml:space="preserve"><value>Create Subscription…</value></data>
+  <data name="subs.admin" xml:space="preserve"><value>Only an administrator can view and change subscriptions.</value></data>
+  <data name="subs.service.stopped" xml:space="preserve"><value>The Windows Event Collector service must be running and set up to collect events before subscriptions can be shown or created.</value></data>
+  <data name="subs.service.missing" xml:space="preserve"><value>The Windows Event Collector service is not installed on this computer.</value></data>
+  <data name="subs.service.start" xml:space="preserve"><value>Start the service</value></data>
+  <data name="subs.service.title" xml:space="preserve"><value>Windows Event Collector</value></data>
+  <data name="subs.service.confirm" xml:space="preserve"><value>Start the Windows Event Collector service and set it to start automatically (delayed start)? This is what “wecutil qc” does.</value><comment>wecutil qc is a command: not translated.</comment></data>
+  <data name="subs.error" xml:space="preserve"><value>Subscriptions could not be read: {error}</value></data>
+  <data name="subs.error.save" xml:space="preserve"><value>The subscription could not be saved: {error}</value></data>
+  <data name="subs.error.events" xml:space="preserve"><value>Select the events to collect.</value></data>
+  <data name="subs.none" xml:space="preserve"><value>There are no subscriptions. Create one to collect events from other computers.</value></data>
+  <data name="subs.col.name" xml:space="preserve"><value>Name</value></data>
+  <data name="subs.col.status" xml:space="preserve"><value>Status</value></data>
+  <data name="subs.col.type" xml:space="preserve"><value>Type</value></data>
+  <data name="subs.col.computers" xml:space="preserve"><value>Computers</value></data>
+  <data name="subs.col.log" xml:space="preserve"><value>Destination log</value></data>
+  <data name="subs.row.hint" xml:space="preserve"><value>Open the properties of the subscription. The context menu has the other commands.</value></data>
+  <data name="subs.more" xml:space="preserve"><value>More commands for {name}</value></data>
+  <data name="subs.type.collector.short" xml:space="preserve"><value>Collector initiated</value></data>
+  <data name="subs.type.source.short" xml:space="preserve"><value>Source initiated</value></data>
+  <data name="subs.status.active" xml:space="preserve"><value>Active</value></data>
+  <data name="subs.status.disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="subs.status.inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="subs.status.trying" xml:space="preserve"><value>Retrying</value></data>
+  <data name="subs.status.unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="subs.create.title" xml:space="preserve"><value>Create subscription</value></data>
+  <data name="subs.properties.title" xml:space="preserve"><value>Subscription properties</value></data>
+  <data name="subs.name" xml:space="preserve"><value>Subscription name</value></data>
+  <data name="subs.description" xml:space="preserve"><value>Description</value></data>
+  <data name="subs.log" xml:space="preserve"><value>Destination log</value></data>
+  <data name="subs.type" xml:space="preserve"><value>Subscription type and source computers</value></data>
+  <data name="subs.type.collector" xml:space="preserve"><value>Collector initiated: this computer connects to the computers listed</value></data>
+  <data name="subs.type.source" xml:space="preserve"><value>Source computer initiated: computers set up by Group Policy connect to this one</value></data>
+  <data name="subs.computers" xml:space="preserve"><value>Source computers</value></data>
+  <data name="subs.computers.placeholder" xml:space="preserve"><value>One computer per line</value></data>
+  <data name="subs.computers.add" xml:space="preserve"><value>Add…</value></data>
+  <data name="subs.computers.add.name" xml:space="preserve"><value>Add a computer</value></data>
+  <data name="subs.computers.hint" xml:space="preserve"><value>Names or addresses, one per line, or separated by commas.</value></data>
+  <data name="subs.sddl" xml:space="preserve"><value>Computers allowed to send events (security descriptor)</value></data>
+  <data name="subs.sddl.hint" xml:space="preserve"><value>In SDDL. Empty for the domain’s computers. Point the source computers at this collector with the “Configure target Subscription Manager” policy.</value><comment>The policy name is as Windows shows it in Group Policy.</comment></data>
+  <data name="subs.events" xml:space="preserve"><value>Events to collect</value></data>
+  <data name="subs.events.none" xml:space="preserve"><value>No events selected.</value></data>
+  <data name="subs.events.from" xml:space="preserve"><value>Events from {logs}</value></data>
+  <data name="subs.events.select" xml:space="preserve"><value>Select Events…</value></data>
+  <data name="subs.events.title" xml:space="preserve"><value>Events to collect</value></data>
+  <data name="subs.existing" xml:space="preserve"><value>Also collect the events already in the logs</value></data>
+  <data name="subs.advanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="subs.delivery" xml:space="preserve"><value>Event delivery</value></data>
+  <data name="subs.delivery.normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="subs.delivery.bandwidth" xml:space="preserve"><value>Minimize bandwidth</value></data>
+  <data name="subs.delivery.latency" xml:space="preserve"><value>Minimize latency</value></data>
+  <data name="subs.delivery.custom" xml:space="preserve"><value>Custom (set with wecutil)</value></data>
+  <data name="subs.protocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="subs.port" xml:space="preserve"><value>Port</value></data>
+  <data name="subs.port.default" xml:space="preserve"><value>Default</value></data>
+  <data name="subs.account" xml:space="preserve"><value>Connect to the source computers as</value></data>
+  <data name="subs.account.machine" xml:space="preserve"><value>This computer’s account</value></data>
+  <data name="subs.account.user" xml:space="preserve"><value>A specific user</value></data>
+  <data name="subs.account.username" xml:space="preserve"><value>User name</value></data>
+  <data name="subs.account.hint" xml:space="preserve"><value>Windows asks for the password when you save.</value></data>
+  <data name="subs.credentials.caption" xml:space="preserve"><value>Subscription account</value></data>
+  <data name="subs.credentials.message" xml:space="preserve"><value>Enter the account that the subscription “{name}” connects to its source computers with.</value></data>
+  <data name="subs.status.title" xml:space="preserve"><value>Runtime status of {name}</value></data>
+  <data name="subs.status.sources" xml:space="preserve"><value>Source computers</value></data>
+  <data name="subs.status.nosources" xml:space="preserve"><value>No computer has connected yet.</value></data>
+  <data name="subs.status.error" xml:space="preserve"><value>Error {code}: {message}</value></data>
+  <data name="subs.status.errortime" xml:space="preserve"><value>Last error: {time}</value></data>
+  <data name="subs.status.retry" xml:space="preserve"><value>Next retry: {time}</value></data>
+  <data name="subs.status.heartbeat" xml:space="preserve"><value>Last heartbeat: {time}</value></data>
+  <data name="subs.retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="subs.delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="subs.delete.title" xml:space="preserve"><value>Delete subscription</value></data>
+  <data name="subs.delete.text" xml:space="preserve"><value>Delete the subscription “{name}”? Events it has already collected stay in their log.</value></data>
+  <data name="menu.subs.create" xml:space="preserve"><value>&amp;Create Subscription…</value></data>
+  <data name="menu.subs.properties" xml:space="preserve"><value>&amp;Properties</value></data>
+  <data name="menu.subs.status" xml:space="preserve"><value>&amp;Runtime Status</value></data>
+  <data name="menu.subs.enable" xml:space="preserve"><value>&amp;Enable</value></data>
+  <data name="menu.subs.disable" xml:space="preserve"><value>D&amp;isable</value></data>
+  <data name="menu.subs.retry" xml:space="preserve"><value>Re&amp;try</value></data>
+  <data name="menu.subs.delete" xml:space="preserve"><value>&amp;Delete</value></data>
+  <data name="status.subs.created" xml:space="preserve"><value>Subscription “{name}” created.</value></data>
+  <data name="status.subs.saved" xml:space="preserve"><value>Subscription “{name}” saved.</value></data>
+  <data name="status.subs.enabled" xml:space="preserve"><value>Subscription “{name}” enabled.</value></data>
+  <data name="status.subs.disabled" xml:space="preserve"><value>Subscription “{name}” disabled.</value></data>
+  <data name="status.subs.retried" xml:space="preserve"><value>Subscription “{name}” is trying its computers again.</value></data>
+  <data name="status.subs.deleted" xml:space="preserve"><value>Subscription “{name}” deleted.</value></data>
+  <data name="status.subs.service" xml:space="preserve"><value>The Windows Event Collector service is running.</value></data>
+
+  <!-- Attach Task To This Event / This Log -->
+  <data name="menu.event.attachtask" xml:space="preserve"><value>Attach &amp;Task To This Event…</value></data>
+  <data name="menu.action.attachtask" xml:space="preserve"><value>Attach a &amp;Task To This Log…</value></data>
+  <data name="task.title" xml:space="preserve"><value>Attach a task</value></data>
+  <data name="task.when" xml:space="preserve"><value>When this is logged</value></data>
+  <data name="task.trigger.event" xml:space="preserve"><value>Event {id} from {source} in the {log} log</value></data>
+  <data name="task.trigger.log" xml:space="preserve"><value>Any event in the {log} log</value></data>
+  <data name="task.name" xml:space="preserve"><value>Task name</value></data>
+  <data name="task.description" xml:space="preserve"><value>Description</value></data>
+  <data name="task.program" xml:space="preserve"><value>Program or script to start</value></data>
+  <data name="task.browse" xml:space="preserve"><value>Browse for the program or script</value></data>
+  <data name="task.arguments" xml:space="preserve"><value>Arguments</value></data>
+  <data name="task.startin" xml:space="preserve"><value>Start in</value></data>
+  <data name="task.hint" xml:space="preserve"><value>The task is created in the Event Viewer Tasks folder of Task Scheduler and runs as you while you are signed in. Use Task Scheduler to change or delete it.</value><comment>"Event Viewer Tasks" is the folder name in Task Scheduler: keep it as it is.</comment></data>
+  <data name="task.create" xml:space="preserve"><value>Create task</value></data>
+  <data name="task.error" xml:space="preserve"><value>The task could not be created: {error}</value></data>
+  <data name="task.error.exists" xml:space="preserve"><value>There is already a task named “{name}”. Choose another name.</value></data>
+  <data name="task.error.remote" xml:space="preserve"><value>Tasks can be attached only to the logs of this computer. Use Task Scheduler on the other computer to attach one there.</value></data>
+  <data name="status.task.created" xml:space="preserve"><value>Task “{name}” created in {folder}.</value><comment>{folder} is the Task Scheduler folder, "Event Viewer Tasks".</comment></data>
+  <data name="file.type.programs" xml:space="preserve"><value>Programs and scripts</value></data>
   <data name="file.type.evtx" xml:space="preserve"><value>Event Files</value></data>
   <data name="file.type.xml" xml:space="preserve"><value>XML</value></data>
   <data name="file.type.txt" xml:space="preserve"><value>Text (Tab delimited)</value></data>

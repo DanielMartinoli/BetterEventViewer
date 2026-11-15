@@ -4,7 +4,7 @@ A fast, modern replacement for the Windows Event Viewer, written in Rust on WinU
 
 | Folder | What it is |
 | --- | --- |
-| `core/` | `evtcore`, the event log engine over wevtapi: channels and their settings, queries, rendering with per-session name caches, message formatting, live subscriptions, filters (XPath / QueryList), custom views, export. |
+| `core/` | `evtcore`, the event log engine over wevtapi: channels and their settings, queries, rendering with per-session name caches, message formatting, live subscriptions, filters (XPath / QueryList), custom views, export, restart/crash history, and event subscriptions over wecapi. |
 | `ui/` | The app. WinUI 3 driven from Rust through [`winio-winui3`](https://crates.io/crates/winio-winui3) and the `windows` crates, linking `evtcore` directly. |
 | `tools/` | Test tools: drive and inspect the running app in the background, listen for screen reader announcements. |
 | `docs/` | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the code is organised. |
@@ -62,7 +62,7 @@ executable and writes `dist\BetterEventViewer_<version>_x64.msixbundle` (about 2
 Everything the built-in Event Viewer does for logs, with the same names and file formats:
 
 - **Console tree**: Custom Views (Server Roles, Administrative Events, your views), Windows Logs, Applications
-  and Services Logs (grouped by publisher as Event Viewer does), Saved Logs. Record counts next to every log.
+  and Services Logs (grouped by publisher as Event Viewer does), Saved Logs, Subscriptions. Record counts next to every log.
 - **Event list** with Event Viewer's columns (Level, Date and Time, Source, Event ID, Task Category, Keywords, User,
   Op Code, Log, Computer, Process/Thread ID, Record ID, Correlation IDs) plus a **Message** column. Add/remove
   columns (View menu or right-click the header), resize, sort by any column.
@@ -79,10 +79,21 @@ Everything the built-in Event Viewer does for logs, with the same names and file
 - **Open Saved Log** (`.evtx`, `.evt`, `.etl`), **Clear Log** (with *Save and Clear*), **Log Properties**
   (size, path, dates, enable logging, maximum size, retention policy), **Enable/Disable Log**,
   **Show Analytic and Debug Logs**.
+- **Subscriptions** (event forwarding): list with status, Create Subscription and Properties (destination log,
+  collector-initiated computers or source-initiated with an SDDL, Select Events with the filter dialog, delivery
+  optimization, HTTP/HTTPS and port, the computer account or a specific user asked for with the Windows Security
+  prompt), Runtime Status per computer, Enable/Disable, Retry, Delete. Like Event Viewer, it offers to start and set
+  up the Windows Event Collector service (`wecutil qc`). Needs administrator rights; this computer only.
+- **Attach Task To This Event** and **Attach a Task To This Log**: a Task Scheduler task, in the *Event Viewer Tasks*
+  folder as Event Viewer makes them, that starts a program when the event is logged.
 - **Connect to Another Computer**: Browse uses the standard Select Computer dialog; other credentials are asked for with the
   standard Windows Security prompt (also when the computer refuses your own account).
 - **Overview and Summary**: counts of administrative events by type for the last hour, 24 hours and 7 days, and the
   most frequent problems (select one to see those events).
+- **Restarts and shutdowns** and **App crashes** on the Overview (last 30 days): when the computer restarted, shut
+  down, lost power or stopped with a bug check, and why (the reason and comment given, who asked for it, the stop
+  code); which apps crashed or hung, with the exception (named, such as *Access violation*) and the faulting module.
+  Each row opens the event it was read from.
 - Command line like eventvwr: `/c:<channel>`, `/l:<file>`, `/v:<custom view file>`, or a log file path.
 
 Standard Windows dialogs are used where Event Viewer has an equivalent: Open/Save (`IFileDialog`) and Select

@@ -107,6 +107,9 @@ fn spawn_cmd<F: std::future::Future<Output = ()> + 'static>(f: fn(Rc<Main>) -> F
     move || rt::spawn(f(app()))
 }
 
+/// A command on a subscription, started with the app and the subscription's name.
+type Command = std::pin::Pin<Box<dyn std::future::Future<Output = ()>>>;
+
 impl Main {
     fn bar_item(&self, key: &str) -> windows_core::Result<(MenuBarItem, IVector<MenuFlyoutItemBase>)> {
         let (title, access) = strings::access(key);
@@ -170,6 +173,9 @@ impl Main {
         let clear = item("menu.action.clearlog", false, None, spawn_cmd(|m| m.clear_log()));
         add(&action, &clear);
         mi.channel_commands.push(clear);
+        let attach = item("menu.action.attachtask", false, None, spawn_cmd(|m| m.attach_task_to_log()));
+        add(&action, &attach);
+        mi.channel_commands.push(attach);
         let props = item("menu.action.properties", false, None, spawn_cmd(|m| m.log_properties()));
         add(&action, &props);
         mi.log_commands.push(props);
@@ -203,6 +209,9 @@ impl Main {
         let around = item("menu.event.around", false, None, || app().events_around());
         add(&event, &around);
         mi.event_commands.push(around);
+        let attach = item("menu.event.attachtask", false, None, spawn_cmd(|m| m.attach_task_to_event()));
+        add(&event, &attach);
+        mi.event_commands.push(attach);
         separator(&event);
         let copilot = item("menu.event.copilot", false, None, || app().ask_copilot());
         add(&event, &copilot);
@@ -359,6 +368,7 @@ impl Main {
                 add(&items, &item("menu.file.saveall", true, None, || rt::spawn(async { app().save_events(false).await })));
                 separator(&items);
                 add(&items, &item("menu.action.clearlog", true, None, spawn_cmd(|m| m.clear_log())));
+                add(&items, &item("menu.action.attachtask", true, None, spawn_cmd(|m| m.attach_task_to_log())));
                 let enabled = node.enabled.get();
                 let c2 = c.clone();
                 add(
@@ -408,10 +418,35 @@ impl Main {
                 add(&items, &item("menu.file.open", true, Some("Ctrl+O"), spawn_cmd(|m| m.open_saved_log())));
                 add(&items, &item("menu.file.connect", true, None, spawn_cmd(|m| m.connect())));
             }
+            NodeKind::Subscriptions => {
+                add(&items, &item("menu.subs.create", true, None, || rt::spawn(async { app().create_subscription().await })));
+            }
             NodeKind::Folder => {}
         }
         separator(&items);
         add(&items, &item("menu.action.refresh", true, Some("F5"), || app().refresh()));
+        menu
+    }
+
+    /// The commands on one subscription: the row's context menu and its More button.
+    pub fn subscription_menu(&self, name: &str, enabled: bool) -> MenuFlyout {
+        let menu = MenuFlyout::new().expect("menu");
+        let items = menu.Items().expect("menu items");
+        let cmd = |key: &str, f: fn(Rc<Main>, String) -> Command| {
+            let n = name.to_string();
+            item(key, true, None, move || rt::spawn(f(app(), n.clone())))
+        };
+        add(&items, &cmd("menu.subs.properties", |m, n| Box::pin(m.subscription_properties(n))));
+        add(&items, &cmd("menu.subs.status", |m, n| Box::pin(m.subscription_runtime_status(n))));
+        separator(&items);
+        if enabled {
+            add(&items, &cmd("menu.subs.disable", |m, n| Box::pin(m.set_subscription_enabled(n, false))));
+        } else {
+            add(&items, &cmd("menu.subs.enable", |m, n| Box::pin(m.set_subscription_enabled(n, true))));
+        }
+        add(&items, &cmd("menu.subs.retry", |m, n| Box::pin(m.retry_subscription(n))));
+        separator(&items);
+        add(&items, &cmd("menu.subs.delete", |m, n| Box::pin(m.delete_subscription(n))));
         menu
     }
 
@@ -437,6 +472,7 @@ impl Main {
             add(&items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
             add(&items, &item_with("menu.event.hideid.n", &[("id", &e.event_id)], || app().quick_filter(2)));
             add(&items, &item("menu.event.around", true, None, || app().events_around()));
+            add(&items, &item("menu.event.attachtask", true, None, spawn_cmd(|m| m.attach_task_to_event())));
             separator(&items);
             add(&items, &item("menu.event.copilot", true, None, || app().ask_copilot()));
             add(&items, &item("menu.event.web", true, None, || app().search_web()));

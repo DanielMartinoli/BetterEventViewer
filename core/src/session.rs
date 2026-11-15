@@ -107,6 +107,39 @@ impl Session {
         m
     }
 
+    /// The names of an event's data fields, in order, from the template its publisher
+    /// declares for that event ID and version (the newest version not above it). None for a
+    /// publisher without templates (one that logs classic events with a message file).
+    pub fn event_fields(&self, provider: &str, event_id: u32, version: u8) -> Option<Vec<String>> {
+        use windows_sys::Win32::System::EventLog::{
+            EventMetadataEventID, EventMetadataEventTemplate, EventMetadataEventVersion, EvtGetEventMetadataProperty, EvtNextEventMetadata,
+            EvtOpenEventMetadataEnum,
+        };
+        let meta = self.metadata(provider, None)?;
+        let events = Handle::new(unsafe { EvtOpenEventMetadataEnum(meta.raw(), 0) }).ok()?;
+        let get = |h: &Handle, id| {
+            crate::wevt::property(|n, b, u| unsafe { EvtGetEventMetadataProperty(h.raw(), id, 0, n, b as *mut _, u) }).ok()
+        };
+        let mut best: Option<(u64, String)> = None;
+        loop {
+            let Ok(e) = Handle::new(unsafe { EvtNextEventMetadata(events.raw(), 0) }) else { break };
+            // The ID's low 16 bits are the event ID; the rest are qualifiers.
+            if get(&e, EventMetadataEventID).and_then(|v| v.get().u64()).map(|i| i & 0xFFFF) != Some(u64::from(event_id)) {
+                continue;
+            }
+            let v = get(&e, EventMetadataEventVersion).and_then(|v| v.get().u64()).unwrap_or(0);
+            if v <= u64::from(version)
+                && best.as_ref().is_none_or(|(b, _)| v >= *b)
+                && let Some(t) = get(&e, EventMetadataEventTemplate).and_then(|t| t.get().string())
+            {
+                best = Some((v, t));
+            }
+        }
+        let template = crate::xml::parse(&best?.1)?;
+        let fields: Vec<String> = template.children_named("data").filter_map(|d| d.attr("name").map(str::to_string)).collect();
+        (!fields.is_empty()).then_some(fields)
+    }
+
     /// A display name resolved earlier.
     pub fn cached_name(&self, provider: &Arc<str>, kind: NameKind, value: u64, extra: u64) -> Option<Arc<str>> {
         let key = NameKey { provider: provider.clone(), kind, value, extra };

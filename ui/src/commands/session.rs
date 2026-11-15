@@ -7,6 +7,23 @@ use crate::rt::{self};
 use crate::window::Main;
 use std::rc::Rc;
 use std::sync::Arc;
+use windows_sys::Win32::Foundation::{
+    ERROR_ACCESS_DENIED, ERROR_ACCOUNT_DISABLED, ERROR_ACCOUNT_LOCKED_OUT, ERROR_ACCOUNT_RESTRICTION, ERROR_INVALID_PASSWORD,
+    ERROR_LOGON_FAILURE, ERROR_PASSWORD_EXPIRED, ERROR_PASSWORD_MUST_CHANGE,
+};
+
+/// The errors that mean the account was refused: access denied, wrong user name or password,
+/// password expired or must change, account restricted, locked or disabled.
+const LOGON_ERRORS: [u32; 8] = [
+    ERROR_ACCESS_DENIED,
+    ERROR_LOGON_FAILURE,
+    ERROR_INVALID_PASSWORD,
+    ERROR_ACCOUNT_RESTRICTION,
+    ERROR_PASSWORD_EXPIRED,
+    ERROR_PASSWORD_MUST_CHANGE,
+    ERROR_ACCOUNT_DISABLED,
+    ERROR_ACCOUNT_LOCKED_OUT,
+];
 
 impl Main {
     pub async fn connect(self: Rc<Self>) {
@@ -33,8 +50,9 @@ impl Main {
                 Ok(s) => return self.switch_session(s).await,
                 // Access denied, wrong user name or password, password expired or must change,
                 // account locked or disabled: ask for (other) credentials.
-                Err(e) if [5, 1326, 1327, 1330, 1331, 1907, 1909, 86].contains(&e.0) => {
-                    let reason = if e.0 == 86 { 1326 } else { e.0 };
+                Err(e) if LOGON_ERRORS.contains(&e.0) => {
+                    // The prompt explains a wrong password as a failed logon.
+                    let reason = if e.0 == ERROR_INVALID_PASSWORD { ERROR_LOGON_FAILURE } else { e.0 };
                     match self.ask_credentials(&computer, reason).await {
                         Some(c) => creds = Some(c),
                         None => return,
@@ -51,7 +69,8 @@ impl Main {
             return None;
         }
         let (owner, c) = (self.hwnd, computer.to_string());
-        let r = rt::sta(move || platform::prompt_credentials(owner, &c, reason).map(|o| o.map(Arc::new))).await;
+        let (caption, message) = (tr!("credentials.caption", computer = c), tr!("credentials.message", computer = c));
+        let r = rt::sta(move || platform::prompt_credentials(owner, &caption, &message, reason).map(|o| o.map(Arc::new))).await;
         self.system_dialog_open.set(false);
         match r {
             Ok(c) => c,

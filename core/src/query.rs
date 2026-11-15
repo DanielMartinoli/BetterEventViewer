@@ -6,8 +6,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use windows_sys::Win32::Foundation::ERROR_TIMEOUT;
 use windows_sys::Win32::Foundation::GetLastError;
-use windows_sys::Win32::System::EventLog::{EvtCreateRenderContext, EvtFormatMessage, EvtNext, EvtQuery, EvtRender, EvtSeek};
+use windows_sys::Win32::System::Diagnostics::TraceLogging::{WINEVENT_KEYWORD_AUDIT_FAILURE, WINEVENT_KEYWORD_AUDIT_SUCCESS};
+use windows_sys::Win32::System::EventLog::*;
 
 use crate::channels;
 use crate::session::{NameKind, Session};
@@ -59,7 +61,7 @@ impl EventRecord {
     }
 
     pub fn is_audit_failure(&self) -> bool {
-        self.keywords & 0x0010_0000_0000_0000 != 0
+        self.keywords & KEYWORD_AUDIT_FAILURE != 0
     }
 }
 
@@ -83,63 +85,53 @@ impl Target {
     }
 }
 
-/// The names of the standard levels 0 to 5 (0, "LogAlways", is shown as Information).
-pub fn level_name(level: u8) -> &'static str {
-    const KEYS: [&str; 6] = ["level.information", "level.critical", "level.error", "level.warning", "level.information", "level.verbose"];
-    crate::text::t(KEYS[(level as usize).min(5)])
+/// The standard Audit Success and Audit Failure keywords (winmeta.xml).
+pub const KEYWORD_AUDIT_SUCCESS: u64 = WINEVENT_KEYWORD_AUDIT_SUCCESS as u64;
+pub const KEYWORD_AUDIT_FAILURE: u64 = WINEVENT_KEYWORD_AUDIT_FAILURE as u64;
+
+/// The name of a standard level, 0 to 5 (0, Log Always, is shown as Information), in the
+/// language of Windows.
+pub fn level_name(level: u8) -> String {
+    match crate::names::level(level) {
+        Some(n) => n.to_string(),
+        None => {
+            const KEYS: [&str; 6] =
+                ["level.information", "level.critical", "level.error", "level.warning", "level.information", "level.verbose"];
+            crate::text::t(KEYS[(level as usize).min(5)]).to_string()
+        }
+    }
 }
 
-fn standard_opcode(op: u8) -> Option<&'static str> {
-    Some(crate::text::t(match op {
-        0 => "opcode.info",
-        1 => "opcode.start",
-        2 => "opcode.stop",
-        3 => "opcode.dcstart",
-        4 => "opcode.dcstop",
-        5 => "opcode.extension",
-        6 => "opcode.reply",
-        7 => "opcode.resume",
-        8 => "opcode.suspend",
-        9 => "opcode.send",
-        240 => "opcode.receive",
-        _ => return None,
-    }))
+/// The standard keywords Windows names (winmeta.xml: bits 48 to 55), by name: each one's mask
+/// and name. The Filter dialog's Keywords.
+pub fn standard_keywords() -> Vec<(u64, Arc<str>)> {
+    let mut list: Vec<(u64, Arc<str>)> = (48..64).map(|bit| 1u64 << bit).filter_map(|m| crate::names::keyword(m).map(|n| (m, n))).collect();
+    list.sort_by_key(|(_, n)| n.to_lowercase());
+    list
 }
 
-/// The standard keywords (winmeta.xml), in Event Viewer's filter order: the key of each
-/// keyword's name (see `text`) and its mask.
-pub const STANDARD_KEYWORDS: [(&str, u64); 8] = [
-    ("keyword.auditfailure", 0x0010_0000_0000_0000),
-    ("keyword.auditsuccess", 0x0020_0000_0000_0000),
-    ("keyword.classic", 0x0080_0000_0000_0000),
-    ("keyword.correlationhint", 0x0040_0000_0000_0000),
-    ("keyword.responsetime", 0x0001_0000_0000_0000),
-    ("keyword.sqm", 0x0008_0000_0000_0000),
-    ("keyword.wdicontext", 0x0002_0000_0000_0000),
-    ("keyword.wdidiag", 0x0004_0000_0000_0000),
-];
-
-fn standard_keywords(k: u64) -> String {
-    STANDARD_KEYWORDS.iter().filter(|(_, m)| k & m != 0).map(|(n, _)| crate::text::t(n)).collect::<Vec<_>>().join(", ")
+fn keyword_names(k: u64) -> String {
+    (48..64).map(|bit| 1u64 << bit).filter(|m| k & m != 0).filter_map(crate::names::keyword).collect::<Vec<_>>().join(", ")
 }
 
-const SYS_PROVIDER: usize = 0;
-const SYS_EVENT_ID: usize = 2;
-const SYS_QUALIFIERS: usize = 3;
-const SYS_LEVEL: usize = 4;
-const SYS_TASK: usize = 5;
-const SYS_OPCODE: usize = 6;
-const SYS_KEYWORDS: usize = 7;
-const SYS_TIME: usize = 8;
-const SYS_RECORD: usize = 9;
-const SYS_ACTIVITY: usize = 10;
-const SYS_RELATED: usize = 11;
-const SYS_PID: usize = 12;
-const SYS_TID: usize = 13;
-const SYS_CHANNEL: usize = 14;
-const SYS_COMPUTER: usize = 15;
-const SYS_USER: usize = 16;
-const SYS_VERSION: usize = 17;
+// The system properties, in the order of the render context (EVT_SYSTEM_PROPERTY_ID).
+const SYS_PROVIDER: usize = EvtSystemProviderName as usize;
+const SYS_EVENT_ID: usize = EvtSystemEventID as usize;
+const SYS_QUALIFIERS: usize = EvtSystemQualifiers as usize;
+const SYS_LEVEL: usize = EvtSystemLevel as usize;
+const SYS_TASK: usize = EvtSystemTask as usize;
+const SYS_OPCODE: usize = EvtSystemOpcode as usize;
+const SYS_KEYWORDS: usize = EvtSystemKeywords as usize;
+const SYS_TIME: usize = EvtSystemTimeCreated as usize;
+const SYS_RECORD: usize = EvtSystemEventRecordId as usize;
+const SYS_ACTIVITY: usize = EvtSystemActivityID as usize;
+const SYS_RELATED: usize = EvtSystemRelatedActivityID as usize;
+const SYS_PID: usize = EvtSystemProcessID as usize;
+const SYS_TID: usize = EvtSystemThreadID as usize;
+const SYS_CHANNEL: usize = EvtSystemChannel as usize;
+const SYS_COMPUTER: usize = EvtSystemComputer as usize;
+const SYS_USER: usize = EvtSystemUserID as usize;
+const SYS_VERSION: usize = EvtSystemVersion as usize;
 
 /// Renders events. Keeps its render contexts, buffers and string table across events, so
 /// use one per thread and feed it many events.
@@ -299,9 +291,10 @@ impl Renderer {
             Some(n) => n,
             None => {
                 let s = if level <= 5 {
-                    level_name(level).to_string()
+                    level_name(level)
                 } else {
-                    self.format_meta(event, &p, 2).unwrap_or_else(|| crate::text::tf("level.other", &[("n", &level.to_string())]))
+                    self.format_meta(event, &p, EvtFormatMessageLevel)
+                        .unwrap_or_else(|| crate::text::tf("level.other", &[("n", &level.to_string())]))
                 };
                 session.store_name(&p, NameKind::Level, level as u64, 0, s)
             }
@@ -312,7 +305,7 @@ impl Renderer {
                 let s = if task == 0 {
                     crate::text::t("task.none").to_string()
                 } else {
-                    self.format_meta(event, &p, 3).unwrap_or_else(|| format!("({task})"))
+                    self.format_meta(event, &p, EvtFormatMessageTask).unwrap_or_else(|| format!("({task})"))
                 };
                 session.store_name(&p, NameKind::Task, task as u64, 0, s)
             }
@@ -320,8 +313,9 @@ impl Renderer {
         rec.opcode_name = match session.cached_name(&p, NameKind::Opcode, op as u64, task as u64) {
             Some(n) => n,
             None => {
-                let s =
-                    self.format_meta(event, &p, 4).unwrap_or_else(|| standard_opcode(op).map_or_else(|| format!("({op})"), str::to_string));
+                let s = self
+                    .format_meta(event, &p, EvtFormatMessageOpcode)
+                    .unwrap_or_else(|| crate::names::opcode(op).map_or_else(|| format!("({op})"), |n| n.to_string()));
                 session.store_name(&p, NameKind::Opcode, op as u64, task as u64, s)
             }
         };
@@ -330,7 +324,11 @@ impl Renderer {
         rec.keywords_name = match session.cached_name(&p, NameKind::Keywords, kw, 0) {
             Some(n) => n,
             None => {
-                let s = if kw == 0 { String::new() } else { self.format_meta(event, &p, 5).unwrap_or_else(|| standard_keywords(kw)) };
+                let s = if kw == 0 {
+                    String::new()
+                } else {
+                    self.format_meta(event, &p, EvtFormatMessageKeyword).unwrap_or_else(|| keyword_names(kw))
+                };
                 session.store_name(&p, NameKind::Keywords, kw, 0, s)
             }
         };
@@ -379,7 +377,7 @@ impl Renderer {
     /// event's insertion strings when the publisher's message is unavailable.
     pub fn message(&mut self, event: isize, provider: &str, event_id: u16) -> String {
         if let Some(meta) = self.session.metadata(provider, self.log_file.as_deref()) {
-            match self.format(meta.raw(), event, 1) {
+            match self.format(meta.raw(), event, EvtFormatMessageEvent) {
                 Ok(s) => return s.trim_end().to_string(),
                 Err(e)
                     if e == ERROR_EVT_MESSAGE_NOT_FOUND
@@ -433,20 +431,20 @@ pub struct ResultSet {
 
 unsafe impl Send for ResultSet {}
 
-const QUERY_CHANNEL: u32 = 0x1;
-const QUERY_FILE: u32 = 0x2;
-const QUERY_REVERSE: u32 = 0x200;
-const QUERY_TOLERATE: u32 = 0x1000;
-
 pub fn open(session: &Session, target: &Target, reverse: bool) -> Result<ResultSet> {
-    let dir = if reverse { QUERY_REVERSE } else { 0 };
+    let dir = if reverse { EvtQueryReverseDirection } else { 0 };
     let (path, query, flags) = match target {
-        Target::Channel { name, xpath } => (Some(wz(name)), wz(xpath), QUERY_CHANNEL),
-        Target::File { path, xpath } => (Some(wz(path)), wz(xpath), QUERY_FILE),
-        Target::List(xml) => (None, wz(xml), if xml.contains("file://") { QUERY_FILE } else { QUERY_CHANNEL }),
+        Target::Channel { name, xpath } => (Some(wz(name)), wz(xpath), EvtQueryChannelPath),
+        Target::File { path, xpath } => (Some(wz(path)), wz(xpath), EvtQueryFilePath),
+        Target::List(xml) => (None, wz(xml), if xml.contains("file://") { EvtQueryFilePath } else { EvtQueryChannelPath }),
     };
     let h = unsafe {
-        EvtQuery(session.raw(), path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()), query.as_ptr(), flags | dir | QUERY_TOLERATE)
+        EvtQuery(
+            session.raw(),
+            path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()),
+            query.as_ptr(),
+            flags | dir | EvtQueryTolerateQueryErrors,
+        )
     };
     Ok(ResultSet { handle: Handle::new(h)? })
 }
@@ -458,7 +456,7 @@ impl ResultSet {
         let mut got = 0u32;
         if unsafe { EvtNext(self.handle.raw(), max as u32, raw.as_mut_ptr(), timeout_ms, 0, &mut got) } == 0 {
             let e = Error::last();
-            return if e.0 == ERROR_NO_MORE_ITEMS || e.0 == 1460 { Ok(Vec::new()) } else { Err(e) };
+            return if e.0 == ERROR_NO_MORE_ITEMS || e.0 == ERROR_TIMEOUT { Ok(Vec::new()) } else { Err(e) };
         }
         Ok(raw[..got as usize].iter().map(|&h| Handle(h)).collect())
     }

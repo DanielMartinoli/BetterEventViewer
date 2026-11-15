@@ -6,18 +6,12 @@ use std::fmt;
 use windows_sys::Win32::Foundation::GetLastError;
 use windows_sys::Win32::System::EventLog::EvtClose;
 
-pub const ERROR_INSUFFICIENT_BUFFER: u32 = 122;
-pub const ERROR_NO_MORE_ITEMS: u32 = 259;
-pub const ERROR_CANCELLED: u32 = 1223;
-pub const ERROR_ACCESS_DENIED: u32 = 5;
-pub const ERROR_EVT_CHANNEL_NOT_FOUND: u32 = 15007;
-pub const ERROR_EVT_MESSAGE_NOT_FOUND: u32 = 15027;
-pub const ERROR_EVT_MESSAGE_ID_NOT_FOUND: u32 = 15028;
-pub const ERROR_EVT_UNRESOLVED_VALUE_INSERT: u32 = 15029;
-pub const ERROR_EVT_UNRESOLVED_PARAMETER_INSERT: u32 = 15030;
-pub const ERROR_EVT_MAX_INSERTS_REACHED: u32 = 15031;
-pub const ERROR_EVT_MESSAGE_LOCALE_NOT_FOUND: u32 = 15033;
-pub const ERROR_EVT_INVALID_QUERY: u32 = 15001;
+// The Win32 error codes the engine looks for, re-exported for the app.
+pub use windows_sys::Win32::Foundation::{
+    ERROR_ACCESS_DENIED, ERROR_CANCELLED, ERROR_EVT_CHANNEL_NOT_FOUND, ERROR_EVT_INVALID_QUERY, ERROR_EVT_MAX_INSERTS_REACHED,
+    ERROR_EVT_MESSAGE_ID_NOT_FOUND, ERROR_EVT_MESSAGE_LOCALE_NOT_FOUND, ERROR_EVT_MESSAGE_NOT_FOUND, ERROR_EVT_UNRESOLVED_PARAMETER_INSERT,
+    ERROR_EVT_UNRESOLVED_VALUE_INSERT, ERROR_INSUFFICIENT_BUFFER, ERROR_NO_MORE_ITEMS,
+};
 
 /// A Win32 error code from the event log API.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,33 +112,35 @@ pub fn from_wide(buf: &[u16]) -> String {
 // EVT_VARIANT
 // ---------------------------------------------------------------------------------------------
 
+/// The EVT_VARIANT types (EVT_VARIANT_TYPE), under short names for matching on.
 pub mod vt {
-    pub const NULL: u32 = 0;
-    pub const STRING: u32 = 1;
-    pub const ANSI_STRING: u32 = 2;
-    pub const SBYTE: u32 = 3;
-    pub const BYTE: u32 = 4;
-    pub const INT16: u32 = 5;
-    pub const UINT16: u32 = 6;
-    pub const INT32: u32 = 7;
-    pub const UINT32: u32 = 8;
-    pub const INT64: u32 = 9;
-    pub const UINT64: u32 = 10;
-    pub const SINGLE: u32 = 11;
-    pub const DOUBLE: u32 = 12;
-    pub const BOOLEAN: u32 = 13;
-    pub const BINARY: u32 = 14;
-    pub const GUID: u32 = 15;
-    pub const SIZE_T: u32 = 16;
-    pub const FILETIME: u32 = 17;
-    pub const SYSTIME: u32 = 18;
-    pub const SID: u32 = 19;
-    pub const HEX_INT32: u32 = 20;
-    pub const HEX_INT64: u32 = 21;
-    pub const EVT_HANDLE: u32 = 32;
-    pub const XML: u32 = 35;
-    pub const ARRAY: u32 = 128;
-    pub const MASK: u32 = 127;
+    use windows_sys::Win32::System::EventLog::*;
+    pub const NULL: u32 = EvtVarTypeNull as u32;
+    pub const STRING: u32 = EvtVarTypeString as u32;
+    pub const ANSI_STRING: u32 = EvtVarTypeAnsiString as u32;
+    pub const SBYTE: u32 = EvtVarTypeSByte as u32;
+    pub const BYTE: u32 = EvtVarTypeByte as u32;
+    pub const INT16: u32 = EvtVarTypeInt16 as u32;
+    pub const UINT16: u32 = EvtVarTypeUInt16 as u32;
+    pub const INT32: u32 = EvtVarTypeInt32 as u32;
+    pub const UINT32: u32 = EvtVarTypeUInt32 as u32;
+    pub const INT64: u32 = EvtVarTypeInt64 as u32;
+    pub const UINT64: u32 = EvtVarTypeUInt64 as u32;
+    pub const SINGLE: u32 = EvtVarTypeSingle as u32;
+    pub const DOUBLE: u32 = EvtVarTypeDouble as u32;
+    pub const BOOLEAN: u32 = EvtVarTypeBoolean as u32;
+    pub const BINARY: u32 = EvtVarTypeBinary as u32;
+    pub const GUID: u32 = EvtVarTypeGuid as u32;
+    pub const SIZE_T: u32 = EvtVarTypeSizeT as u32;
+    pub const FILETIME: u32 = EvtVarTypeFileTime as u32;
+    pub const SYSTIME: u32 = EvtVarTypeSysTime as u32;
+    pub const SID: u32 = EvtVarTypeSid as u32;
+    pub const HEX_INT32: u32 = EvtVarTypeHexInt32 as u32;
+    pub const HEX_INT64: u32 = EvtVarTypeHexInt64 as u32;
+    pub const EVT_HANDLE: u32 = EvtVarTypeEvtHandle as u32;
+    pub const XML: u32 = EvtVarTypeEvtXml as u32;
+    pub const ARRAY: u32 = EVT_VARIANT_TYPE_ARRAY;
+    pub const MASK: u32 = EVT_VARIANT_TYPE_MASK;
 }
 
 /// EVT_VARIANT, with the value union read as raw bits.

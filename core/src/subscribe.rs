@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
-use windows_sys::Win32::System::EventLog::EvtSubscribe;
+use windows_sys::Win32::System::EventLog::{EvtSubscribe, EvtSubscribeToFutureEvents, EvtSubscribeTolerateQueryErrors};
 use windows_sys::Win32::System::Threading::{CreateEventW, ResetEvent, WaitForSingleObject};
 
 use crate::query::{EventRecord, Renderer, ResultSet, Target};
@@ -41,7 +41,7 @@ pub fn watch(session: &Arc<Session>, target: &Target, cancel: &AtomicBool, mut s
             0,
             std::ptr::null(),
             None,
-            1 | 0x1000, // EvtSubscribeToFutureEvents | EvtSubscribeTolerateQueryErrors
+            EvtSubscribeToFutureEvents | EvtSubscribeTolerateQueryErrors,
         )
     })?;
     let rs = ResultSet { handle: sub };

@@ -5,9 +5,12 @@
 pub mod channels;
 pub mod export;
 pub mod filter;
+pub mod history;
+pub mod names;
 pub mod query;
 pub mod session;
 pub mod subscribe;
+pub mod subscriptions;
 pub mod text;
 pub mod time;
 pub mod users;

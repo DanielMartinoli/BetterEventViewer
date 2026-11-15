@@ -5,12 +5,10 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::{
-    FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST, IFileDialog, SIGDN_FILESYSPATH,
+    FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST, FileOpenDialog, FileSaveDialog, IFileDialog,
+    SIGDN_FILESYSPATH,
 };
-use windows_core::{GUID, HSTRING, PWSTR};
-
-const CLSID_FILE_OPEN_DIALOG: GUID = GUID::from_u128(0xDC1C5A9C_E88A_4DDE_A5A1_60F82A20AEF7);
-const CLSID_FILE_SAVE_DIALOG: GUID = GUID::from_u128(0xC0B4E2F3_BA21_4773_8DBA_335EC946EB8B);
+use windows_core::{HSTRING, PWSTR};
 
 pub struct Filter {
     pub label: String,
@@ -31,7 +29,7 @@ pub fn pick_file_typed(
     file_name: &str,
 ) -> Option<(String, usize)> {
     unsafe {
-        let clsid = if save { CLSID_FILE_SAVE_DIALOG } else { CLSID_FILE_OPEN_DIALOG };
+        let clsid = if save { FileSaveDialog } else { FileOpenDialog };
         let dialog: IFileDialog = CoCreateInstance(&clsid, None, CLSCTX_INPROC_SERVER).ok()?;
         let options = dialog.GetOptions().ok()?;
         let extra = if save { FOS_OVERWRITEPROMPT | FOS_PATHMUSTEXIST } else { FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST };
@@ -67,64 +65,6 @@ pub fn pick_file_typed(
     }
 }
 
-#[repr(C)]
-struct ScopeInitInfo {
-    size: u32,
-    ty: u32,
-    scope: u32,
-    uplevel_both: u32,
-    uplevel_mixed: u32,
-    uplevel_native: u32,
-    downlevel: u32,
-    dc_name: *const u16,
-    ads_path: *const u16,
-    result: i32,
-}
-
-#[repr(C)]
-struct InitInfo {
-    size: u32,
-    target_computer: *const u16,
-    scope_count: u32,
-    scopes: *mut ScopeInitInfo,
-    options: u32,
-    attribute_count: u32,
-    attribute_names: *const *const u16,
-}
-
-#[repr(C)]
-struct FormatEtc {
-    format: u16,
-    target_device: *mut core::ffi::c_void,
-    aspect: u32,
-    index: i32,
-    tymed: u32,
-}
-
-#[repr(C)]
-struct StgMedium {
-    tymed: u32,
-    handle: *mut core::ffi::c_void,
-    unknown_for_release: *mut core::ffi::c_void,
-}
-
-#[repr(C)]
-struct Selection {
-    name: *const u16,
-    ads_path: *const u16,
-    class: *const u16,
-    upn: *const u16,
-    attributes: *mut core::ffi::c_void,
-    scope_type: u32,
-}
-
-#[repr(C)]
-struct SelectionList {
-    count: u32,
-    attribute_count: u32,
-    first: Selection,
-}
-
 type Raw = *mut core::ffi::c_void;
 
 unsafe fn vtbl(p: Raw) -> *const *const core::ffi::c_void {
@@ -140,45 +80,46 @@ unsafe fn release(p: Raw) {
 
 /// Shows the standard Select Computer dialog and returns the chosen name, or None if cancelled.
 pub fn pick_computer(owner: isize) -> Result<Option<String>, String> {
-    use windows_sys::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+    use windows_sys::Win32::Networking::ActiveDirectory::*;
+    use windows_sys::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, DVASPECT_CONTENT, FORMATETC, STGMEDIUM, TYMED_HGLOBAL};
     use windows_sys::Win32::System::DataExchange::RegisterClipboardFormatW;
     use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
     use windows_sys::Win32::System::Ole::ReleaseStgMedium;
 
-    let clsid = windows_sys::core::GUID::from_u128(0x17D6CCD8_3B7B_11D2_B9E0_00C04FD8DBF7);
-    let iid = windows_sys::core::GUID::from_u128(0x0C87E64E_3B7A_11D2_B9E0_00C04FD8DBF7);
+    // windows-sys has the object picker's class, structures and flags, but no COM interfaces:
+    // IDsObjectPicker (objsel.h) and IDataObject are called through their vtables.
+    const IID_IDS_OBJECT_PICKER: windows_sys::core::GUID = windows_sys::core::GUID::from_u128(0x0C87E64E_3B7A_11D2_B9E0_00C04FD8DBF7);
+    const INITIALIZE: usize = 3; // IDsObjectPicker::Initialize
+    const INVOKE_DIALOG: usize = 4; // IDsObjectPicker::InvokeDialog
+    const GET_DATA: usize = 3; // IDataObject::GetData
     unsafe {
         let mut picker: Raw = std::ptr::null_mut();
-        let hr = CoCreateInstance(&clsid, std::ptr::null_mut(), CLSCTX_INPROC_SERVER, &iid, &mut picker);
+        let hr = CoCreateInstance(&CLSID_DsObjectPicker, std::ptr::null_mut(), CLSCTX_INPROC_SERVER, &IID_IDS_OBJECT_PICKER, &mut picker);
         if hr < 0 {
             return Err(evtcore::wevt::system_message(hr as u32));
         }
         // Every scope except "this computer": the joined domain or workgroup, the forest, and
         // names typed for domains that are not listed. Filter: computers only.
-        let mut scope = ScopeInitInfo {
-            size: size_of::<ScopeInitInfo>() as u32,
-            ty: 0x002 | 0x004 | 0x008 | 0x010 | 0x020 | 0x040 | 0x080 | 0x100 | 0x200,
-            scope: 0,
-            uplevel_both: 0x800,
-            uplevel_mixed: 0,
-            uplevel_native: 0,
-            downlevel: 0x8000_0008,
-            dc_name: std::ptr::null(),
-            ads_path: std::ptr::null(),
-            result: 0,
-        };
-        let mut init = InitInfo {
-            size: size_of::<InitInfo>() as u32,
-            target_computer: std::ptr::null(),
-            scope_count: 1,
-            scopes: &mut scope,
-            options: 0,
-            attribute_count: 0,
-            attribute_names: std::ptr::null(),
-        };
+        let mut scope: DSOP_SCOPE_INIT_INFO = std::mem::zeroed();
+        scope.cbSize = size_of::<DSOP_SCOPE_INIT_INFO>() as u32;
+        scope.flType = DSOP_SCOPE_TYPE_UPLEVEL_JOINED_DOMAIN
+            | DSOP_SCOPE_TYPE_DOWNLEVEL_JOINED_DOMAIN
+            | DSOP_SCOPE_TYPE_ENTERPRISE_DOMAIN
+            | DSOP_SCOPE_TYPE_GLOBAL_CATALOG
+            | DSOP_SCOPE_TYPE_EXTERNAL_UPLEVEL_DOMAIN
+            | DSOP_SCOPE_TYPE_EXTERNAL_DOWNLEVEL_DOMAIN
+            | DSOP_SCOPE_TYPE_WORKGROUP
+            | DSOP_SCOPE_TYPE_USER_ENTERED_UPLEVEL_SCOPE
+            | DSOP_SCOPE_TYPE_USER_ENTERED_DOWNLEVEL_SCOPE;
+        scope.FilterFlags.Uplevel.flBothModes = DSOP_FILTER_COMPUTERS;
+        scope.FilterFlags.flDownlevel = DSOP_DOWNLEVEL_FILTER_COMPUTERS;
+        let mut init: DSOP_INIT_INFO = std::mem::zeroed();
+        init.cbSize = size_of::<DSOP_INIT_INFO>() as u32;
+        init.cDsScopeInfos = 1;
+        init.aDsScopeInfos = &mut scope;
         let v = vtbl(picker);
-        let initialize: unsafe extern "system" fn(Raw, *mut InitInfo) -> i32 = std::mem::transmute(*v.add(3));
-        let invoke: unsafe extern "system" fn(Raw, isize, *mut Raw) -> i32 = std::mem::transmute(*v.add(4));
+        let initialize: unsafe extern "system" fn(Raw, *mut DSOP_INIT_INFO) -> i32 = std::mem::transmute(*v.add(INITIALIZE));
+        let invoke: unsafe extern "system" fn(Raw, isize, *mut Raw) -> i32 = std::mem::transmute(*v.add(INVOKE_DIALOG));
         let hr = initialize(picker, &mut init);
         if hr < 0 {
             release(picker);
@@ -194,32 +135,30 @@ pub fn pick_computer(owner: isize) -> Result<Option<String>, String> {
             return Ok(None); // S_FALSE: cancelled
         }
 
-        let name: Vec<u16> = "CFSTR_DSOP_DS_SELECTION_LIST".encode_utf16().chain(Some(0)).collect();
-        let mut format = FormatEtc {
-            format: RegisterClipboardFormatW(name.as_ptr()) as u16,
-            target_device: std::ptr::null_mut(),
-            aspect: 1,
-            index: -1,
-            tymed: 1,
+        let mut format = FORMATETC {
+            cfFormat: RegisterClipboardFormatW(CFSTR_DSOP_DS_SELECTION_LIST) as u16,
+            ptd: std::ptr::null_mut(),
+            dwAspect: DVASPECT_CONTENT,
+            lindex: -1,
+            tymed: TYMED_HGLOBAL as u32,
         };
-        let mut medium = StgMedium { tymed: 0, handle: std::ptr::null_mut(), unknown_for_release: std::ptr::null_mut() };
-        let get_data: unsafe extern "system" fn(Raw, *mut FormatEtc, *mut StgMedium) -> i32 = std::mem::transmute(*vtbl(data).add(3));
+        let mut medium: STGMEDIUM = std::mem::zeroed();
+        let get_data: unsafe extern "system" fn(Raw, *mut FORMATETC, *mut STGMEDIUM) -> i32 =
+            std::mem::transmute(*vtbl(data).add(GET_DATA));
         let hr = get_data(data, &mut format, &mut medium);
         let mut result = None;
         if hr >= 0 {
-            let list = GlobalLock(medium.handle) as *const SelectionList;
+            let list = GlobalLock(medium.u.hGlobal) as *const DS_SELECTION_LIST;
             if !list.is_null() {
-                if (*list).count > 0 && !(*list).first.name.is_null() {
-                    let p = (*list).first.name;
-                    let mut n = 0;
-                    while *p.add(n) != 0 {
-                        n += 1;
-                    }
+                let first = &(*list).aDsSelection[0];
+                if (*list).cItems > 0 && !first.pwzName.is_null() {
+                    let p = first.pwzName;
+                    let n = (0..).take_while(|&i| *p.add(i) != 0).count();
                     result = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)));
                 }
-                GlobalUnlock(medium.handle);
+                GlobalUnlock(medium.u.hGlobal);
             }
-            ReleaseStgMedium(&mut medium as *mut StgMedium as *mut _);
+            ReleaseStgMedium(&mut medium);
         }
         release(data);
         Ok(result)
@@ -241,14 +180,15 @@ impl Drop for Credentials {
     }
 }
 
-/// Shows the Windows Security prompt for a user name and password to connect to `computer`.
-/// `error` is the reason for asking again (for example access denied), shown in the prompt;
-/// 0 for the first time. None when cancelled. Blocks: run it through `rt::sta`.
-pub fn prompt_credentials(owner: isize, computer: &str, error: u32) -> Result<Option<Credentials>, String> {
+/// Shows the Windows Security prompt for a user name and password, with a caption and a
+/// message saying what they are for. `error` is the reason for asking again (for example
+/// access denied), shown in the prompt; 0 for the first time. None when cancelled. Blocks:
+/// run it through `rt::sta`.
+pub fn prompt_credentials(owner: isize, caption: &str, message: &str, error: u32) -> Result<Option<Credentials>, String> {
     use windows_sys::Win32::Security::Credentials::*;
     use windows_sys::Win32::System::Com::CoTaskMemFree;
-    let caption = evtcore::wevt::wz(&tr!("credentials.caption", computer = computer));
-    let message = evtcore::wevt::wz(&tr!("credentials.message", computer = computer));
+    let caption = evtcore::wevt::wz(caption);
+    let message = evtcore::wevt::wz(message);
     let info = CREDUI_INFOW {
         cbSize: size_of::<CREDUI_INFOW>() as u32,
         hwndParent: owner as _,
@@ -272,8 +212,8 @@ pub fn prompt_credentials(owner: isize, computer: &str, error: u32) -> Result<Op
             CREDUIWIN_GENERIC,
         )
     };
-    if r == 1223 {
-        return Ok(None); // ERROR_CANCELLED
+    if r == windows_sys::Win32::Foundation::ERROR_CANCELLED {
+        return Ok(None);
     }
     if r != 0 {
         return Err(evtcore::wevt::system_message(r));

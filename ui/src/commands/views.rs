@@ -72,7 +72,7 @@ impl Main {
                 tr!("button.save"),
                 &initial,
                 None,
-                Some(("", "", &logs)),
+                Some((Some(("", "")), &logs)),
                 self.loaded_sources(),
                 move |f, logs| {
                     if logs.is_empty() {
@@ -132,7 +132,7 @@ impl Main {
                 tr!("button.save"),
                 &initial,
                 xml,
-                Some((&v.name, &v.description, &logs)),
+                Some((Some((&v.name, &v.description)), &logs)),
                 self.loaded_sources(),
                 move |f, logs| {
                     let paths: Vec<(String, bool)> = logs.iter().map(|l| (l.clone(), false)).collect();

@@ -180,17 +180,39 @@ impl Main {
             custom_xml: None,
         });
         // Select the event the view was opened from once it is loaded.
+        self.select_record_when_loaded(channel.to_string(), record, false);
+    }
+
+    /// Opens an event's log and selects the event in it: the links of the overview's history.
+    /// The search and the log's filter are cleared so that nothing hides it.
+    pub fn reveal_event(&self, channel: &str, record_id: u64) {
+        let Some(node) = self.nav.find_channel(channel) else {
+            self.set_status(&tr!("status.log.missing", log = channel));
+            return;
+        };
+        self.set_search_text("");
+        self.select_node(&node, true);
+        if self.current().is_some_and(|c| c.is_filtered()) {
+            self.clear_filter();
+        }
+        self.select_record_when_loaded(channel.to_string(), record_id, true);
+    }
+
+    /// Waits (up to 10 s) for the open view to finish loading, then selects one event in it.
+    fn select_record_when_loaded(&self, channel: String, record_id: u64, focus: bool) {
         rt::spawn(async move {
             for _ in 0..100 {
                 rt::sleep(std::time::Duration::from_millis(100)).await;
                 let m = app();
-                if !m.table.loading.get() {
-                    let idx = m.table.events.borrow().iter().position(|x| x.record_id == record && x.channel == channel);
-                    if let Some(i) = idx {
-                        m.select_event(i as u32, false);
-                    }
-                    break;
+                if m.table.loading.get() {
+                    continue;
                 }
+                let idx = m.table.events.borrow().iter().position(|x| x.record_id == record_id && x.channel.eq_ignore_ascii_case(&channel));
+                match idx {
+                    Some(i) => m.select_event(i as u32, focus),
+                    None => m.set_status(tr!("status.event.missing")),
+                }
+                break;
             }
         });
     }

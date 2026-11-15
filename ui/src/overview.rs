@@ -28,6 +28,7 @@ pub enum Panel {
     Table,
     Folder,
     Overview,
+    Subscriptions,
 }
 
 pub struct Overview {
@@ -123,7 +124,7 @@ impl Main {
         let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
         let _ = self.table.scroller.SetVisibility(v(panel == Panel::Table));
         let _ = self.overview.folder_panel.SetVisibility(v(panel == Panel::Folder));
-        let _ = self.overview.overview_panel.SetVisibility(v(panel == Panel::Overview));
+        let _ = self.overview.overview_panel.SetVisibility(v(matches!(panel, Panel::Overview | Panel::Subscriptions)));
         let _ = self.content_message.SetVisibility(Visibility::Collapsed);
         if panel != Panel::Table {
             let _ = self.progress.SetVisibility(Visibility::Collapsed);
@@ -146,6 +147,11 @@ impl Main {
                 rt::spawn(async { app().show_overview().await });
             }
             NodeKind::Folder | NodeKind::CustomViews | NodeKind::SavedLogs => self.show_folder(node),
+            NodeKind::Subscriptions => {
+                self.set_view_title(tr!("nav.subscriptions"));
+                self.show_panel(Panel::Subscriptions);
+                rt::spawn(async { app().show_subscriptions().await });
+            }
             NodeKind::Channel(c) => self.show_events(Current {
                 key: node.key(),
                 title: match node.parent() {
@@ -363,7 +369,7 @@ impl Main {
     pub async fn show_overview(&self) {
         let version = self.overview.summary_version.get() + 1;
         self.overview.summary_version.set(version);
-        self.render_overview(None);
+        self.render_overview(None, None);
         let _ = self.progress.SetVisibility(Visibility::Visible);
         let mut channels = self.nav.admin_channels();
         if !self.is_elevated {
@@ -371,16 +377,16 @@ impl Main {
         }
         let session = self.session();
         let started = std::time::Instant::now();
-        let summary = rt::background(move || summarize(&session, &channels)).await;
+        let (summary, history) = rt::background(move || (summarize(&session, &channels), crate::history::read(&session))).await;
         if self.overview.summary_version.get() != version || self.overview.panel.get() != Panel::Overview {
             return;
         }
         let _ = self.progress.SetVisibility(Visibility::Collapsed);
-        self.render_overview(Some(summary));
+        self.render_overview(Some(summary), Some(&history));
         self.set_status_quiet(&tr!("status.summary", seconds = strings::seconds(started.elapsed())));
     }
 
-    fn render_overview(&self, summary: Option<Vec<SummaryRow>>) {
+    fn render_overview(&self, summary: Option<Vec<SummaryRow>>, history: Option<&crate::history::History>) {
         let mut totals = [[0u64; 3]; 7];
         if let Some(s) = &summary {
             for r in s {
@@ -488,6 +494,7 @@ impl Main {
                 </StackPanel>"#
             )
         };
+        let (shutdowns, crashes) = (self.shutdowns_section(history), self.crashes_section(history));
         let xaml = format!(
             r#"<StackPanel {{NS}} Padding="22,18,22,24" Spacing="14" MaxWidth="1200" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="2">
@@ -502,13 +509,25 @@ impl Main {
                     </Grid.ColumnDefinitions>
                     {cards}
                 </Grid>
+                {shutdowns}
+                {crashes}
                 <TextBlock Text="$(overview.problems)" Style="{{StaticResource Section}}" Margin="0,6,0,0" />
                 <TextBlock Text="$(overview.problems.hint)" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Margin="0,-10,0,0" />
                 {top_section}
             </StackPanel>"#,
             status = esc(&status),
+            shutdowns = shutdowns.xaml,
+            crashes = crashes.xaml,
         );
         let Ok(panel) = load::<FrameworkElement>(&xaml) else { return };
+        // Each history row opens the event it was read from.
+        for (name, event) in shutdowns.links.into_iter().chain(crashes.links) {
+            let b: winui3::Microsoft::UI::Xaml::Controls::Button = find(&panel, &name);
+            rt::keep(b.Click(move |_, _| {
+                app().reveal_event(&event.channel, event.record_id);
+                Ok(())
+            }));
+        }
         for i in 0..top.len() {
             let b: winui3::Microsoft::UI::Xaml::Controls::Button = find(&panel, &format!("Top{i}"));
             rt::keep(b.Click(move |_, _| {
@@ -518,6 +537,11 @@ impl Main {
         }
         *self.overview.top.borrow_mut() = top;
         let _ = self.overview.overview_panel.SetContent(&panel);
+    }
+
+    /// Shows a page (such as Subscriptions) in the scrolling panel the overview uses.
+    pub fn show_page(&self, page: &FrameworkElement) {
+        let _ = self.overview.overview_panel.SetContent(page);
     }
 
     fn open_summary_row(&self, i: usize) {
@@ -546,9 +570,9 @@ fn summarize(session: &Arc<evtcore::Session>, channels: &[String]) -> Vec<Summar
     let cancel = AtomicBool::new(false);
     let _ = evtcore::query::load(session, &Target::List(q), true, false, &cancel, |batch| {
         for e in batch {
-            let class = if e.keywords & 0x0020_0000_0000_0000 != 0 {
+            let class = if e.keywords & evtcore::query::KEYWORD_AUDIT_SUCCESS != 0 {
                 5
-            } else if e.keywords & 0x0010_0000_0000_0000 != 0 {
+            } else if e.keywords & evtcore::query::KEYWORD_AUDIT_FAILURE != 0 {
                 6
             } else {
                 (e.level_class() as usize).min(4)

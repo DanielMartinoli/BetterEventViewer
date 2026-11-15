@@ -35,10 +35,10 @@ pub fn app_icon() -> isize {
 
 /// True while Ctrl is held down (for Ctrl+click and Ctrl+key handled in key events).
 pub fn ctrl_down() -> bool {
-    key_down(0x11) // VK_CONTROL
+    key_down(windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_CONTROL)
 }
 
 /// True while Shift is held down.
 pub fn shift_down() -> bool {
-    key_down(0x10) // VK_SHIFT
+    key_down(windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_SHIFT)
 }

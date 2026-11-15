@@ -47,6 +47,8 @@ pub enum NodeKind {
     Channel(String),
     SavedLogs,
     SavedLog(String),
+    /// Event subscriptions (this computer's only).
+    Subscriptions,
 }
 
 pub struct Node {
@@ -161,6 +163,7 @@ impl Node {
             NodeKind::AdminEvents => "admin".into(),
             NodeKind::Channel(c) => format!("channel:{c}"),
             NodeKind::SavedLog(p) => format!("file:{p}"),
+            NodeKind::Subscriptions => "subscriptions".into(),
             NodeKind::View(v) => format!("view:{}", v.file.display()),
             _ => {
                 let mut path = self.key_name();
@@ -181,6 +184,7 @@ impl Node {
             NodeKind::AdminEvents | NodeKind::View(_) => "\u{E71C}",
             NodeKind::Channel(_) => "\u{E7C3}",
             NodeKind::SavedLog(_) => "\u{E8E5}",
+            NodeKind::Subscriptions => "\u{E968}",
         }
     }
 
@@ -353,6 +357,19 @@ impl Nav {
     /// The Admin channels that are enabled: what "Administrative Events" reads.
     pub fn admin_channels(&self) -> Vec<String> {
         self.channels.borrow().iter().filter(|(_, t, e)| *t == ChannelType::Admin && *e).map(|(n, _, _)| n.clone()).collect()
+    }
+
+    /// The enabled Admin and Operational channels: the logs a subscription can forward to.
+    pub fn forwarding_logs(&self) -> Vec<String> {
+        let mut logs: Vec<String> = self
+            .channels
+            .borrow()
+            .iter()
+            .filter(|(_, t, e)| matches!(t, ChannelType::Admin | ChannelType::Operational) && *e)
+            .map(|(n, _, _)| n.clone())
+            .collect();
+        logs.sort_by(|a, b| crate::platform::compare_text(a, b));
+        logs
     }
 }
 
@@ -672,6 +689,10 @@ impl Main {
         let windows = root.add_fixed(tr!("nav.windowslogs"), "Windows Logs", NodeKind::Folder);
         let apps = root.add_fixed(tr!("nav.appslogs"), "Applications and Services Logs", NodeKind::Folder);
         let saved = root.add_fixed(tr!("nav.savedlogs"), "Saved Logs", NodeKind::SavedLogs);
+        // Subscriptions are the collector's: the computer the app runs on.
+        if session.computer.is_none() {
+            root.add_fixed(tr!("nav.subscriptions"), "Subscriptions", NodeKind::Subscriptions);
+        }
 
         // Custom views: groups (Server Roles), the built-in view, then the user's.
         let views = evtcore::views::load_all();

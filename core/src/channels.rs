@@ -93,14 +93,23 @@ pub enum FullPolicy {
     DoNotOverwrite,
 }
 
-const CFG_ENABLED: i32 = 0;
-const CFG_TYPE: i32 = 2;
-const CFG_OWNING_PUBLISHER: i32 = 3;
-const CFG_CLASSIC: i32 = 4;
-const CFG_RETENTION: i32 = 6;
-const CFG_AUTOBACKUP: i32 = 7;
-const CFG_MAX_SIZE: i32 = 8;
-const CFG_LOG_PATH: i32 = 9;
+use windows_sys::Win32::System::EventLog::{
+    EvtChannelConfigClassicEventlog as CFG_CLASSIC, EvtChannelConfigEnabled as CFG_ENABLED,
+    EvtChannelConfigOwningPublisher as CFG_OWNING_PUBLISHER, EvtChannelConfigType as CFG_TYPE,
+    EvtChannelLoggingConfigAutoBackup as CFG_AUTOBACKUP, EvtChannelLoggingConfigLogFilePath as CFG_LOG_PATH,
+    EvtChannelLoggingConfigMaxSize as CFG_MAX_SIZE, EvtChannelLoggingConfigRetention as CFG_RETENTION, EvtChannelTypeAnalytic,
+    EvtChannelTypeDebug, EvtChannelTypeOperational,
+};
+
+/// A channel's type, from its EvtChannelConfigType value.
+fn channel_type(v: Option<Variant>) -> ChannelType {
+    match v.and_then(|v| v.u64()).map(|t| t as i32) {
+        Some(EvtChannelTypeOperational) => ChannelType::Operational,
+        Some(EvtChannelTypeAnalytic) => ChannelType::Analytic,
+        Some(EvtChannelTypeDebug) => ChannelType::Debug,
+        _ => ChannelType::Admin,
+    }
+}
 
 fn cfg_prop(h: &Handle, id: i32) -> Option<Variant> {
     property(|n, b, u| unsafe { EvtGetChannelConfigProperty(h.raw(), id, 0, n, b as *mut _, u) }).ok().map(|b| b.get())
@@ -119,12 +128,7 @@ pub fn config(session: &Session, channel: &str) -> Result<ChannelConfig> {
     let flag = |id| cfg_prop(&h, id).and_then(|v| v.u64()).unwrap_or(0) != 0;
     Ok(ChannelConfig {
         enabled: flag(CFG_ENABLED),
-        kind: match cfg_prop(&h, CFG_TYPE).and_then(|v| v.u64()).unwrap_or(0) {
-            1 => ChannelType::Operational,
-            2 => ChannelType::Analytic,
-            3 => ChannelType::Debug,
-            _ => ChannelType::Admin,
-        },
+        kind: channel_type(cfg_prop(&h, CFG_TYPE)),
         classic: flag(CFG_CLASSIC),
         owning_publisher: cfg_string(&h, CFG_OWNING_PUBLISHER),
         log_path: expand_env(&cfg_string(&h, CFG_LOG_PATH)),
@@ -138,12 +142,7 @@ pub fn config(session: &Session, channel: &str) -> Result<ChannelConfig> {
 pub fn kind_and_enabled(session: &Session, channel: &str) -> Option<(ChannelType, bool)> {
     let name = wz(channel);
     let h = Handle::new(unsafe { EvtOpenChannelConfig(session.raw(), name.as_ptr(), 0) }).ok()?;
-    let kind = match cfg_prop(&h, CFG_TYPE).and_then(|v| v.u64()).unwrap_or(0) {
-        1 => ChannelType::Operational,
-        2 => ChannelType::Analytic,
-        3 => ChannelType::Debug,
-        _ => ChannelType::Admin,
-    };
+    let kind = channel_type(cfg_prop(&h, CFG_TYPE));
     let enabled = cfg_prop(&h, CFG_ENABLED).and_then(|v| v.u64()).unwrap_or(0) != 0;
     Some((kind, enabled))
 }
@@ -253,7 +252,7 @@ pub fn export(session: &Session, source: ExportSource, query: &str, target: &str
             path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()),
             q.as_ptr(),
             t.as_ptr(),
-            flags | 0x1000, // EvtExportLogTolerateQueryErrors
+            flags | windows_sys::Win32::System::EventLog::EvtExportLogTolerateQueryErrors,
         )
     };
     if ok == 0 {

@@ -1,7 +1,8 @@
 //! The app's own dialogs, built on ContentDialog. This module has what they share (creating
 //! and showing a dialog, messages, confirmations, progress); each dialog is in its own file:
 //! `filter` (Filter Current Log and custom views, with the XML tab), `properties` (Log
-//! Properties), `columns`, `help` (Search and Shortcuts, About) and `connect`.
+//! Properties), `columns`, `help` (Search and Shortcuts, About), `connect`, `attach_task` and `subscription`
+//! (Subscription Properties and Runtime Status).
 //! Standard Windows dialogs (Open/Save, Select Computer, credentials) are in `platform`.
 
 use crate::rt::{self, Either, Local, bbox, bstr};
@@ -19,11 +20,16 @@ macro_rules! local {
     ($($v:ident),*) => { $(let $v = Local::new($v.clone());)* };
 }
 
+mod attach_task;
 mod columns;
 mod connect;
 mod filter;
 mod help;
 mod properties;
+mod subscription;
+
+pub use attach_task::TaskForm;
+pub use subscription::{SubscriptionChoice, query_logs, status_text};
 
 pub struct Dialogs {
     root: FrameworkElement,

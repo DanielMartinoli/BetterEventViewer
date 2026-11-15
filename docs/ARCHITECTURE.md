@@ -22,11 +22,14 @@ commands, conventions and the traps. This file explains how the code is put toge
 | Module | What it owns |
 | --- | --- |
 | `wevt` | The raw Windows Event Log API: handles closed on drop, `Error`, rendering variant values, string helpers (`wz`, `from_wide`). |
-| `session` | A connection to this computer or a remote one, with caches of publisher metadata and of level/task/opcode/keyword names. `Session::fork` gives a thread its own metadata handles. |
+| `session` | A connection to this computer or a remote one, with caches of publisher metadata and of level/task/opcode/keyword names; `event_fields` reads an event's field names from its publisher's template. `Session::fork` gives a thread its own metadata handles. |
 | `channels` | Listing logs, their type and state, log properties and settings, clearing, exporting to .evtx, the tree path of a channel name. |
 | `query` | `EventRecord`, `Target` (what to read) and `Origin` (where one event can be read again). `load` streams events in batches with the columns only; `fill_messages` formats the messages on several threads. |
 | `filter` | `Filter` (the Filter Current Log fields) to XPath and QueryList XML, event ID lists, the Administrative Events query. |
 | `subscribe` | A pull subscription for live updates. |
+| `subscriptions` | Event forwarding subscriptions over the Windows Event Collector API (wecapi): list, read, save, enable, retry, delete, runtime status, the collector service's state. |
+| `history` | Restarts, shutdowns and their reasons, and app crashes and hangs, pieced together from the System and Application logs (the Overview's history). Fields are read by their template names; restart or power off comes from Kernel-Power 109's `POWER_ACTION`. |
+| `names` | Names Windows has for codes, from system message tables: standard levels, opcodes and keywords (wevtapi.dll), bug check names (ntoskrnl.exe), exception texts (ntdll.dll, else the Win32 error they map to). |
 | `views` | Custom views, stored in Event Viewer's own format and folders. |
 | `export` | CSV, tab-separated text, JSON and the copy-to-clipboard text. |
 | `xml` | A small XML reader, pretty printer and the "friendly" view of event XML. |
@@ -59,9 +62,11 @@ something is done, find the module for the subject, not a class.
 | `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
 | `details` | The event details view, used by the preview pane and the Event Properties dialog. |
 | `overview` | The other content panels: Overview and Summary, and the folder view. Opening tree nodes. |
-| `commands/` | What the menus, toolbar and shortcuts do: `menus`, `views`, `files`, `logs`, `events`, `session`. |
+| `history` | The Overview's Restarts and shutdowns and App crashes sections, each row a link to its event (`reveal_event`). |
+| `subscriptions` | The Subscriptions page (the tree node), in the overview's scrolling panel. |
+| `commands/` | What the menus, toolbar and shortcuts do: `menus`, `views`, `files`, `logs`, `events`, `session`, `tasks` (Attach Task), `subscriptions`. |
 | `dialogs/` | The app's own ContentDialogs: shared plumbing in `mod`, then one file per dialog. |
-| `platform/` | Win32 and shell calls behind plain functions: standard dialogs, elevation, clipboard, text collation, window helpers. No XAML. |
+| `platform/` | Win32 and shell calls behind plain functions: standard dialogs, elevation, clipboard, text collation, window helpers, scheduled tasks (`tasks`, through schtasks.exe). No XAML. |
 | `strings` | Localization: the string table, plurals, number and size formats, the pseudo-locale. |
 | `a11y` | Accessibility calls the projection lacks: automation names and screen reader announcements, the system text size. |
 | `xaml` | Loading markup, escaping text for markup, bound rows (`Row`). |

@@ -95,6 +95,15 @@ returns a `Result` and ends in a dialog or the status bar.
 `strings` and the engine (two more: `main` initialises WinRT, `window` sets the resize cursor). Calls through a vtable need the IID and slot from the metadata
 (`tools\winmd-interface.ps1`), in a comment.
 
+**Windows' own values and names.** Constants, structures, flags and error codes come from
+`windows-sys` (or the `windows` subset), never re-declared as numbers: add the feature to the
+crate's `Cargo.toml` if needed. Only what no crate has is declared, with where it comes from
+(vtable slots, an interface IID). Names Windows already has are read from it, not translated
+again: standard levels, opcodes and keywords, bug check names and exception texts are in
+`evtcore::names` (message tables of wevtapi.dll, ntoskrnl.exe, ntdll.dll); an event's data
+fields are read by the names in its publisher's template (`Session::event_fields`), not by
+position.
+
 **Dependencies.** Adding a crate needs an entry in `THIRD-PARTY-NOTICES.md` (a test checks)
 and a license compatible with MIT.
 

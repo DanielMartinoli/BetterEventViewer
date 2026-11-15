@@ -245,7 +245,7 @@ impl Main {
                 let e = evtcore::Error(code);
                 let msg = if e.is_access_denied() && !self.is_elevated {
                     tr!("error.log.access").to_string()
-                } else if code == evtcore::wevt::ERROR_EVT_INVALID_QUERY || code == 15001 {
+                } else if code == evtcore::wevt::ERROR_EVT_INVALID_QUERY {
                     tr!("error.query", error = e)
                 } else if e.is_cancelled() {
                     return;
@@ -420,6 +420,7 @@ impl Main {
         match self.overview.panel.get() {
             crate::overview::Panel::Table => self.start_load(),
             crate::overview::Panel::Overview => rt::spawn(async { app().show_overview().await }),
+            crate::overview::Panel::Subscriptions => rt::spawn(async { app().show_subscriptions().await }),
             crate::overview::Panel::Folder => {
                 if let Some(n) = self.nav.selected() {
                     self.show_folder(&n);

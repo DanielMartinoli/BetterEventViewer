@@ -6,7 +6,6 @@ use crate::rt::{self, Local};
 use crate::strings;
 use crate::xaml::{esc, find, load};
 use evtcore::filter::{Filter, Logged, level};
-use evtcore::query::STANDARD_KEYWORDS;
 use std::rc::Rc;
 use windows_core::{HSTRING, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{
@@ -16,7 +15,8 @@ use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement, Visibility};
 
 impl Dialogs {
     /// The filter dialog. With `view` (name, description, logs) it edits a custom view and
-    /// also asks for its name, description and logs, which it returns.
+    /// also asks for its name, description and logs, which it returns; a view without a name
+    /// (`None`) asks for the logs alone (the events of a subscription).
     /// `build` turns a filter (and logs) into the QueryList shown on the XML tab.
     #[allow(clippy::too_many_arguments)]
     pub async fn filter(
@@ -25,21 +25,19 @@ impl Dialogs {
         primary: &str,
         initial: &Filter,
         initial_xml: Option<&str>,
-        view: Option<(&str, &str, &str)>,
+        view: Option<(Option<(&str, &str)>, &str)>,
         sources: Vec<String>,
         build: impl Fn(&Filter, &[String]) -> Result<String, String> + 'static,
     ) -> Option<(FilterResult, Option<(String, String)>)> {
-        let is_view = view.is_some();
-        let kw_boxes: String = STANDARD_KEYWORDS
+        let is_view = view.is_some_and(|v| v.0.is_some());
+        let has_logs = view.is_some();
+        // The standard keywords, named by Windows.
+        let keyword_masks: Rc<Vec<u64>> = Rc::new(evtcore::query::standard_keywords().iter().map(|(m, _)| *m).collect());
+        let kw_boxes: String = evtcore::query::standard_keywords()
             .iter()
             .enumerate()
-            .map(|(i, (key, _))| {
-                format!(
-                    r#"<CheckBox x:Name="Kw{i}" Grid.Row="{}" Grid.Column="{}" Content="{}" MinWidth="0" />"#,
-                    i / 4,
-                    i % 4,
-                    esc(strings::t(key))
-                )
+            .map(|(i, (_, name))| {
+                format!(r#"<CheckBox x:Name="Kw{i}" Grid.Row="{}" Grid.Column="{}" Content="{}" MinWidth="0" />"#, i / 4, i % 4, esc(name))
             })
             .collect();
         let level_boxes: String =
@@ -56,7 +54,7 @@ impl Dialogs {
         } else {
             r#"<TextBox x:Name="Name" Visibility="Collapsed" /><TextBox x:Name="Desc" Visibility="Collapsed" />"#
         };
-        let logs_section = if is_view {
+        let logs_section = if has_logs {
             r#"<StackPanel Spacing="4">
                     <TextBox x:Name="Logs" Header="$(filter.logs)" PlaceholderText="Application, System" IsSpellCheckEnabled="False"
                              AutomationProperties.IsRequiredForForm="True" AutomationProperties.HelpText="$(filter.logs.hint)" />
@@ -146,7 +144,7 @@ impl Dialogs {
         let src: TextBox = find(&fe, "Sources");
         let ids: TextBox = find(&fe, "Ids");
         let tasks: TextBox = find(&fe, "Tasks");
-        let kws: Vec<CheckBox> = (0..STANDARD_KEYWORDS.len()).map(|i| find(&fe, &format!("Kw{i}"))).collect();
+        let kws: Vec<CheckBox> = (0..keyword_masks.len()).map(|i| find(&fe, &format!("Kw{i}"))).collect();
         let users: TextBox = find(&fe, "Users");
         let computers: TextBox = find(&fe, "Computers");
         let error: TextBlock = find(&fe, "Error");
@@ -157,9 +155,11 @@ impl Dialogs {
         let xml_pane: FrameworkElement = find(&fe, "XmlPane");
         let tabs: [RadioButton; 2] = [find(&fe, "TabFilter"), find(&fe, "TabXml")];
 
-        if let Some((n, d, l)) = view {
-            set_text(&name_box, n);
-            set_text(&desc_box, d);
+        if let Some((meta, l)) = view {
+            if let Some((n, d)) = meta {
+                set_text(&name_box, n);
+                set_text(&desc_box, d);
+            }
             set_text(&logs_box, l);
         }
 
@@ -198,6 +198,7 @@ impl Dialogs {
                 computers.clone(),
                 show_range.clone(),
             );
+            let keyword_masks = keyword_masks.clone();
             Rc::new(move |f: &Filter| {
                 let _ = logged.SetSelectedIndex(f.logged.index() as i32);
                 let (a, b) = match &f.logged {
@@ -213,7 +214,7 @@ impl Dialogs {
                 set_text(&src, &f.sources.join(", "));
                 set_text(&ids, &f.ids);
                 set_text(&tasks, &f.tasks);
-                for (c, (_, mask)) in kws.iter().zip(STANDARD_KEYWORDS.iter()) {
+                for (c, mask) in kws.iter().zip(keyword_masks.iter()) {
                     set_checked(c, f.keywords & mask != 0);
                 }
                 set_text(&users, &f.users);
@@ -237,6 +238,7 @@ impl Dialogs {
                 computers.clone(),
                 logs_box.clone(),
             );
+            let keyword_masks = keyword_masks.clone();
             Rc::new(move || -> Result<(Filter, Vec<String>), String> {
                 let idx = logged.SelectedIndex().unwrap_or(0).max(0) as usize;
                 let logged_v = match Logged::from_index(idx) {
@@ -259,7 +261,7 @@ impl Dialogs {
                     }
                 }
                 let mut keywords = 0u64;
-                for (c, (_, mask)) in kws.iter().zip(STANDARD_KEYWORDS.iter()) {
+                for (c, mask) in kws.iter().zip(keyword_masks.iter()) {
                     if checked(c) {
                         keywords |= mask;
                     }
@@ -427,7 +429,7 @@ impl Dialogs {
                     Some(tr!("filter.error.name").to_string())
                 } else if checked(manual.get()) {
                     None
-                } else if is_view && text_of(logs_box.get()).trim().is_empty() {
+                } else if has_logs && text_of(logs_box.get()).trim().is_empty() {
                     Some(tr!("filter.error.logs").to_string())
                 } else {
                     (read.get())().err()

@@ -8,6 +8,7 @@
 
 mod dialogs;
 mod shell;
+pub mod tasks;
 mod text;
 mod window;
 

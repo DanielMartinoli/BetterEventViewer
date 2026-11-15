@@ -15,6 +15,9 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
+# Win32 constants are matched in patterns under their API names (EvtChannelTypeDebug,
+# PowerActionShutdownReset), which are not upper case.
+non_upper_case_globals = "allow"
 
 [workspace.lints.clippy]
 # WinRT and Win32 names are what the documentation and the projection use.
