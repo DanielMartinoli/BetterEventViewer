@@ -118,6 +118,9 @@ impl Main {
         // Alt, then the letter, opens the menu.
         if let Some(a) = access {
             b.SetAccessKey(&HSTRING::from(a))?;
+            // Below the title, not over it: WinUI places a top-level item's tip above it, which on a
+            // menu bar right under the title bar covers the window's title.
+            b.SetKeyTipPlacementMode(winui3::Microsoft::UI::Xaml::Input::KeyTipPlacementMode::Bottom)?;
         }
         self.menu.Items()?.Append(&b)?;
         let items = b.Items()?;
