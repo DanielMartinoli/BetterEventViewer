@@ -96,7 +96,7 @@ impl Dialogs {
                 <TextBlock Style="{{StaticResource Hint}}" Text="{}" />
             </StackPanel>"#,
             esc(&tr!("about.version", version = env!("CARGO_PKG_VERSION"))),
-            esc(&tr!("about.copyright", year = crate::COPYRIGHT_YEAR, author = env!("CARGO_PKG_AUTHORS"))),
+            esc(&tr!("about.byline", author = env!("CARGO_PKG_AUTHORS"))),
             esc(if elevated { tr!("about.admin") } else { tr!("about.user") })
         ))
         .ok()

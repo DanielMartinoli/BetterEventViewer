@@ -1,6 +1,7 @@
-# Build output (cargo, the MSIX pipeline, the test tools).
+# Build output (cargo, the MSIX pipeline, the test tools, the website).
 target/
 dist/
+site/_site/
 
 # Editors.
 *.user

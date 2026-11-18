@@ -1,0 +1,6 @@
+{
+  "about": "The app's identity in the Microsoft Store, for package.ps1 -Store. Partner Center assigns these when the app's name is reserved: copy them from Product management > Product identity (Package/Identity/Name, Package/Identity/Publisher, Package/Properties/PublisherDisplayName).",
+  "Name": "",
+  "Publisher": "",
+  "PublisherDisplayName": ""
+}

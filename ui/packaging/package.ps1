@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds BetterEventViewer and packs it as an MSIX bundle (unsigned for now).
+    Builds BetterEventViewer and packs it as an MSIX bundle, for testing or for the Microsoft Store.
 
 .DESCRIPTION
     One step from source to an installable bundle:
@@ -25,9 +25,15 @@
     subject is -Publisher. Until then, -Register installs the built package folder for testing,
     which Windows allows with Developer Mode on (Settings > System > For developers).
 
+    For the Microsoft Store, -Store builds the bundle with the app's Store identity instead (from
+    store-identity.json). It stays unsigned: Partner Center takes it as it is, and the Store signs
+    it when it publishes it. See docs/STORE.md.
+
 .PARAMETER Architectures
-    The architectures to build and bundle. x64 is built with the project's GNU toolchain;
-    arm64 needs the aarch64-pc-windows-gnullvm Rust target and an llvm-mingw linker.
+    The architectures to build and bundle. Default: x64, or x64 and arm64 with -Store. x64 is
+    built with the project's GNU toolchain. arm64 is cross-compiled with llvm-mingw
+    (winget install MartinStorsjo.LLVM-MinGW.UCRT) and the Rust target
+    aarch64-pc-windows-gnullvm (rustup target add aarch64-pc-windows-gnullvm).
 
 .PARAMETER Version
     The package version (four numbers). Default: the version in ui\Cargo.toml, with .0 added.
@@ -36,12 +42,21 @@
     After building, installs the package folder for the current user (replacing an installed
     copy), as Visual Studio does when debugging a packaged app. Needs Developer Mode.
 
+.PARAMETER Store
+    Builds the bundle to upload to Partner Center: the identity (Name, Publisher,
+    PublisherDisplayName) comes from store-identity.json, the version's last number must be 0
+    (the Store's own), and the bundle goes to dist\store.
+
 .EXAMPLE
     .\package.ps1
 .EXAMPLE
     .\package.ps1 -Register
 .EXAMPLE
     .\package.ps1 -Version 0.2.0.0 -SkipTests
+.EXAMPLE
+    .\package.ps1 -Store
+.EXAMPLE
+    .\package.ps1 -Architectures x64, arm64 -SkipTests
 #>
 [CmdletBinding()]
 param(
@@ -54,7 +69,8 @@ param(
     [string]$PublisherDisplayName = 'Daniel Martinoli',
     [string]$OutDir,
     [switch]$SkipTests,
-    [switch]$Register
+    [switch]$Register,
+    [switch]$Store
 )
 
 $ErrorActionPreference = 'Stop'
@@ -124,15 +140,28 @@ function Find-Tool([string]$name) {
     $tool.FullName
 }
 
-# Puts the Rust toolchain and MinGW-w64 binutils on PATH, as build.ps1 does.
-function Initialize-Toolchain {
+# Puts the Rust toolchain and MinGW-w64 binutils on PATH, as build.ps1 does, and for arm64
+# llvm-mingw too.
+function Initialize-Toolchain([string[]]$archs) {
+    $packages = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
     $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
-    $mingw = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages') -Directory -Filter 'BrechtSanders.WinLibs*' -ErrorAction SilentlyContinue |
+    $mingw = Get-ChildItem $packages -Directory -Filter 'BrechtSanders.WinLibs*' -ErrorAction SilentlyContinue |
         ForEach-Object { Join-Path $_.FullName 'mingw64\bin' } | Where-Object { Test-Path (Join-Path $_ 'dlltool.exe') } | Select-Object -First 1
     $env:PATH = ((@($cargoBin, $mingw) | Where-Object { $_ }) -join ';') + ';' + $env:PATH
     if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo not found. Install Rust with rustup.' }
     if (-not (Get-Command dlltool -ErrorAction SilentlyContinue)) {
         throw 'MinGW-w64 binutils not found. Install them with: winget install BrechtSanders.WinLibs.POSIX.UCRT'
+    }
+    if ($archs -contains 'arm64') {
+        # Last on PATH: llvm-mingw also has unprefixed gcc, dlltool and windres, which must not
+        # replace MinGW-w64's for the x64 build. The arm64 build uses its prefixed tools.
+        $llvm = Get-ChildItem $packages -Directory -Filter 'MartinStorsjo.LLVM-MinGW*' -ErrorAction SilentlyContinue |
+            Get-ChildItem -Directory -Filter 'llvm-mingw-*' | ForEach-Object { Join-Path $_.FullName 'bin' } |
+            Where-Object { Test-Path (Join-Path $_ 'aarch64-w64-mingw32-clang.exe') } | Select-Object -First 1
+        if ($llvm) { $env:PATH += ";$llvm" }
+        if (-not (Get-Command aarch64-w64-mingw32-clang -ErrorAction SilentlyContinue)) {
+            throw 'llvm-mingw not found (it builds arm64). Install it with: winget install MartinStorsjo.LLVM-MinGW.UCRT'
+        }
     }
 }
 
@@ -163,6 +192,24 @@ if (-not $Version) {
     while (($Version.Split('.')).Count -lt 4) { $Version += '.0' }
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "The version must be four numbers (got $Version)" }
+if ($Store) {
+    if ($Register) { throw '-Store builds the bundle for Partner Center; build without -Store to register a test copy.' }
+    # The fourth number is the Store's: a submitted package has 0 there.
+    if ($Version.Split('.')[3] -ne '0') { throw "A Store package's version ends in .0 (got $Version)" }
+    if ($Version.Split('.')[0] -eq '0') { throw "A Store package's version cannot start with 0 (got $Version)" }
+    $identityFile = Join-Path $packaging 'store-identity.json'
+    $identity = Get-Content $identityFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($k in 'Name', 'Publisher', 'PublisherDisplayName') {
+        if (-not $identity.$k) { throw "store-identity.json has no ${k}: copy it from Partner Center (Product management > Product identity)." }
+    }
+    if ($identity.Publisher -notmatch '^CN=') { throw "store-identity.json: Publisher is the full subject from Partner Center (CN=...)." }
+    $Name = $identity.Name
+    $Publisher = $identity.Publisher
+    $PublisherDisplayName = $identity.PublisherDisplayName
+    if (-not $PSBoundParameters.ContainsKey('OutDir')) { $OutDir = Join-Path $OutDir 'store' }
+    # Native on Arm PCs too, rather than x64 under emulation.
+    if (-not $PSBoundParameters.ContainsKey('Architectures')) { $Architectures = @('x64', 'arm64') }
+}
 $archList = ($Architectures | Sort-Object -Unique)
 Write-Host "BetterEventViewer $Version for $($archList -join ', ')" -ForegroundColor White
 
@@ -184,7 +231,7 @@ if (-not (Test-Path (Join-Path $packaging 'Assets\Square44x44Logo.scale-100.png'
 # Build
 # ---------------------------------------------------------------------------------------------
 
-Initialize-Toolchain
+Initialize-Toolchain $archList
 if (-not $SkipTests) {
     Step 'Tests'
     Invoke-Cargo $repo @('test', '--workspace', '--quiet')
@@ -197,7 +244,7 @@ foreach ($arch in $archList) {
     if ($target) {
         $installed = & rustup target list --installed
         if ($installed -notcontains $target) {
-            throw "Building for $arch needs the Rust target $target (rustup target add $target) and an llvm-mingw linker."
+            throw "Building for $arch needs the Rust target $target. Add it with: rustup target add $target"
         }
         Invoke-Cargo $repo @('build', '--release', '--target', $target)
         $exes[$arch] = Join-Path $repo "target\$target\release\BetterEventViewer.exe"
@@ -357,11 +404,18 @@ if ($Register) {
             Remove-AppxPackage -Package $_.PackageFullName
         }
     }
-    $hostArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -and $archList -contains 'arm64') { 'arm64' } else { @($archList)[0] }
+    # This PC's own architecture; x64 also runs on an Arm PC (emulated), arm64 not on an x64 one.
+    $hostArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -and $archList -contains 'arm64') { 'arm64' }
+    elseif ($archList -contains 'x64') { 'x64' }
+    else { throw 'This PC cannot run the arm64 package: build x64 too to register it.' }
     Add-AppxPackage -Register (Join-Path $work "$hostArch\layout\AppxManifest.xml")
     Write-Host "    registered $((Get-AppxPackage -Name $Name).PackageFullName). Start it from Start, or run: BetterEventViewer"
 }
 
 Write-Host ''
 Write-Host ("Done in {0:N0} s: {1} ({2:N1} MB)" -f ((Get-Date) - $started).TotalSeconds, $bundle, $size) -ForegroundColor Green
-Write-Host 'The bundle is unsigned: sign it (signtool) to install it, or try the build with -Register (needs Developer Mode).'
+if ($Store) {
+    Write-Host "Upload it in Partner Center (the app's submission > Packages). The Store signs it; see docs/STORE.md."
+} else {
+    Write-Host 'The bundle is unsigned: sign it (signtool) to install it, or try the build with -Register (needs Developer Mode).'
+}

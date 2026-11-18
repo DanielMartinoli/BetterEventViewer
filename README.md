@@ -7,7 +7,8 @@ A fast, modern replacement for the Windows Event Viewer, written in Rust on WinU
 | `core/` | `evtcore`, the event log engine over wevtapi: channels and their settings, queries, rendering with per-session name caches, message formatting, live subscriptions, filters (XPath / QueryList), custom views, export, restart/crash history, and event subscriptions over wecapi. |
 | `ui/` | The app. WinUI 3 driven from Rust through [`winio-winui3`](https://crates.io/crates/winio-winui3) and the `windows` crates, linking `evtcore` directly. |
 | `tools/` | Test tools: drive and inspect the running app in the background, listen for screen reader announcements. |
-| `docs/` | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the code is organised. |
+| `site/` | The website (GitHub Pages, https://danielmartinoli.github.io/BetterEventViewer/): the home page and the privacy policy, built from `PRIVACY.md` by `node site/build.mjs`. |
+| `docs/` | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the code is organised. [`STORE.md`](docs/STORE.md): publishing to the Microsoft Store. |
 
 Changing the code? [`AGENTS.md`](AGENTS.md) has the commands, conventions and traps (for people and for coding
 agents alike), and [`CONTRIBUTING.md`](CONTRIBUTING.md) the short version.
@@ -45,16 +46,22 @@ executable and writes `dist\BetterEventViewer_<version>_x64.msixbundle` (about 2
   Run from a build folder, the app still uses the installed runtime as before.
 - **Package**: Start menu entry and icon, the `BetterEventViewer` command (an app execution alias, taking the same
   arguments as the executable), *Open with* for `.evtx`, `.evt` and `.etl`, and Restart as Administrator
-  (`allowElevation`). Settings and custom views written by the packaged app are kept per package.
+  (the standard consent prompt; no `allowElevation`). Windows 11 only. Settings and custom views written by the
+  packaged app are kept per package.
 - **Tools**: `makeappx` and `makepri` (Microsoft.Windows.SDK.BuildTools) and the runtime come from the NuGet cache,
   or are downloaded from nuget.org on first use. Versions are pinned at the top of `package.ps1`.
 - **Options**: `-Version 0.2.0.0` (default: `ui\Cargo.toml`'s version), `-Publisher "CN=…"`, `-SkipTests`,
-  `-Architectures x64,arm64` (arm64 needs the `aarch64-pc-windows-gnullvm` Rust target and an llvm-mingw linker,
-  which this project does not set up yet).
+  `-Architectures x64,arm64` (default: x64, or both with `-Store`).
+- **Arm (arm64)**: cross-compiled on an x64 PC with llvm-mingw and the `aarch64-pc-windows-gnullvm` Rust target
+  (`winget install MartinStorsjo.LLVM-MinGW.UCRT`, `rustup target add aarch64-pc-windows-gnullvm`).
+  `package.ps1` finds llvm-mingw where winget puts it. A bundle with both is about 47 MB; each PC installs only
+  its own architecture's package.
 - **Unsigned**: Windows only installs a package that contains an app when it is signed with a trusted
   certificate. Sign the bundle with `signtool` using a certificate whose subject matches `-Publisher` to install
   it. To try a build without signing, turn on Developer Mode and run `package.ps1 -Register`: this
   installs the package folder, as Visual Studio does when debugging packaged apps.
+- **Microsoft Store**: `package.ps1 -Store` builds the bundle for Partner Center with the Store identity in
+  `ui\packaging\store-identity.json`; [docs/STORE.md](docs/STORE.md) has the steps and the listing draft.
 - The icon is drawn by `ui\packaging\make-assets.ps1`, which writes the package logos and the executable's `app.ico`.
 
 ## What it does
@@ -181,3 +188,5 @@ The source uses only MIT and MIT/Apache-2.0 licensed crates. The MSIX package al
 runtime, which stays under Microsoft's license terms. Both are detailed in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the app shows under Help > About > Licenses.
 BetterEventViewer is not affiliated with or endorsed by Microsoft.
+
+Privacy: the app collects nothing and sends nothing on its own; see [PRIVACY.md](PRIVACY.md).

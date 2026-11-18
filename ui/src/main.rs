@@ -41,10 +41,6 @@ use winui3::Microsoft::UI::Xaml::{
 };
 use winui3::{PackageDependency, WindowsAppSDKVersion};
 
-/// The year of first publication, for the copyright notice (About, and the executable's
-/// version information in build.rs). The author is the package's `authors` in Cargo.toml.
-pub const COPYRIGHT_YEAR: &str = "2026";
-
 /// Unhandled errors are written here (%TEMP%\BetterEventViewer.log).
 pub fn log(message: &str) {
     let path = std::env::temp_dir().join("BetterEventViewer.log");

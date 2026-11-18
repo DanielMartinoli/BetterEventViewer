@@ -22,7 +22,8 @@
   </Properties>
 
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+    <!-- Windows 11 (21H2) and later: the app is built for and tested on Windows 11 only. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
   <Resources>
@@ -61,9 +62,10 @@
   </Applications>
 
   <Capabilities>
-    <!-- A desktop app (Win32, full trust)... -->
+    <!-- A desktop app (Win32, full trust). It runs as the invoking user; File > Restart as
+         Administrator asks Windows to start it again elevated (the "runas" consent prompt, as
+         Run as administrator does), which needs no allowElevation capability: that one is for
+         executables whose own manifest asks for elevation, and the Store rarely approves it. -->
     <rescap:Capability Name="runFullTrust" />
-    <!-- ...that can restart itself as administrator (File > Restart as Administrator). -->
-    <rescap:Capability Name="allowElevation" />
   </Capabilities>
 </Package>
