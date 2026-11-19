@@ -5,9 +5,9 @@ code is organised; this file is how to work in it without breaking things.
 
 ## Commands
 
-The build needs the GNU Rust toolchain (rustup installs it from `rust-toolchain.toml`) and
-MinGW-w64 binutils on PATH. `build.ps1` puts them there; so does any shell where `dlltool`
-and `windres` resolve.
+The build uses the MSVC Rust toolchain (rustup installs it from `rust-toolchain.toml`) and
+Visual Studio's C++ build tools with a Windows 11 SDK, which Rust and `ui/build.rs` find
+themselves: plain `cargo` works in any shell. `build.ps1` also checks the tools are installed.
 
 | Task | Command |
 | --- | --- |
@@ -17,6 +17,7 @@ and `windres` resolve.
 | Tests only | `cargo test --workspace` |
 | Format | `cargo fmt --all` |
 | MSIX bundle | `Build-Package.cmd` (or `ui\packaging\package.ps1`, `-Register` to install the build) |
+| Visual Studio | `BetterEventViewer.sln`: Build runs cargo, F5 debugs the app (see `docs/BUILDING.md`) |
 
 Output is in `target\` at the repository root. Tests need no administrator rights; the
 engine tests read this computer's event logs.

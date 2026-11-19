@@ -1,0 +1,5 @@
+# MSVC builds use the hybrid CRT, as the Windows App SDK does: the Visual C++ runtime is linked
+# in (so the app needs no Visual C++ Redistributable), and the Universal C Runtime, which is
+# part of Windows, stays a DLL.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/NODEFAULTLIB:libucrt.lib", "-C", "link-arg=/DEFAULTLIB:ucrt.lib"]

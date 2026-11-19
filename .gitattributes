@@ -5,3 +5,6 @@
 
 *.png binary
 *.ico binary
+
+# Visual Studio writes its solution files with CRLF.
+*.sln text eol=crlf

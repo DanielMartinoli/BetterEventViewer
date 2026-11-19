@@ -36,7 +36,7 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
    ```
 
    It writes `dist\store\<Name>_<version>_arm64_x64.msixbundle`: x64 and arm64, so the app
-   runs natively on Arm PCs too (arm64 needs llvm-mingw, see [BUILDING.md](BUILDING.md#arm-arm64)). The
+   runs natively on Arm PCs too (arm64 needs the MSVC ARM64 build tools, see [BUILDING.md](BUILDING.md#arm-arm64)). The
    bundle stays unsigned: Partner Center takes it as it is, and the Store signs it when it
    publishes it.
 5. **Publish the privacy policy.** The website in `site/` publishes it at `privacy.html`, rendered

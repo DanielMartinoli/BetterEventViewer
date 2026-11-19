@@ -45,3 +45,10 @@ interfaces the app calls that the projection does not include (`ui/src/a11y.rs`)
 ```powershell
 .\tools\winmd-interface.ps1 IAutomationPropertiesStatics, IAutomationPeer
 ```
+
+## `vs-cargo.ps1` and `Cargo.props`
+
+Used by the Visual Studio projects (`BetterEventViewer.sln`), not run by hand: `Cargo.props` points
+their Build, Rebuild and Clean at `vs-cargo.ps1`, which runs cargo for the configuration and
+platform and rewrites compiler errors into the format Visual Studio's Error List reads. See
+`docs/BUILDING.md`.

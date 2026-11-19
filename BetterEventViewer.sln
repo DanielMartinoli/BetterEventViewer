@@ -1,0 +1,69 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BetterEventViewer", "ui\BetterEventViewer.vcxproj", "{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}"
+	ProjectSection(ProjectDependencies) = postProject
+		{74249C50-A3B8-4901-8000-36EEDD66E420} = {74249C50-A3B8-4901-8000-36EEDD66E420}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "evtcore", "core\evtcore.vcxproj", "{74249C50-A3B8-4901-8000-36EEDD66E420}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Package", "ui\packaging\Package.vcxproj", "{9A014A22-CB61-41F6-9C8E-C114D8D2B32A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{BEAD28F5-3C60-4EC2-9246-0D12B461BEC8}"
+	ProjectSection(SolutionItems) = preProject
+		.cargo\config.toml = .cargo\config.toml
+		AGENTS.md = AGENTS.md
+		build.ps1 = build.ps1
+		Cargo.toml = Cargo.toml
+		CONTRIBUTING.md = CONTRIBUTING.md
+		docs\ARCHITECTURE.md = docs\ARCHITECTURE.md
+		docs\BUILDING.md = docs\BUILDING.md
+		docs\FEATURES.md = docs\FEATURES.md
+		docs\STORE.md = docs\STORE.md
+		docs\TRANSLATING.md = docs\TRANSLATING.md
+		PRIVACY.md = PRIVACY.md
+		README.md = README.md
+		rust-toolchain.toml = rust-toolchain.toml
+		tools\Cargo.props = tools\Cargo.props
+		tools\vs-cargo.ps1 = tools\vs-cargo.ps1
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|ARM64 = Debug|ARM64
+		Debug|x64 = Debug|x64
+		Release|ARM64 = Release|ARM64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Debug|ARM64.Build.0 = Debug|ARM64
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Debug|x64.ActiveCfg = Debug|x64
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Debug|x64.Build.0 = Debug|x64
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Release|ARM64.ActiveCfg = Release|ARM64
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Release|ARM64.Build.0 = Release|ARM64
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Release|x64.ActiveCfg = Release|x64
+		{C3E6F04B-09E1-47A8-BD42-4F34B7E6CF6C}.Release|x64.Build.0 = Release|x64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Debug|ARM64.Build.0 = Debug|ARM64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Debug|x64.ActiveCfg = Debug|x64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Debug|x64.Build.0 = Debug|x64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Release|ARM64.ActiveCfg = Release|ARM64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Release|ARM64.Build.0 = Release|ARM64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Release|x64.ActiveCfg = Release|x64
+		{74249C50-A3B8-4901-8000-36EEDD66E420}.Release|x64.Build.0 = Release|x64
+		{9A014A22-CB61-41F6-9C8E-C114D8D2B32A}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{9A014A22-CB61-41F6-9C8E-C114D8D2B32A}.Debug|x64.ActiveCfg = Debug|x64
+		{9A014A22-CB61-41F6-9C8E-C114D8D2B32A}.Release|ARM64.ActiveCfg = Release|ARM64
+		{9A014A22-CB61-41F6-9C8E-C114D8D2B32A}.Release|x64.ActiveCfg = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {5629D1D2-533F-4559-B65B-B3FD2ACF8981}
+	EndGlobalSection
+EndGlobal

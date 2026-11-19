@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solution Explorer's folders for evtcore.vcxproj (one per source folder). -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{2E8C4D4F-7B10-4C64-AF1C-1C7F4B2D3E01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="tests">
+      <UniqueIdentifier>{2E8C4D4F-7B10-4C64-AF1C-1C7F4B2D3E02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="examples">
+      <UniqueIdentifier>{2E8C4D4F-7B10-4C64-AF1C-1C7F4B2D3E03}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\**\*.rs">
+      <Filter>src</Filter>
+    </None>
+    <None Include="tests\**\*.rs">
+      <Filter>tests</Filter>
+    </None>
+    <None Include="examples\**\*.rs">
+      <Filter>examples</Filter>
+    </None>
+  </ItemGroup>
+</Project>

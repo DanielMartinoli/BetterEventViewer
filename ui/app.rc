@@ -1,9 +1,10 @@
-#include <winuser.h>
-#include <winver.h>
-// version.h and app.manifest are written by build.rs from Cargo.toml, into OUT_DIR.
+#include <winresrc.h>
+// version.h and versioned.manifest (app.manifest with the version) are written by build.rs
+// from Cargo.toml, into OUT_DIR. (A name of its own, so app.manifest beside this file isn't
+// the one found.)
 #include "version.h"
 
-1 RT_MANIFEST "app.manifest"
+1 RT_MANIFEST "versioned.manifest"
 
 // What Explorer shows under Properties > Details.
 VS_VERSION_INFO VERSIONINFO

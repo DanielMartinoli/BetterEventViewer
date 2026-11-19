@@ -30,10 +30,9 @@
     it when it publishes it. See docs/STORE.md.
 
 .PARAMETER Architectures
-    The architectures to build and bundle. Default: x64, or x64 and arm64 with -Store. x64 is
-    built with the project's GNU toolchain. arm64 is cross-compiled with llvm-mingw
-    (winget install MartinStorsjo.LLVM-MinGW.UCRT) and the Rust target
-    aarch64-pc-windows-gnullvm (rustup target add aarch64-pc-windows-gnullvm).
+    The architectures to build and bundle. Default: x64, or x64 and arm64 with -Store. Both are
+    built with the MSVC toolchain; arm64 needs Visual Studio's MSVC ARM64 build tools and the
+    Rust target aarch64-pc-windows-msvc (rustup target add aarch64-pc-windows-msvc).
 
 .PARAMETER Version
     The package version (four numbers). Default: the version in ui\Cargo.toml, with .0 added.
@@ -90,7 +89,7 @@ $BuildTools = @{ Id = 'Microsoft.Windows.SDK.BuildTools'; Version = '10.0.26100.
 # Runtime files a self-contained app leaves out: the push notification proxy needs the
 # Windows App SDK's Singleton package, and the deployment agent installs framework packages.
 $Excluded = @('PushNotificationsLongRunningTask.ProxyStub.dll', 'DeploymentAgent.exe')
-$RustTargets = @{ x64 = $null; arm64 = 'aarch64-pc-windows-gnullvm' }
+$RustTargets = @{ x64 = $null; arm64 = 'aarch64-pc-windows-msvc' }
 
 # (Windows PowerShell does not set $PSScriptRoot for parameter defaults.)
 $packaging = $PSScriptRoot
@@ -140,29 +139,11 @@ function Find-Tool([string]$name) {
     $tool.FullName
 }
 
-# Puts the Rust toolchain and MinGW-w64 binutils on PATH, as build.ps1 does, and for arm64
-# llvm-mingw too.
+# Puts cargo on PATH and checks the MSVC build tools (msvc.ps1) for the architectures to build.
 function Initialize-Toolchain([string[]]$archs) {
-    $packages = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
-    $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
-    $mingw = Get-ChildItem $packages -Directory -Filter 'BrechtSanders.WinLibs*' -ErrorAction SilentlyContinue |
-        ForEach-Object { Join-Path $_.FullName 'mingw64\bin' } | Where-Object { Test-Path (Join-Path $_ 'dlltool.exe') } | Select-Object -First 1
-    $env:PATH = ((@($cargoBin, $mingw) | Where-Object { $_ }) -join ';') + ';' + $env:PATH
-    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo not found. Install Rust with rustup.' }
-    if (-not (Get-Command dlltool -ErrorAction SilentlyContinue)) {
-        throw 'MinGW-w64 binutils not found. Install them with: winget install BrechtSanders.WinLibs.POSIX.UCRT'
-    }
-    if ($archs -contains 'arm64') {
-        # Last on PATH: llvm-mingw also has unprefixed gcc, dlltool and windres, which must not
-        # replace MinGW-w64's for the x64 build. The arm64 build uses its prefixed tools.
-        $llvm = Get-ChildItem $packages -Directory -Filter 'MartinStorsjo.LLVM-MinGW*' -ErrorAction SilentlyContinue |
-            Get-ChildItem -Directory -Filter 'llvm-mingw-*' | ForEach-Object { Join-Path $_.FullName 'bin' } |
-            Where-Object { Test-Path (Join-Path $_ 'aarch64-w64-mingw32-clang.exe') } | Select-Object -First 1
-        if ($llvm) { $env:PATH += ";$llvm" }
-        if (-not (Get-Command aarch64-w64-mingw32-clang -ErrorAction SilentlyContinue)) {
-            throw 'llvm-mingw not found (it builds arm64). Install it with: winget install MartinStorsjo.LLVM-MinGW.UCRT'
-        }
-    }
+    $env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH
+    . (Join-Path $packaging 'msvc.ps1')
+    Assert-Msvc $archs
 }
 
 function Invoke-Cargo([string]$dir, [string[]]$arguments) {

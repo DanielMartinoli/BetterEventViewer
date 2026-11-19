@@ -1,5 +1,6 @@
-# The GNU toolchain: winio-winui3 and the build's windres step need MinGW-w64 (see README).
+# The MSVC toolchain: Visual Studio's C++ build tools (the linker) and the Windows SDK (rc.exe
+# for the executable's resources). See docs/BUILDING.md.
 [toolchain]
-channel = "stable-x86_64-pc-windows-gnu"
+channel = "stable-x86_64-pc-windows-msvc"
 profile = "minimal"
 components = ["clippy", "rustfmt"]

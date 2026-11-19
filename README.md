@@ -33,12 +33,9 @@ BetterEventViewer runs on Windows 11, on x64 and Arm PCs.
 
 **Until then, build and install it yourself.** This takes a few minutes the first time:
 
-1. Install [Rust](https://rustup.rs) and the MinGW-w64 build tools:
-
-   ```
-   winget install BrechtSanders.WinLibs.POSIX.UCRT
-   ```
-
+1. Install [Rust](https://rustup.rs). When the installer asks, let it install Visual Studio's
+   C++ build tools; if you already have Visual Studio, add its *Desktop development with C++*
+   workload instead.
 2. Turn on Developer Mode: *Settings > System > For developers > Developer Mode*. It lets
    Windows install a package you built yourself without signing it.
 3. In a terminal, from the repository folder:

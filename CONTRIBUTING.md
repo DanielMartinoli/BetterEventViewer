@@ -3,8 +3,8 @@
 Thank you for helping. BetterEventViewer is MIT licensed; by contributing you agree that your
 contribution is under the same license.
 
-1. **Set up.** Install Rust with rustup and MinGW-w64 binutils
-   (`winget install BrechtSanders.WinLibs.POSIX.UCRT`). `.\build.ps1 -Release -Run` builds and
+1. **Set up.** Install Rust with rustup and Visual Studio's C++ build tools (the *Desktop
+   development with C++* workload). `.\build.ps1 -Release -Run` builds and
    starts the app. It needs the Windows App SDK 2 runtime when run from a build folder;
    `docs/BUILDING.md` has the details, the MSIX package and how to install your build.
 2. **Find your way.** `docs/ARCHITECTURE.md` explains how the code is organised.

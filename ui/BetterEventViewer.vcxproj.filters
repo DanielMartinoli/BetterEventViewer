@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solution Explorer's folders for BetterEventViewer.vcxproj (one per source folder). -->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\commands">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D02}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\dialogs">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D03}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\markup">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D04}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\platform">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\table">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D06}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Strings">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D07}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="tests">
+      <UniqueIdentifier>{1D7B3C3E-6A0F-4B53-9E0B-0B6F3A1C2D08}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\*.rs">
+      <Filter>src</Filter>
+    </None>
+    <None Include="src\commands\**\*.rs">
+      <Filter>src\commands</Filter>
+    </None>
+    <None Include="src\dialogs\**\*.rs">
+      <Filter>src\dialogs</Filter>
+    </None>
+    <None Include="src\markup\**\*.rs">
+      <Filter>src\markup</Filter>
+    </None>
+    <None Include="src\markup\**\*.xaml">
+      <Filter>src\markup</Filter>
+    </None>
+    <None Include="src\platform\**\*.rs">
+      <Filter>src\platform</Filter>
+    </None>
+    <None Include="src\table\**\*.rs">
+      <Filter>src\table</Filter>
+    </None>
+    <None Include="Strings\**\*.resw">
+      <Filter>Strings</Filter>
+    </None>
+    <None Include="tests\**\*.rs">
+      <Filter>tests</Filter>
+    </None>
+  </ItemGroup>
+</Project>

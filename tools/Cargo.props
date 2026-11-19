@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Shared by the Visual Studio projects (BetterEventViewer.sln): Build, Rebuild and Clean run cargo
+  through tools\vs-cargo.ps1, and Visual Studio's own build folders go under target\vs. A project
+  sets CargoPackage (the workspace package, or a comma-separated list) before importing this.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</RepoRoot>
+    <CargoTargetDir Condition="'$(Platform)' == 'ARM64'">$(RepoRoot)target\aarch64-pc-windows-msvc\</CargoTargetDir>
+    <CargoTargetDir Condition="'$(Platform)' != 'ARM64'">$(RepoRoot)target\</CargoTargetDir>
+    <CargoOut Condition="'$(Configuration)' == 'Release'">$(CargoTargetDir)release\</CargoOut>
+    <CargoOut Condition="'$(Configuration)' != 'Release'">$(CargoTargetDir)debug\</CargoOut>
+    <VsCargo>powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(RepoRoot)tools\vs-cargo.ps1"</VsCargo>
+    <VsCargoArgs>-Configuration $(Configuration) -Platform $(Platform) -Package $(CargoPackage)</VsCargoArgs>
+    <NMakeBuildCommandLine>$(VsCargo) build $(VsCargoArgs)</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(VsCargo) rebuild $(VsCargoArgs)</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>$(VsCargo) clean $(VsCargoArgs)</NMakeCleanCommandLine>
+    <OutDir>$(RepoRoot)target\vs\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(RepoRoot)target\vs\obj\$(MSBuildProjectName)\$(Platform)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+</Project>
