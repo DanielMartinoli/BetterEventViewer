@@ -1,6 +1,6 @@
 # BetterEventViewer
 
-A fast, modern replacement for the Windows Event Viewer, written in Rust on WinUI 3. No MMC, no .NET.
+A fast, modern replacement for the Windows Event Viewer: a native app written in Rust, with a WinUI 3 interface.
 
 | Folder | What it is |
 | --- | --- |

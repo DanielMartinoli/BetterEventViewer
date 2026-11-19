@@ -677,7 +677,7 @@
   <!-- About -->
   <data name="about.title" xml:space="preserve"><value>About</value></data>
   <data name="about.version" xml:space="preserve"><value>Version {version}</value></data>
-  <data name="about.text" xml:space="preserve"><value>A fast event log viewer for Windows, built in Rust on WinUI 3 and the Windows Event Log API. No MMC, no .NET.</value></data>
+  <data name="about.text" xml:space="preserve"><value>A fast event log viewer for Windows: a native app written in Rust, with a WinUI 3 interface, that reads logs through the Windows Event Log API.</value></data>
   <data name="about.byline" xml:space="preserve"><value>By {author}, assisted by Claude</value><comment>Who made the app. Claude is the AI assistant (by Anthropic) used to write it; a product name, not translated.</comment></data>
   <data name="about.license" xml:space="preserve"><value>Released under the MIT License.</value></data>
   <data name="about.licenses" xml:space="preserve"><value>Licenses</value><comment>The button in About that shows the license and third-party notices.</comment></data>

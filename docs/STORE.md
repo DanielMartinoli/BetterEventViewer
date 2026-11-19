@@ -92,7 +92,7 @@ purchases, no location, no objectionable content), which gives the lowest rating
   > - Event subscriptions and Attach a Task to an event
   > - Light, dark and high-contrast themes; keyboard and screen reader support
   >
-  > No MMC, no .NET. Free and open source (MIT License).
+  > A native app written in Rust. Free and open source (MIT License).
 
 - Features (up to 20, one line each): reuse the bullets above.
 - Keywords (up to 7): event viewer, event log, evtx, windows logs, troubleshooting, sysadmin, diagnostics.
