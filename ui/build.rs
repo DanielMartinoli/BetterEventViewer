@@ -4,14 +4,8 @@
 //! every `Strings/<language>/Resources.resw` becomes part of the executable (see
 //! src/strings.rs).
 //!
-//! With the MSVC toolchain (the project's), the Windows SDK's rc.exe compiles app.rc into a
-//! .res file that is given to the linker, with /MANIFEST:NO so the linker adds no manifest of
-//! its own.
-//!
-//! With the GNU toolchain (x64), MinGW-w64's windres compiles it. MinGW's GCC links its own
-//! `default-manifest.o` into every executable, which would conflict with ours. So ours is
-//! compiled under that name in a directory given to GCC with `-B`, which GCC searches first:
-//! the executable gets exactly one manifest, ours.
+//! The Windows SDK's rc.exe compiles app.rc into a .res file that is given to the linker, with
+//! /MANIFEST:NO so the linker adds no manifest of its own. The build needs the MSVC toolchain.
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -46,9 +40,11 @@ fn main() {
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=app.manifest");
     println!("cargo:rerun-if-changed=packaging/app.ico");
+    assert!(
+        std::env::var("CARGO_CFG_TARGET_ENV").unwrap() == "msvc",
+        "BetterEventViewer builds with the MSVC toolchain (see rust-toolchain.toml and docs/BUILDING.md)"
+    );
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let dir = out.join("manifest");
-    std::fs::create_dir_all(&dir).unwrap();
 
     // The version, author and copyright year, for app.rc and the manifest.
     let version = std::env::var("CARGO_PKG_VERSION").unwrap();
@@ -64,34 +60,21 @@ fn main() {
         std::fs::read_to_string("app.manifest").unwrap().replace("version=\"0.0.0.0\"", &format!("version=\"{}.0\"", numbers.join(".")));
     std::fs::write(out.join("versioned.manifest"), manifest).unwrap();
 
-    if std::env::var("CARGO_CFG_TARGET_ENV").unwrap() == "msvc" {
-        let (rc, include) = windows_sdk();
-        let res = out.join("app.res");
-        let mut command = Command::new(&rc);
-        command.args(["/nologo", "/I"]).arg(&out);
-        for dir in &include {
-            command.arg("/I").arg(dir);
-        }
-        let status = command.arg("/fo").arg(&res).arg("app.rc").status().unwrap_or_else(|e| panic!("{}: {e}", rc.display()));
-        assert!(status.success(), "rc.exe failed");
-        println!("cargo:rustc-link-arg-bins={}", res.display());
-        println!("cargo:rustc-link-arg-bins=/MANIFEST:NO");
-        return;
+    let (rc, include) = windows_sdk();
+    let res = out.join("app.res");
+    let mut command = Command::new(&rc);
+    command.args(["/nologo", "/I"]).arg(&out);
+    for dir in &include {
+        command.arg("/I").arg(dir);
     }
-
-    let status = Command::new("windres")
-        .args(["--input", "app.rc", "--output-format=coff", "--include-dir"])
-        .arg(&out)
-        .arg("--output")
-        .arg(dir.join("default-manifest.o"))
-        .status()
-        .expect("windres not found: put MinGW-w64 binutils on PATH for a GNU build");
-    assert!(status.success(), "windres failed");
-    println!("cargo:rustc-link-arg-bins=-B{}/", dir.display().to_string().replace('\\', "/"));
+    let status = command.arg("/fo").arg(&res).arg("app.rc").status().unwrap_or_else(|e| panic!("{}: {e}", rc.display()));
+    assert!(status.success(), "rc.exe failed");
+    println!("cargo:rustc-link-arg-bins={}", res.display());
+    println!("cargo:rustc-link-arg-bins=/MANIFEST:NO");
 }
 
 /// The Windows SDK's rc.exe (for this PC's architecture) and the include folders app.rc needs
-/// (winuser.h, winver.h): from a Visual Studio developer prompt's environment, or else the
+/// (winresrc.h): from a Visual Studio developer prompt's environment, or else the
 /// newest SDK in its default place. RC overrides rc.exe.
 fn windows_sdk() -> (PathBuf, Vec<PathBuf>) {
     println!("cargo:rerun-if-env-changed=RC");

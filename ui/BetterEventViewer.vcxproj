@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The app, for Visual Studio (BetterEventViewer.sln). A Makefile project: Build, Rebuild and Clean
-  run cargo (tools\Cargo.props), and Start Debugging (F5) runs the executable cargo built under
+  run cargo (tools\build\Cargo.props), and Start Debugging (F5) runs the executable cargo built under
   Visual Studio's native debugger. Run from the build folder, the app uses the installed Windows
   App SDK 2 runtime. The files are listed with wildcards, so new ones show up by themselves.
 -->
@@ -39,7 +39,7 @@
   <PropertyGroup>
     <CargoPackage>bettereventviewer</CargoPackage>
   </PropertyGroup>
-  <Import Project="..\tools\Cargo.props" />
+  <Import Project="..\tools\build\Cargo.props" />
   <PropertyGroup>
     <NMakeOutput>$(CargoOut)BetterEventViewer.exe</NMakeOutput>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>

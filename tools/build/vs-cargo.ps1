@@ -9,7 +9,7 @@
     and a double-click opens the line.
 
 .EXAMPLE
-    .\tools\vs-cargo.ps1 build -Configuration Debug -Platform x64 -Package bettereventviewer
+    .\tools\build\vs-cargo.ps1 build -Configuration Debug -Platform x64 -Package bettereventviewer
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('build', 'rebuild', 'clean')][string]$Action,
@@ -20,7 +20,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
+$root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH
 # Visual Studio shows cargo's progress as it comes, without colour codes.
 $env:CARGO_TERM_COLOR = 'never'

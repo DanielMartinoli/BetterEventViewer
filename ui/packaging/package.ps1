@@ -139,10 +139,10 @@ function Find-Tool([string]$name) {
     $tool.FullName
 }
 
-# Puts cargo on PATH and checks the MSVC build tools (msvc.ps1) for the architectures to build.
+# Puts cargo on PATH and checks the MSVC build tools (tools\build\msvc.ps1) for the architectures to build.
 function Initialize-Toolchain([string[]]$archs) {
     $env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH
-    . (Join-Path $packaging 'msvc.ps1')
+    . (Join-Path $repo 'tools\build\msvc.ps1')
     Assert-Msvc $archs
 }
 

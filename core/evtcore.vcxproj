@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   evtcore, the event log engine, for Visual Studio (BetterEventViewer.sln). A Makefile project:
-  Build, Rebuild and Clean run cargo for this package (tools\Cargo.props). Its tests run with
+  Build, Rebuild and Clean run cargo for this package (tools\build\Cargo.props). Its tests run with
   `cargo test` (or build.ps1 -Check) in a terminal.
 -->
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
@@ -38,7 +38,7 @@
   <PropertyGroup>
     <CargoPackage>evtcore</CargoPackage>
   </PropertyGroup>
-  <Import Project="..\tools\Cargo.props" />
+  <Import Project="..\tools\build\Cargo.props" />
   <ItemGroup>
     <None Include="Cargo.toml" />
     <None Include="src\**\*.rs" />

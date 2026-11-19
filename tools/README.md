@@ -1,7 +1,7 @@
 # Tools
 
-Not part of the app. They exist so that a change to the UI can be checked for real, by a
-person or an agent.
+Not part of the app: the test tools, which exist so that a change to the UI can be checked for
+real, by a person or an agent, and the build helpers the scripts and Visual Studio share.
 
 ## `ui-test\UiTest.psm1`
 
@@ -46,9 +46,26 @@ interfaces the app calls that the projection does not include (`ui/src/a11y.rs`)
 .\tools\winmd-interface.ps1 IAutomationPropertiesStatics, IAutomationPeer
 ```
 
-## `vs-cargo.ps1` and `Cargo.props`
+## Clean-machine tests (`sbx`)
 
-Used by the Visual Studio projects (`BetterEventViewer.sln`), not run by hand: `Cargo.props` points
-their Build, Rebuild and Clean at `vs-cargo.ps1`, which runs cargo for the configuration and
-platform and rewrites compiler errors into the format Visual Studio's Error List reads. See
-`docs/BUILDING.md`.
+Not in this repository: [sandbox-mcp](https://github.com/shanselman/sandbox-mcp)'s `sbx` command
+installs a signed bundle in a fresh Windows Sandbox, starts the app and reports missing
+dependencies and crashes. It is how the package is checked on a PC with nothing installed:
+
+```powershell
+sbx run <bundle> --cert <file.cer> --network off
+```
+
+The bundle needs a signature the sandbox trusts: sign a copy with a throwaway self-signed
+certificate whose subject is the package's publisher, and pass its `.cer`.
+
+## `build`
+
+Build helpers, used by the scripts and projects rather than run by hand:
+
+- `msvc.ps1`: `Assert-Msvc`, the check `build.ps1` and `package.ps1` make that Visual Studio's
+  C++ build tools are installed, with a message saying what to add.
+- `Cargo.props` and `vs-cargo.ps1`: for the Visual Studio projects (`BetterEventViewer.sln`).
+  `Cargo.props` points their Build, Rebuild and Clean at `vs-cargo.ps1`, which runs cargo for the
+  configuration and platform and rewrites compiler errors into the format Visual Studio's Error
+  List reads. See `docs/BUILDING.md`.

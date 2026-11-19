@@ -10,10 +10,10 @@ ui/              the app: WinUI 3 through the winio-winui3 projection.
   Strings/       every user-visible text, one .resw per language
   packaging/     the MSIX pipeline, manifest template, icon generator
   tests/         integration tests that need no UI
-tools/           UI test module, announcement listener, metadata dump (see tools/README.md),
-                 and the Visual Studio projects' cargo wrapper
+tools/           test tools (UI test module, announcement listener, metadata dump) and build
+                 helpers (the toolchain check, Visual Studio's cargo wrapper): tools/README.md
 site/            the website (GitHub Pages): home page, and the privacy policy from PRIVACY.md
-docs/            this file, building, features, translating, the Store
+docs/            this file, building, features, the Store
 ```
 
 `README.md` says what the app is and how to install it; `docs/BUILDING.md` how to build and
@@ -143,7 +143,7 @@ package's `resources.pri`. Run from a build folder the app uses the installed ru
 - **MSVC toolchain, hybrid CRT.** The linker and `rc.exe` (the resources) come from Visual
   Studio and the Windows SDK. The Visual C++ runtime is linked in statically and the Universal
   C Runtime stays a DLL (`.cargo/config.toml`), so the package needs no Visual C++
-  Redistributable. `ui/build.rs` still builds the resources with windres for the GNU toolchain.
+  Redistributable. The GNU toolchain (MinGW) is not supported.
 - **No native Find dialog.** The toolbar search box is the Find (Ctrl+F, F3, Enter for next).
 - **Standard dialogs where Windows has them** (Open/Save, Select Computer, credentials);
   ContentDialogs for the app's own.

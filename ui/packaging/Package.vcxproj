@@ -40,7 +40,7 @@
   <PropertyGroup>
     <CargoPackage>bettereventviewer</CargoPackage>
   </PropertyGroup>
-  <Import Project="..\..\tools\Cargo.props" />
+  <Import Project="..\..\tools\build\Cargo.props" />
   <PropertyGroup>
     <PackageArchitectures Condition="'$(Platform)' == 'ARM64'"> -Architectures x64, arm64</PackageArchitectures>
     <NMakeBuildCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; '$(RepoRoot)ui\packaging\package.ps1' -Register$(PackageArchitectures)"</NMakeBuildCommandLine>
@@ -49,7 +49,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="package.ps1" />
-    <None Include="msvc.ps1" />
     <None Include="make-assets.ps1" />
     <None Include="AppxManifest.xml" />
     <None Include="store-identity.json" />

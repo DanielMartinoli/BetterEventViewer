@@ -41,7 +41,7 @@ logs; no administrator rights needed):
 
 `BetterEventViewer.sln` opens the workspace in Visual Studio (2022 or later). Cargo still does
 the building: the projects are Makefile projects that hand Build, Rebuild and Clean to cargo
-(`tools\Cargo.props`, `tools\vs-cargo.ps1`), so Visual Studio and the command line produce the
+(`tools\build\`), so Visual Studio and the command line produce the
 same files in `target\`.
 
 | Project | What it does |
@@ -103,9 +103,8 @@ tools** component (Visual Studio Installer > Modify > Individual components) and
 rustup target add aarch64-pc-windows-msvc
 ```
 
-A bundle with both architectures is about
-47 MB; each PC installs only its own architecture's package. An x64 PC can't run the arm64 build,
-so test it on an Arm PC.
+A bundle with both architectures is about 47 MB; each PC installs only its own architecture's
+package. An x64 PC can't run the arm64 build, so test it on an Arm PC.
 
 ## Installing a build
 
@@ -114,8 +113,8 @@ to install your own build:
 
 - **Developer Mode (simplest).** Turn on *Settings > System > For developers > Developer Mode*,
   then run `.\Build-Package.cmd -Register` (or `ui\packaging\package.ps1 -Register`). This
-  installs the package folder in place, as Visual Studio does when debugging packaged apps. Run it again after each change; settings and
-  custom views are kept.
+  installs the package folder in place, as Visual Studio does when debugging packaged apps. Run
+  it again after each change; settings and custom views are kept.
 - **Sign the bundle.** Sign `dist\*.msixbundle` with `signtool` and a certificate whose subject
   matches `-Publisher`, trust that certificate on the PC (Trusted People), then double-click the
   bundle to install it. For a quick test on a clean machine, use a throwaway self-signed
@@ -126,11 +125,9 @@ to install your own build:
 - **Resources.** `ui/build.rs` embeds the application manifest (Common Controls 6 for the standard
   dialogs, per-monitor DPI awareness, long paths), the icon and the version information (version
   and author from `Cargo.toml`): the Windows SDK's `rc.exe` compiles `ui/app.rc` into a `.res`
-  file for the linker, with `/MANIFEST:NO` so the linker adds no manifest of its own. (The GNU
-  toolchain still works for x64, with MinGW-w64 on PATH: `cargo +stable-x86_64-pc-windows-gnu
-  build`.)
+  file for the linker, with `/MANIFEST:NO` so the linker adds no manifest of its own.
 - **Strings.** Every `ui/Strings/<language>/Resources.resw` is embedded in the executable (see
-  [TRANSLATING.md](TRANSLATING.md)).
+  [Translating](../CONTRIBUTING.md#translating)).
 - **The icon.** `ui\packaging\make-assets.ps1` draws it and writes the package logos
   (`ui\packaging\Assets`) and the executable's `app.ico`. `package.ps1` runs it when they're
   missing; run it yourself after changing the drawing.

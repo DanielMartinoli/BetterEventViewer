@@ -64,11 +64,10 @@ To work on the code, build and run it with `.\build.ps1 -Release -Run`, and chec
 
 | Read | For |
 | --- | --- |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | The short guide: setup, checks, translations, dependencies. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | The short guide: setup, checks, dependencies, and adding a language. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code is organised, and why. |
 | [AGENTS.md](AGENTS.md) | Commands, conventions and known traps, for people and coding agents alike. |
 | [docs/BUILDING.md](docs/BUILDING.md) | Building, the MSIX package, Arm builds, signing and the icon. |
-| [docs/TRANSLATING.md](docs/TRANSLATING.md) | Adding a language. |
 | [docs/STORE.md](docs/STORE.md) | Publishing to the Microsoft Store. |
 
 ## License and privacy

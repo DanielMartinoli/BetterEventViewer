@@ -23,12 +23,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		docs\BUILDING.md = docs\BUILDING.md
 		docs\FEATURES.md = docs\FEATURES.md
 		docs\STORE.md = docs\STORE.md
-		docs\TRANSLATING.md = docs\TRANSLATING.md
 		PRIVACY.md = PRIVACY.md
 		README.md = README.md
 		rust-toolchain.toml = rust-toolchain.toml
-		tools\Cargo.props = tools\Cargo.props
-		tools\vs-cargo.ps1 = tools\vs-cargo.ps1
+		tools\build\Cargo.props = tools\build\Cargo.props
+		tools\build\msvc.ps1 = tools\build\msvc.ps1
+		tools\build\vs-cargo.ps1 = tools\build\vs-cargo.ps1
 	EndProjectSection
 EndProject
 Global
