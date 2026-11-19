@@ -11,10 +11,12 @@ ui/              the app: WinUI 3 through the winio-winui3 projection.
   packaging/     the MSIX pipeline, manifest template, icon generator
   tests/         integration tests that need no UI
 tools/           UI test module, announcement listener, metadata dump (see tools/README.md)
-docs/            this file
+site/            the website (GitHub Pages): home page, and the privacy policy from PRIVACY.md
+docs/            this file, building, features, translating, the Store
 ```
 
-`README.md` says what the app does and how to build it. `AGENTS.md` is the working guide:
+`README.md` says what the app is and how to install it; `docs/BUILDING.md` how to build and
+package it. `AGENTS.md` is the working guide:
 commands, conventions and the traps. This file explains how the code is put together and why.
 
 ## The engine (`core/`, crate `evtcore`)
@@ -124,13 +126,16 @@ announcements for screen readers, go through `a11y`. `Main::set_status` shows te
 status bar and announces it; `Main::announce` only announces. The rule: when something
 changes away from the keyboard focus, say so.
 
+The projection has no `Microsoft.UI.Xaml.Automation` namespace, so `a11y` calls the few
+statics it needs through their vtables (IIDs and slots from Microsoft.UI.Xaml.winmd).
+
 ## Packaging
 
 `ui/packaging/package.ps1` builds the release executable and packs a self-contained MSIX
 bundle: the Windows App SDK runtime files are copied into the package, their activatable
 classes are added to the package manifest, and their resource indexes are merged into the
 package's `resources.pri`. Run from a build folder the app uses the installed runtime instead
-(`main.rs` checks `platform::is_packaged`). The README's "MSIX package" section has the details.
+(`main.rs` checks `platform::is_packaged`). `docs/BUILDING.md` has the details.
 
 ## Decisions worth knowing
 

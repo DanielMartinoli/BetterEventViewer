@@ -5,7 +5,8 @@ contribution is under the same license.
 
 1. **Set up.** Install Rust with rustup and MinGW-w64 binutils
    (`winget install BrechtSanders.WinLibs.POSIX.UCRT`). `.\build.ps1 -Release -Run` builds and
-   starts the app. It needs the Windows App SDK 2 runtime when run from a build folder.
+   starts the app. It needs the Windows App SDK 2 runtime when run from a build folder;
+   `docs/BUILDING.md` has the details, the MSIX package and how to install your build.
 2. **Find your way.** `docs/ARCHITECTURE.md` explains how the code is organised.
    `AGENTS.md` has the commands, the conventions (text, accessibility, layout, errors) and
    the known traps. They apply to every change, whoever or whatever writes it.
@@ -14,7 +15,7 @@ contribution is under the same license.
    to do that without taking over the screen.
 4. **Translations.** Copy `ui/Strings/en-US/Resources.resw` to `ui/Strings/<language>/` and
    translate the values. The comment at the top of that file explains the conventions, and
-   `/lang:<language>` runs the app in it.
+   `/lang:<language>` runs the app in it. `docs/TRANSLATING.md` has the rest.
 5. **Dependencies.** New crates must be MIT-compatible and listed in `THIRD-PARTY-NOTICES.md`.
 
 Bug reports are most useful with the Windows version, what you did, what happened, and the
