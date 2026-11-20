@@ -80,14 +80,30 @@ impl Main {
                         }
                     }
                     let saving = s.clone();
-                    let r = rt::background(move || {
-                        subscriptions::save(&saving, new, creds.as_ref().map(|c| c.password.as_str())).map_err(|e| e.to_string())
-                    })
-                    .await;
+                    let r = rt::background(move || subscriptions::save(&saving, new, creds.as_ref().map(|c| c.password.as_str()))).await;
                     match r {
                         Ok(()) => {
                             self.set_status(&tr!(if new { "status.subs.created" } else { "status.subs.saved" }, name = s.name));
                             self.show_subscriptions().await;
+                            return;
+                        }
+                        // Saved, but the collector could not start it: the dialog's work is done
+                        // (saving again would create it twice), so close it and say why.
+                        Err(e) if e.is_not_activated() => {
+                            // The reason, when the collector has recorded one yet.
+                            let n = s.name.clone();
+                            let reason = rt::background(move || {
+                                let st = subscriptions::status(&n).ok()?;
+                                st.message.or_else(|| (st.last_error != 0).then(|| evtcore::wevt::system_message(st.last_error)))
+                            })
+                            .await;
+                            self.set_status(&tr!(if new { "status.subs.created" } else { "status.subs.saved" }, name = s.name));
+                            self.show_subscriptions().await;
+                            let text = match reason {
+                                Some(r) => tr!("subs.error.activate", name = s.name, error = r),
+                                None => tr!("subs.error.activate.later", name = s.name),
+                            };
+                            self.dialogs.message(tr!("subs.error.activate.title"), &text).await;
                             return;
                         }
                         Err(e) => error = Some(tr!("subs.error.save", error = e)),

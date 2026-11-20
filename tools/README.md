@@ -59,6 +59,33 @@ sbx run <bundle> --cert <file.cer> --network off
 The bundle needs a signature the sandbox trusts: sign a copy with a throwaway self-signed
 certificate whose subject is the package's publisher, and pass its `.cer`.
 
+## `sandbox\`: administrator features
+
+The app runs as an administrator in the sandbox, so the features that need it can be tested
+there without changing this PC. `run-admin-test.ps1` signs a copy of the x64 bundle in `dist`
+(as above), installs it in a sandbox with no network and runs `admin-test.ps1` there, which
+drives the app with `UiTest.psm1` and checks each result with Windows' own tools:
+
+| Check | What it does |
+| --- | --- |
+| `security` | Opens the Security log: the title says Administrator and events load. |
+| `properties` | Sets the Application log's size and policy; `wevtutil gl` shows them. |
+| `enable` | Turns on the Task Scheduler Operational log. |
+| `clear` | Clears the Application log: it is empty and event 104 is logged. |
+| `task` | Attaches a task to the log; it appears in `schtasks` and runs on a new event. |
+| `subscriptions` | Starts the collector service, creates a subscription, then disables and deletes it. |
+
+```powershell
+.\ui\packaging\package.ps1 -Architectures x64 -SkipTests
+.\tools\sandbox\run-admin-test.ps1            # or -Only clear, task
+```
+
+The results and screenshots are copied to `target\sandbox-out`. `package.ps1` without
+`-Register` unregisters a registered copy: register it again afterwards if you use one.
+UAC is off in the sandbox, so this cannot test the app running without administrator rights
+(the access-denied messages and Restart as Administrator). Never run `admin-test.ps1` itself
+on a real PC: it changes the logs, tasks and services.
+
 ## `build`
 
 Build helpers, used by the scripts and projects rather than run by hand:

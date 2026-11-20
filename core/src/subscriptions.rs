@@ -346,7 +346,8 @@ pub fn read(name: &str) -> Result<Subscription> {
 }
 
 /// Creates a subscription (`new`) or saves the changes to one. `password` is the password of
-/// `s.user`; None keeps the one saved.
+/// `s.user`; None keeps the one saved. An error for which `Error::is_not_activated` is true
+/// means it was saved but could not be started.
 pub fn save(s: &Subscription, new: bool, password: Option<&str>) -> Result<()> {
     let h = open(&s.name, EC_READ_ACCESS | EC_WRITE_ACCESS, if new { EC_CREATE_NEW } else { EC_OPEN_EXISTING })?;
     if new {

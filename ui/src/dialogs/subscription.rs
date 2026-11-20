@@ -119,7 +119,12 @@ impl Dialogs {
                         </StackPanel>
                     </RadioButton>
                     <StackPanel x:Name="SourcePane" Spacing="6" Margin="28,0,0,0">
-                        <TextBox x:Name="Sddl" Header="$(subs.sddl)" IsSpellCheckEnabled="False" FontFamily="Cascadia Mono, Consolas" FlowDirection="LeftToRight" />
+                        <!-- The header is an element so that it keeps the dialog's font and reading direction, not the code's. -->
+                        <TextBox x:Name="Sddl" IsSpellCheckEnabled="False" FontFamily="Cascadia Mono, Consolas" FlowDirection="LeftToRight" AutomationProperties.Name="$(subs.sddl)">
+                            <TextBox.Header>
+                                <TextBlock Text="$(subs.sddl)" FontFamily="{{ThemeResource ContentControlThemeFontFamily}}" TextWrapping="Wrap" {{FLOW}} />
+                            </TextBox.Header>
+                        </TextBox>
                         <TextBlock Style="{{StaticResource Hint}}" Text="$(subs.sddl.hint)" />
                     </StackPanel>
                 </StackPanel>

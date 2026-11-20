@@ -498,6 +498,13 @@
   <data name="subs.error" xml:space="preserve"><value>Subscriptions could not be read: {error}</value></data>
   <data name="subs.error.save" xml:space="preserve"><value>The subscription could not be saved: {error}</value></data>
   <data name="subs.error.events" xml:space="preserve"><value>Select the events to collect.</value></data>
+  <data name="subs.error.activate.title" xml:space="preserve"><value>Subscription saved but not started</value></data>
+  <data name="subs.error.activate" xml:space="preserve"><value>{name} was saved, but the Windows Event Collector could not start it: {error}
+
+Change its settings in Properties, then use Retry.</value></data>
+  <data name="subs.error.activate.later" xml:space="preserve"><value>{name} was saved, but the Windows Event Collector could not start it. Its Runtime Status says why.
+
+Change its settings in Properties, then use Retry.</value></data>
   <data name="subs.none" xml:space="preserve"><value>There are no subscriptions. Create one to collect events from other computers.</value></data>
   <data name="subs.col.name" xml:space="preserve"><value>Name</value></data>
   <data name="subs.col.status" xml:space="preserve"><value>Status</value></data>

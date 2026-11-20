@@ -27,6 +27,11 @@ impl Error {
     pub fn is_cancelled(&self) -> bool {
         self.0 == ERROR_CANCELLED
     }
+    /// From saving a subscription: it was saved, but the collector could not start it (its
+    /// runtime status says why).
+    pub fn is_not_activated(&self) -> bool {
+        self.0 == windows_sys::Win32::Foundation::ERROR_EC_SUBSCRIPTION_CANNOT_ACTIVATE
+    }
 }
 
 impl fmt::Display for Error {

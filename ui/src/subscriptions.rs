@@ -228,7 +228,7 @@ impl Main {
                     <TextBlock Text="$(subs.intro)" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button x:Name="Create" IsEnabled="{can_create}">
+                    <Button x:Name="Create" IsEnabled="{can_create}" AutomationProperties.Name="$(subs.create.button)">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="&#xE710;" Style="{{StaticResource Glyph}}" />
                             <TextBlock Text="$(subs.create.button)" />
