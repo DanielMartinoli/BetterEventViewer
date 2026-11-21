@@ -189,6 +189,85 @@ fn time_round_trip() {
     assert!(now.abs_diff(parsed) < 10_000_000, "{local}");
 }
 
+/// The messages filled in afterwards, on several threads, are the ones a load with messages
+/// gives: every event once, with the same text. Checked on a saved copy of System (which does
+/// not change between the two reads) and on a query of two logs.
+#[test]
+fn filled_messages_match_loaded_messages() {
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex};
+    let session = Session::local();
+    let file = temp("system-messages.evtx");
+    let _ = std::fs::remove_file(&file);
+    let path = file.to_string_lossy().into_owned();
+    channels::export(&session, ExportSource::Channel("System"), "*", &path).unwrap();
+    let file2 = temp("application-messages.evtx");
+    let _ = std::fs::remove_file(&file2);
+    let path2 = file2.to_string_lossy().into_owned();
+    channels::export(&session, ExportSource::Channel("Application"), "*", &path2).unwrap();
+    let both = Target::List(query_list(&[(path.clone(), true), (path2, true)], "*", None));
+    for target in [Target::file(&path), both] {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut loaded: HashMap<(String, u64), String> = HashMap::new();
+        query::load(&session, &target, true, true, &cancel, |b| {
+            loaded.extend(b.into_iter().map(|e| ((e.channel.to_string(), e.record_id), e.message.into_string())));
+            true
+        })
+        .unwrap();
+        assert!(loaded.len() > 100, "{target:?}: {} events", loaded.len());
+        for workers in [1, 3, 8] {
+            let filled: Arc<Mutex<Vec<query::MessageUpdate>>> = Arc::default();
+            let f = filled.clone();
+            query::fill_messages(&session, &target, true, workers, &cancel, move |u| f.lock().unwrap().extend(u)).unwrap();
+            let filled = std::mem::take(&mut *filled.lock().unwrap());
+            assert_eq!(filled.len(), loaded.len(), "{workers} workers: every event once");
+            for u in filled {
+                let key = (u.channel.to_string(), u.record_id);
+                assert_eq!(loaded.get(&key).map(String::as_str), Some(&*u.message), "{workers} workers: {key:?}");
+            }
+        }
+    }
+}
+
+/// A scan gives the events a load gives, in the same order, with the same values, and stops
+/// when told to.
+#[test]
+fn a_scan_sees_what_a_load_sees() {
+    let session = Session::local();
+    let file = temp("system-scan.evtx");
+    let _ = std::fs::remove_file(&file);
+    let path = file.to_string_lossy().into_owned();
+    channels::export(&session, ExportSource::Channel("System"), "*", &path).unwrap();
+    let target = Target::file(&path);
+    let cancel = AtomicBool::new(false);
+    let mut loaded = Vec::new();
+    query::load(&session, &target, true, false, &cancel, |b| {
+        loaded.extend(b);
+        true
+    })
+    .unwrap();
+    let mut scanned = Vec::new();
+    query::scan(&session, &target, true, &cancel, |e| {
+        scanned.push(e);
+        true
+    })
+    .unwrap();
+    assert!(loaded.len() > 100 && loaded.len() == scanned.len());
+    for (l, s) in loaded.iter().zip(&scanned) {
+        assert_eq!(
+            (l.record_id, l.time, l.event_id, l.level, l.keywords, &*l.provider, &*l.channel, l.level_class()),
+            (s.record_id, s.time, s.event_id, s.level, s.keywords, &*s.provider, &*s.channel, s.level_class())
+        );
+    }
+    let mut n = 0;
+    query::scan(&session, &target, true, &cancel, |_| {
+        n += 1;
+        n < 10
+    })
+    .unwrap();
+    assert_eq!(n, 10);
+}
+
 /// Exports System to .evtx with a filter, reads the file back, and finds an event by record.
 #[test]
 fn export_and_read_saved_log() {

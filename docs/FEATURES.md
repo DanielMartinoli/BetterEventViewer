@@ -53,8 +53,9 @@ Computer (object picker). Find is the toolbar search box rather than a dialog (C
 ## Beyond Event Viewer
 
 - **Fast**: the list streams in as the log is read (tens of thousands of events per second) and is fully virtual —
-  rows are built only as they scroll into view. Messages are formatted in parallel in the background
-  (each thread with its own publisher metadata, which is what makes it scale), newest first.
+  rows are built only as they scroll into view. Messages are formatted in parallel in the background,
+  newest first (a provider's events on as few threads as keep up, since each thread needs its own
+  copy of the provider's metadata).
 - **Instant search** in the toolbar (Ctrl+F) over everything, including messages: `words`, `id:4624,4625`, `id:1000-1100`, `source:…`,
   `level:`, `user:`, `task:`, `log:`, `computer:`, `message:`, `keywords:`, `"exact phrase"`, and `-term` to exclude. `time:` takes a day, hour or minute in local time (`time:2026-11-11`, `time:2026-11-11T14:30`) or a range (`time:2026-11-11T14:25..2026-11-11T14:35`).
   Enter (or F3) steps through the results like Find Next, Shift+Enter (Shift+F3) goes back, and focus stays in

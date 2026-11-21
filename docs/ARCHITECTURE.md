@@ -26,12 +26,13 @@ commands, conventions and the traps. This file explains how the code is put toge
 | --- | --- |
 | `wevt` | The raw Windows Event Log API: handles closed on drop, `Error`, rendering variant values, string helpers (`wz`, `from_wide`). |
 | `session` | A connection to this computer or a remote one, with caches of publisher metadata and of level/task/opcode/keyword names; `event_fields` reads an event's field names from its publisher's template. `Session::fork` gives a thread its own metadata handles. |
-| `channels` | Listing logs, their type and state, log properties and settings, clearing, exporting to .evtx, where each log goes in the tree (under the publisher that declares it, as in Event Viewer). |
-| `query` | `EventRecord`, `Target` (what to read) and `Origin` (where one event can be read again). `load` streams events in batches with the columns only; `fill_messages` formats the messages on several threads. |
+| `channels` | Listing logs, their type and state, log properties and settings, clearing, exporting to .evtx, where each log goes in the tree (under the publisher that declares it, as in Event Viewer; the publishers are read on several threads). |
+| `query` | `EventRecord`, `Target` (what to read) and `Origin` (where one event can be read again). `load` streams events in batches with the columns only; `scan` gives each event in brief, for counting (the Overview); `fill_messages` reads the events once more and formats their messages on several threads, each provider on as few threads as keep up. |
 | `filter` | `Filter` (the Filter Current Log fields) to XPath and QueryList XML, event ID lists, the Administrative Events query. |
 | `subscribe` | A pull subscription for live updates. |
 | `subscriptions` | Event forwarding subscriptions over the Windows Event Collector API (wecapi): list, read, save, enable, retry, delete, runtime status, the collector service's state. |
 | `history` | Restarts, shutdowns and their reasons, and app crashes and hangs, pieced together from the System and Application logs (the Overview's history). Fields are read by their template names; restart or power off comes from Kernel-Power 109's `POWER_ACTION`. |
+| `par` | `map`: work spread over a few threads, in order. |
 | `names` | Names Windows has for codes, from system message tables: standard levels, opcodes and keywords (wevtapi.dll), bug check names (ntoskrnl.exe), exception texts (ntdll.dll, else the Win32 error they map to). |
 | `views` | Custom views, stored in Event Viewer's own format and folders. |
 | `export` | CSV, tab-separated text, JSON and the copy-to-clipboard text. |
@@ -39,11 +40,21 @@ commands, conventions and the traps. This file explains how the code is put toge
 | `time`, `users` | FILETIME formatting and parsing; SID and account names. |
 | `text` | The engine's own user-visible strings, with a translator hook the app installs. |
 
-Two measurements shaped the engine. Rendering an event's system properties takes about 8 µs,
-but formatting its message takes about 170 µs, and message formatting only scales across
-threads when each thread opens its own publisher metadata. So a log is read in two passes:
-the columns first (fast, so the list fills at once), then the messages in parallel, newest
-first, matched back to rows by (channel, record ID).
+Three measurements shaped the engine. Reading an event's system properties takes about 7 µs
+(nearly all of it in Windows), but formatting its message takes about 100 µs. Message
+formatting only scales across threads when each thread has its own publisher metadata. And
+opening a publisher's metadata takes about a millisecond: the work of a dozen messages.
+
+So a log is read in two passes: the columns first (fast, so the list fills at once), then
+the messages in parallel, newest first, matched back to rows by (channel, record ID). In the
+second pass one thread reads the events and hands each to a formatting thread. A provider's
+events go to one thread, which uses the metadata the session opened in the first pass;
+another thread joins it, with metadata of its own, only when the first has fallen behind.
+A log of a few thousand events from a hundred providers (System, Application) then opens
+almost no metadata twice, and a large log from one provider still uses every thread.
+
+`examples/bench.rs` times both passes and the log tree; run it before and after a change to
+the read path.
 
 The engine has no dependency on the app. Its tests (`core/tests/engine.rs`) read this
 computer's logs and need no administrator rights.

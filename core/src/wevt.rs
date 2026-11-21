@@ -214,6 +214,12 @@ impl Variant {
 
     /// The raw bytes of a SID value.
     pub fn sid(&self) -> Option<Vec<u8>> {
+        self.sid_bytes().map(<[u8]>::to_vec)
+    }
+
+    /// The raw bytes of a SID value, where the API put them: good until the buffer the value
+    /// came in is used again.
+    pub fn sid_bytes(&self) -> Option<&[u8]> {
         if self.base() != vt::SID || self.is_array() || self.bits == 0 {
             return None;
         }
@@ -221,7 +227,7 @@ impl Variant {
             let p = self.bits as *const u8;
             let sub_count = *p.add(1) as usize;
             let len = 8 + 4 * sub_count;
-            Some(std::slice::from_raw_parts(p, len).to_vec())
+            Some(std::slice::from_raw_parts(p, len))
         }
     }
 

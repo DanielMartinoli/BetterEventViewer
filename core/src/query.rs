@@ -49,11 +49,7 @@ impl EventRecord {
     /// The level as Event Viewer groups it: 1 Critical, 2 Error, 3 Warning, 4 Information
     /// (also level 0), 5 Verbose. Audit events are Information.
     pub fn level_class(&self) -> u8 {
-        match self.level {
-            0 | 4 => 4,
-            1..=5 => self.level,
-            _ => 5,
-        }
+        level_class(self.level)
     }
 
     pub fn first_line(&self) -> &str {
@@ -62,6 +58,14 @@ impl EventRecord {
 
     pub fn is_audit_failure(&self) -> bool {
         self.keywords & KEYWORD_AUDIT_FAILURE != 0
+    }
+}
+
+fn level_class(level: u8) -> u8 {
+    match level {
+        0 | 4 => 4,
+        1..=5 => level,
+        _ => 5,
     }
 }
 
@@ -132,6 +136,14 @@ const SYS_CHANNEL: usize = EvtSystemChannel as usize;
 const SYS_COMPUTER: usize = EvtSystemComputer as usize;
 const SYS_USER: usize = EvtSystemUserID as usize;
 const SYS_VERSION: usize = EvtSystemVersion as usize;
+/// How many there are.
+const SYS_COUNT: usize = EvtSystemPropertyIdEND as usize;
+
+/// The names of the level, task, opcode and keywords of one kind of event.
+type Names = [Arc<str>; 4];
+/// A kind of event, for its names: the provider (its interned name, which the renderer keeps),
+/// level, task, opcode and keywords.
+type NamesKey = (*const u8, u8, u16, u8, u64);
 
 /// Renders events. Keeps its render contexts, buffers and string table across events, so
 /// use one per thread and feed it many events.
@@ -144,6 +156,7 @@ pub struct Renderer {
     msg: Vec<u16>,
     strings: HashMap<Vec<u16>, Arc<str>>,
     users: HashMap<Vec<u8>, (Arc<str>, Arc<str>)>,
+    names: HashMap<NamesKey, Names>,
     pub messages: bool,
 }
 
@@ -163,6 +176,7 @@ impl Renderer {
             msg: vec![0; 4096],
             strings: HashMap::new(),
             users: HashMap::new(),
+            names: HashMap::new(),
             messages: true,
         })
     }
@@ -216,27 +230,62 @@ impl Renderer {
         unsafe { std::slice::from_raw_parts(self.buf.as_ptr() as *const Variant, count) }
     }
 
-    /// Renders one event handle (from EvtNext) into a record.
-    pub fn render(&mut self, event: isize) -> Option<EventRecord> {
+    /// The system values of `event`, copied out of the buffer (their strings stay in it until
+    /// the next event is rendered); None for something that is not an event.
+    fn system_values(&mut self, event: isize) -> Option<([Variant; SYS_COUNT], usize)> {
         let n = self.render_values(self.sys_ctx.raw(), event).ok()?;
         if n < 17 {
             return None;
         }
-        let v: Vec<Variant> = self.values(n).to_vec();
+        let mut v = [Variant::null(); SYS_COUNT];
+        let n = n.min(SYS_COUNT);
+        v[..n].copy_from_slice(&self.values(n)[..n]);
+        Some((v, n))
+    }
+
+    fn intern_value(&mut self, v: &Variant) -> Arc<str> {
+        self.intern_wide(if v.base() == vt::STRING { v.bits as *const u16 } else { std::ptr::null() })
+    }
+
+    /// Who logged an event and which one it is (provider, channel, record ID, event ID): what
+    /// formatting its message on another thread needs, without the rest of [`Self::render`].
+    fn key(&mut self, event: isize) -> Option<(Arc<str>, Arc<str>, u64, u16)> {
+        let (v, _) = self.system_values(event)?;
+        let (provider, channel) = (self.intern_value(&v[SYS_PROVIDER]), self.intern_value(&v[SYS_CHANNEL]));
+        Some((provider, channel, v[SYS_RECORD].u64().unwrap_or(0), v[SYS_EVENT_ID].u64().unwrap_or(0) as u16))
+    }
+
+    /// The few values of an event that counting events needs: no names and no account are
+    /// looked up for them, which is most of the work of [`Self::render`] in a log this
+    /// session has not read before.
+    fn brief(&mut self, event: isize) -> Option<Brief> {
+        let (v, _) = self.system_values(event)?;
         let num = |i: usize| v[i].u64().unwrap_or(0);
-        let provider =
-            self.intern_wide(if v[SYS_PROVIDER].base() == vt::STRING { v[SYS_PROVIDER].bits as *const u16 } else { std::ptr::null() });
-        let channel =
-            self.intern_wide(if v[SYS_CHANNEL].base() == vt::STRING { v[SYS_CHANNEL].bits as *const u16 } else { std::ptr::null() });
-        let computer =
-            self.intern_wide(if v[SYS_COMPUTER].base() == vt::STRING { v[SYS_COMPUTER].bits as *const u16 } else { std::ptr::null() });
-        let (user, user_sid) = match v[SYS_USER].sid() {
+        Some(Brief {
+            record_id: num(SYS_RECORD),
+            time: num(SYS_TIME),
+            event_id: num(SYS_EVENT_ID) as u16,
+            level: num(SYS_LEVEL) as u8,
+            keywords: num(SYS_KEYWORDS),
+            provider: self.intern_value(&v[SYS_PROVIDER]),
+            channel: self.intern_value(&v[SYS_CHANNEL]),
+        })
+    }
+
+    /// Renders one event handle (from EvtNext) into a record.
+    pub fn render(&mut self, event: isize) -> Option<EventRecord> {
+        let (v, n) = self.system_values(event)?;
+        let num = |i: usize| v[i].u64().unwrap_or(0);
+        let provider = self.intern_value(&v[SYS_PROVIDER]);
+        let channel = self.intern_value(&v[SYS_CHANNEL]);
+        let computer = self.intern_value(&v[SYS_COMPUTER]);
+        let (user, user_sid) = match v[SYS_USER].sid_bytes() {
             Some(sid) => {
-                let entry = match self.users.get(&sid) {
+                let entry = match self.users.get(sid) {
                     Some(e) => e.clone(),
                     None => {
-                        let e = (users::account_name(self.session.computer.as_deref(), &sid), Arc::from(users::sid_string(&sid)));
-                        self.users.insert(sid, e.clone());
+                        let e = (users::account_name(self.session.computer.as_deref(), sid), Arc::from(users::sid_string(sid)));
+                        self.users.insert(sid.to_vec(), e.clone());
                         e
                     }
                 };
@@ -249,6 +298,7 @@ impl Renderer {
         let opcode = num(SYS_OPCODE) as u8;
         let keywords = num(SYS_KEYWORDS);
         let event_id = num(SYS_EVENT_ID) as u16;
+        let [level_name, task_name, opcode_name, keywords_name] = self.names(event, &provider, level, task, opcode, keywords);
 
         let mut rec = EventRecord {
             record_id: num(SYS_RECORD),
@@ -262,10 +312,10 @@ impl Renderer {
             keywords,
             pid: num(SYS_PID) as u32,
             tid: num(SYS_TID) as u32,
-            level_name: Arc::from(""),
-            task_name: Arc::from(""),
-            opcode_name: Arc::from(""),
-            keywords_name: Arc::from(""),
+            level_name,
+            task_name,
+            opcode_name,
+            keywords_name,
             activity: v[SYS_ACTIVITY].guid(),
             related: v[SYS_RELATED].guid(),
             provider,
@@ -275,63 +325,73 @@ impl Renderer {
             user_sid,
             message: Box::from(""),
         };
-        self.resolve_names(&mut rec, event);
         if self.messages {
             rec.message = self.message(event, &rec.provider, rec.event_id).into_boxed_str();
         }
         Some(rec)
     }
 
-    fn resolve_names(&mut self, rec: &mut EventRecord, event: isize) {
-        let session = self.session.clone();
-        let p = rec.provider.clone();
-        let (level, task, op, k) = (rec.level, rec.task, rec.opcode, rec.keywords);
+    /// The names of an event's level, task, opcode and keywords. Events of one kind share
+    /// them, so they are looked up together here first (no lock, no hashing of the provider's
+    /// name), then one by one in the session, where every thread's names are.
+    fn names(&mut self, event: isize, provider: &Arc<str>, level: u8, task: u16, opcode: u8, keywords: u64) -> Names {
+        // The top byte of the keywords holds channel bits, which have no names.
+        let kw = keywords & 0x00FF_FFFF_FFFF_FFFF;
+        let key = (Arc::as_ptr(provider) as *const u8, level, task, opcode, kw);
+        if let Some(names) = self.names.get(&key) {
+            return names.clone();
+        }
+        let names = self.resolve_names(event, provider, level, task, opcode, kw);
+        self.names.insert(key, names.clone());
+        names
+    }
 
-        rec.level_name = match session.cached_name(&p, NameKind::Level, level as u64, 0) {
+    fn resolve_names(&mut self, event: isize, p: &Arc<str>, level: u8, task: u16, op: u8, kw: u64) -> Names {
+        let session = self.session.clone();
+        let level_name = match session.cached_name(p, NameKind::Level, level as u64, 0) {
             Some(n) => n,
             None => {
                 let s = if level <= 5 {
                     level_name(level)
                 } else {
-                    self.format_meta(event, &p, EvtFormatMessageLevel)
+                    self.format_meta(event, p, EvtFormatMessageLevel)
                         .unwrap_or_else(|| crate::text::tf("level.other", &[("n", &level.to_string())]))
                 };
-                session.store_name(&p, NameKind::Level, level as u64, 0, s)
+                session.store_name(p, NameKind::Level, level as u64, 0, s)
             }
         };
-        rec.task_name = match session.cached_name(&p, NameKind::Task, task as u64, 0) {
+        let task_name = match session.cached_name(p, NameKind::Task, task as u64, 0) {
             Some(n) => n,
             None => {
                 let s = if task == 0 {
                     crate::text::t("task.none").to_string()
                 } else {
-                    self.format_meta(event, &p, EvtFormatMessageTask).unwrap_or_else(|| format!("({task})"))
+                    self.format_meta(event, p, EvtFormatMessageTask).unwrap_or_else(|| format!("({task})"))
                 };
-                session.store_name(&p, NameKind::Task, task as u64, 0, s)
+                session.store_name(p, NameKind::Task, task as u64, 0, s)
             }
         };
-        rec.opcode_name = match session.cached_name(&p, NameKind::Opcode, op as u64, task as u64) {
+        let opcode_name = match session.cached_name(p, NameKind::Opcode, op as u64, task as u64) {
             Some(n) => n,
             None => {
                 let s = self
-                    .format_meta(event, &p, EvtFormatMessageOpcode)
+                    .format_meta(event, p, EvtFormatMessageOpcode)
                     .unwrap_or_else(|| crate::names::opcode(op).map_or_else(|| format!("({op})"), |n| n.to_string()));
-                session.store_name(&p, NameKind::Opcode, op as u64, task as u64, s)
+                session.store_name(p, NameKind::Opcode, op as u64, task as u64, s)
             }
         };
-        // The top byte holds channel bits, which have no keyword names.
-        let kw = k & 0x00FF_FFFF_FFFF_FFFF;
-        rec.keywords_name = match session.cached_name(&p, NameKind::Keywords, kw, 0) {
+        let keywords_name = match session.cached_name(p, NameKind::Keywords, kw, 0) {
             Some(n) => n,
             None => {
                 let s = if kw == 0 {
                     String::new()
                 } else {
-                    self.format_meta(event, &p, EvtFormatMessageKeyword).unwrap_or_else(|| keyword_names(kw))
+                    self.format_meta(event, p, EvtFormatMessageKeyword).unwrap_or_else(|| keyword_names(kw))
                 };
-                session.store_name(&p, NameKind::Keywords, kw, 0, s)
+                session.store_name(p, NameKind::Keywords, kw, 0, s)
             }
         };
+        [level_name, task_name, opcode_name, keywords_name]
     }
 
     /// EvtFormatMessage for one of the name kinds; None when the publisher has no name.
@@ -376,15 +436,16 @@ impl Renderer {
     /// The event's message, or Event Viewer's "description cannot be found" text with the
     /// event's insertion strings when the publisher's message is unavailable.
     pub fn message(&mut self, event: isize, provider: &str, event_id: u16) -> String {
-        if let Some(meta) = self.session.metadata(provider, self.log_file.as_deref()) {
-            match self.format(meta.raw(), event, EvtFormatMessageEvent) {
-                Ok(s) => return s.trim_end().to_string(),
-                Err(e)
-                    if e == ERROR_EVT_MESSAGE_NOT_FOUND
-                        || e == ERROR_EVT_MESSAGE_ID_NOT_FOUND
-                        || e == ERROR_EVT_MESSAGE_LOCALE_NOT_FOUND => {}
-                Err(_) => {}
-            }
+        let meta = self.session.metadata(provider, self.log_file.as_deref());
+        self.message_with(meta, event, provider, event_id)
+    }
+
+    /// [`Self::message`] with the publisher's metadata given (None when it has none).
+    fn message_with(&mut self, meta: Option<Arc<Handle>>, event: isize, provider: &str, event_id: u16) -> String {
+        if let Some(meta) = meta
+            && let Ok(s) = self.format(meta.raw(), event, EvtFormatMessageEvent)
+        {
+            return s.trim_end().to_string();
         }
         let values = self.user_values(event);
         let mut s = crate::text::tf("message.notfound", &[("id", &event_id.to_string()), ("source", provider)]);
@@ -549,6 +610,55 @@ pub fn load(
     Ok(LoadStats { events: total, elapsed: start.elapsed() })
 }
 
+/// An event as counting needs it (see [`scan`]).
+#[derive(Clone, Debug)]
+pub struct Brief {
+    pub record_id: u64,
+    /// UTC FILETIME.
+    pub time: u64,
+    pub event_id: u16,
+    pub level: u8,
+    pub keywords: u64,
+    pub provider: Arc<str>,
+    pub channel: Arc<str>,
+}
+
+impl Brief {
+    /// As [`EventRecord::level_class`].
+    pub fn level_class(&self) -> u8 {
+        level_class(self.level)
+    }
+}
+
+/// Runs a query and gives `each` every event in brief, until it returns false: for counting
+/// events, several times faster than [`load`] in logs the session has not read before.
+pub fn scan(
+    session: &Arc<Session>,
+    target: &Target,
+    reverse: bool,
+    cancel: &AtomicBool,
+    mut each: impl FnMut(Brief) -> bool,
+) -> Result<()> {
+    let mut r = Renderer::new(session.clone(), None)?;
+    let rs = open(session, target, reverse)?;
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Error(ERROR_CANCELLED));
+        }
+        let handles = rs.next(128, u32::MAX)?;
+        if handles.is_empty() {
+            return Ok(());
+        }
+        for h in &handles {
+            if let Some(b) = r.brief(h.raw())
+                && !each(b)
+            {
+                return Ok(());
+            }
+        }
+    }
+}
+
 /// Where a single event can be found again.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Origin {
@@ -603,72 +713,152 @@ pub struct MessageUpdate {
     pub message: Box<str>,
 }
 
-/// Formats the messages of every event a query returns, on `workers` threads. Each thread
-/// runs the query itself and formats every `workers`-th event (newest first when `reverse`),
-/// with its own publisher metadata, which is what lets the work scale.
+/// An event waiting for its message: the event, who logged it and which one it is.
+struct Job {
+    event: Handle,
+    provider: Arc<str>,
+    channel: Arc<str>,
+    record_id: u64,
+    event_id: u16,
+    /// Format it with the session's own metadata of its provider (see [`Assignment`]).
+    shared: bool,
+}
+
+/// Which thread formats each event. Threads formatting with the same metadata of a publisher
+/// hold each other up, and opening another costs as much as formatting a dozen messages. So a
+/// publisher's events stay with one thread, which uses the metadata the session has open
+/// already (from reading the events for the list). Only when that thread has fallen behind
+/// the least busy one does another join it, with metadata of its own.
+struct Assignment {
+    /// The events given to each thread so far.
+    given: Vec<usize>,
+    /// The threads that format each provider's events (by the provider's interned name); the
+    /// first one with the session's metadata.
+    threads: HashMap<*const u8, Vec<usize>>,
+}
+
+impl Assignment {
+    /// How far behind a provider's threads may be before another one joins them: about the
+    /// work of opening its metadata a few times over.
+    const BEHIND: usize = 64;
+
+    /// The thread for an event of `provider`, and whether it is the provider's first.
+    fn thread_for(&mut self, provider: &Arc<str>) -> (usize, bool) {
+        let idle = (0..self.given.len()).min_by_key(|&w| self.given[w]).unwrap_or(0);
+        let threads = self.threads.entry(Arc::as_ptr(provider) as *const u8).or_default();
+        let w = match threads.iter().copied().min_by_key(|&w| self.given[w]) {
+            Some(w) if self.given[w] <= self.given[idle] + Self::BEHIND => w,
+            _ => {
+                threads.push(idle);
+                idle
+            }
+        };
+        self.given[w] += 1;
+        (w, threads[0] == w)
+    }
+}
+
+/// Formats the messages of every event a query returns (newest first when `reverse`), on
+/// `workers` threads. The query is read once, here, and each event handed to one of the
+/// threads (see [`Assignment`]).
 pub fn fill_messages(
     session: &Arc<Session>,
     target: &Target,
     reverse: bool,
     workers: usize,
     cancel: &Arc<AtomicBool>,
-    sink: impl Fn(Vec<MessageUpdate>) + Send + Sync + 'static,
+    sink: impl Fn(Vec<MessageUpdate>) + Sync,
 ) -> Result<()> {
+    use std::sync::mpsc::{TryRecvError, sync_channel};
     let workers = workers.max(1);
-    let sink = Arc::new(sink);
     let log_file = match target {
-        Target::File { path, .. } => Some(path.clone()),
+        Target::File { path, .. } => Some(path.as_str()),
         _ => None,
     };
-    let threads: Vec<_> = (0..workers)
-        .map(|k| {
-            let (session, target, cancel, sink, log_file) =
-                (session.fork(), target.clone(), cancel.clone(), sink.clone(), log_file.clone());
-            std::thread::Builder::new()
-                .name(format!("Messages {k}"))
-                .spawn(move || -> Result<()> {
-                    let mut r = Renderer::new(session.clone(), log_file.as_deref())?;
-                    let rs = open(&session, &target, reverse)?;
-                    let mut i = 0usize;
-                    let mut out = Vec::with_capacity(64);
-                    let mut flush_at = 16usize;
-                    loop {
+    let rs = open(session, target, reverse)?;
+    let mut reader = Renderer::new(session.clone(), log_file)?;
+    let (sink, cancel) = (&sink, cancel.as_ref());
+    std::thread::scope(|scope| {
+        let mut queues = Vec::with_capacity(workers);
+        let mut threads = Vec::with_capacity(workers);
+        for k in 0..workers {
+            // A few batches ahead: enough to keep a thread busy, without holding many events.
+            let (queue, jobs) = sync_channel::<Vec<Job>>(4);
+            queues.push(queue);
+            // Its own metadata, for the providers it shares with other threads.
+            let own = session.fork();
+            let thread = std::thread::Builder::new().name(format!("Messages {k}")).spawn_scoped(scope, move || -> Result<()> {
+                let mut r = Renderer::new(own.clone(), log_file)?;
+                let mut out = Vec::with_capacity(64);
+                let mut flush_at = 16usize;
+                loop {
+                    let batch = match jobs.try_recv() {
+                        Ok(b) => b,
+                        // Nothing waiting: what is formatted is handed over meanwhile.
+                        Err(TryRecvError::Empty) => {
+                            if !out.is_empty() {
+                                sink(std::mem::take(&mut out));
+                            }
+                            let Ok(b) = jobs.recv() else { break };
+                            b
+                        }
+                        Err(TryRecvError::Disconnected) => break,
+                    };
+                    for job in batch {
                         if cancel.load(Ordering::Relaxed) {
                             return Ok(());
                         }
-                        let hs = rs.next(128, u32::MAX)?;
-                        if hs.is_empty() {
-                            break;
-                        }
-                        for h in &hs {
-                            if i % workers == k {
-                                r.messages = true;
-                                if let Some(rec) = r.render(h.raw()) {
-                                    out.push(MessageUpdate { channel: rec.channel, record_id: rec.record_id, message: rec.message });
-                                }
-                            }
-                            i += 1;
-                        }
-                        if out.len() >= flush_at {
-                            sink(std::mem::take(&mut out));
-                            flush_at = (flush_at * 2).min(1024);
-                        }
+                        let meta = if job.shared { session } else { &own }.metadata(&job.provider, log_file);
+                        let message = r.message_with(meta, job.event.raw(), &job.provider, job.event_id).into_boxed_str();
+                        out.push(MessageUpdate { channel: job.channel, record_id: job.record_id, message });
                     }
-                    if !out.is_empty() {
-                        sink(out);
+                    if out.len() >= flush_at {
+                        sink(std::mem::take(&mut out));
+                        flush_at = (flush_at * 2).min(1024);
                     }
-                    Ok(())
-                })
-                .expect("cannot start message thread")
-        })
-        .collect();
-    let mut result = Ok(());
-    for t in threads {
-        if let Ok(Err(e)) = t.join() {
-            result = Err(e);
+                }
+                if !out.is_empty() {
+                    sink(out);
+                }
+                Ok(())
+            });
+            threads.push(thread.expect("cannot start message thread"));
         }
-    }
-    result
+        let mut assignment = Assignment { given: vec![0; workers], threads: HashMap::new() };
+        let mut pending: Vec<Vec<Job>> = (0..workers).map(|_| Vec::new()).collect();
+        let mut read = || -> Result<()> {
+            loop {
+                if cancel.load(Ordering::Relaxed) {
+                    return Ok(());
+                }
+                let events = rs.next(128, u32::MAX)?;
+                if events.is_empty() {
+                    return Ok(());
+                }
+                for event in events {
+                    if let Some((provider, channel, record_id, event_id)) = reader.key(event.raw()) {
+                        let (w, shared) = assignment.thread_for(&provider);
+                        pending[w].push(Job { event, provider, channel, record_id, event_id, shared });
+                    }
+                }
+                for (queue, jobs) in queues.iter().zip(&mut pending) {
+                    // (A thread that is gone was cancelled, or failed: its result says so.)
+                    if !jobs.is_empty() && queue.send(std::mem::take(jobs)).is_err() {
+                        return Ok(());
+                    }
+                }
+            }
+        };
+        let mut result = read();
+        drop(read);
+        drop(queues);
+        for t in threads {
+            if let Ok(Err(e)) = t.join() {
+                result = Err(e);
+            }
+        }
+        result
+    })
 }
 
 /// Formats the message of one event (for the selected event, ahead of the background pass).

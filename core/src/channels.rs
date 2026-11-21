@@ -417,15 +417,25 @@ pub fn classic_display_name(session: &Session, log: &str) -> Option<String> {
 }
 
 /// Where each channel goes in the tree ([`tree_path`]), from its settings and its owning
-/// publisher's metadata (read once per publisher). A name that would repeat in its folder
-/// gets the log's path after it, as in Event Viewer.
+/// publisher's metadata. A name that would repeat in its folder gets the log's path after it,
+/// as in Event Viewer.
+///
+/// The metadata is most of the work (opening a publisher loads its resource file, and there
+/// are hundreds): each publisher is read once, on a few threads. Their metadata stays open in
+/// the session, where reading a log finds it for the names of its events' tasks and opcodes.
 pub fn tree_paths(session: &Session, channels: &[(String, TreeInfo)]) -> Vec<Vec<String>> {
-    let mut publishers: std::collections::HashMap<String, Option<PublisherLogs>> = std::collections::HashMap::new();
+    // (Sorted so that names differing in case are one publisher: the first spelling is read.)
+    let mut owners: Vec<&str> =
+        channels.iter().filter(|(_, i)| !i.classic && !i.owning_publisher.is_empty()).map(|(_, i)| i.owning_publisher.as_str()).collect();
+    owners.sort_by_key(|o| o.to_lowercase());
+    owners.dedup_by(|a, b| a.to_lowercase() == b.to_lowercase());
+    let read = crate::par::map(&owners, |o| publisher_logs(session, o));
+    let publishers: std::collections::HashMap<String, Option<PublisherLogs>> = owners.iter().map(|o| o.to_lowercase()).zip(read).collect();
     let mut seen = std::collections::HashSet::new();
     channels
         .iter()
         .map(|(name, info)| {
-            let mut path = filed_path(session, &mut publishers, name, info);
+            let mut path = filed_path(session, &publishers, name, info);
             if !seen.insert(path.join("\\").to_lowercase())
                 && let Some(leaf) = path.last_mut()
             {
@@ -438,7 +448,7 @@ pub fn tree_paths(session: &Session, channels: &[(String, TreeInfo)]) -> Vec<Vec
 
 fn filed_path(
     session: &Session,
-    publishers: &mut std::collections::HashMap<String, Option<PublisherLogs>>,
+    publishers: &std::collections::HashMap<String, Option<PublisherLogs>>,
     name: &str,
     info: &TreeInfo,
 ) -> Vec<String> {
@@ -446,11 +456,7 @@ fn filed_path(
         return classic_display_name(session, name).map_or_else(|| tree_path(name, Filing::Classic), |d| vec![d]);
     }
     let owner = info.owning_publisher.as_str();
-    let logs = if owner.is_empty() {
-        None
-    } else {
-        publishers.entry(owner.to_lowercase()).or_insert_with(|| publisher_logs(session, owner)).as_ref()
-    };
+    let logs = if owner.is_empty() { None } else { publishers.get(&owner.to_lowercase()).and_then(Option::as_ref) };
     match logs.and_then(|l| l.declared.iter().find(|(p, _)| p.eq_ignore_ascii_case(name)).map(|(_, n)| (l, n))) {
         Some((l, n)) => tree_path(name, Filing::Declared { publisher: owner, display: &l.display, name: n }),
         None => tree_path(name, Filing::Undeclared { owner }),

@@ -677,18 +677,20 @@ impl Main {
 }
 
 /// Counts events of the last 7 days in the administrative logs by type, ID, source and log.
+/// Each log is read on its own, a few at a time, and in brief: one query of them all takes
+/// Windows twice as long, and nothing here needs an event's names or account.
 fn summarize(session: &Arc<evtcore::Session>, channels: &[String]) -> Vec<SummaryRow> {
-    let paths: Vec<(String, bool)> = channels.iter().map(|c| (c.clone(), false)).collect();
-    let q = evtcore::filter::query_list(&paths, "*[System[TimeCreated[timediff(@SystemTime) &lt;= 604800000]]]", None);
     let now = time::now();
     let hour = now.saturating_sub(3600 * 10_000_000);
     let day = now.saturating_sub(86400 * 10_000_000);
     // (class, event ID, source, log) -> counts for the last hour, 24 hours and 7 days.
     type Key = (usize, u16, Arc<str>, Arc<str>);
-    let mut map: HashMap<Key, [u64; 3]> = HashMap::new();
     let cancel = AtomicBool::new(false);
-    let _ = evtcore::query::load(session, &Target::List(q), true, false, &cancel, |batch| {
-        for e in batch {
+    let counted = evtcore::par::map(channels, |channel| {
+        let mut map: HashMap<Key, [u64; 3]> = HashMap::new();
+        let xpath = "*[System[TimeCreated[timediff(@SystemTime) <= 604800000]]]".to_string();
+        // (A log that cannot be read counts nothing, like one with no events.)
+        let _ = evtcore::query::scan(session, &Target::Channel { name: channel.clone(), xpath }, true, &cancel, |e| {
             let class = if e.keywords & evtcore::query::KEYWORD_AUDIT_SUCCESS != 0 {
                 5
             } else if e.keywords & evtcore::query::KEYWORD_AUDIT_FAILURE != 0 {
@@ -696,7 +698,7 @@ fn summarize(session: &Arc<evtcore::Session>, channels: &[String]) -> Vec<Summar
             } else {
                 (e.level_class() as usize).min(4)
             };
-            let c = map.entry((class, e.event_id, e.provider.clone(), e.channel.clone())).or_default();
+            let c = map.entry((class, e.event_id, e.provider, e.channel)).or_default();
             c[2] += 1;
             if e.time >= day {
                 c[1] += 1;
@@ -704,9 +706,17 @@ fn summarize(session: &Arc<evtcore::Session>, channels: &[String]) -> Vec<Summar
             if e.time >= hour {
                 c[0] += 1;
             }
-        }
-        true
+            true
+        });
+        map
     });
+    let mut map: HashMap<Key, [u64; 3]> = HashMap::new();
+    for (key, counts) in counted.into_iter().flatten() {
+        let c = map.entry(key).or_default();
+        for i in 0..3 {
+            c[i] += counts[i];
+        }
+    }
     let mut rows: Vec<SummaryRow> = map
         .into_iter()
         .map(|((class, event_id, provider, channel), counts)| SummaryRow {

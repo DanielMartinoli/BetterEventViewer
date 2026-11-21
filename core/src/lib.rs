@@ -7,6 +7,7 @@ pub mod export;
 pub mod filter;
 pub mod history;
 pub mod names;
+pub mod par;
 pub mod query;
 pub mod session;
 pub mod subscribe;
