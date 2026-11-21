@@ -147,34 +147,37 @@ impl Main {
         }
     }
 
-    /// Everything logged within five minutes of the selected event, across the Windows logs
-    /// and the event's own log.
-    pub fn events_around(&self) {
-        let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) else { return };
+    /// Everything logged within five minutes of the selected event: a search for that time in
+    /// the open view, or (`windows_logs`) in a view of all the Windows logs with the event's own
+    /// log. The view holds the whole logs, so the range in the search box can be widened.
+    pub fn events_around(&self, windows_logs: bool) {
+        let Some(index) = self.table.selected_event.get() else { return };
+        let Some(e) = self.table.event(index) else { return };
         let span = 5 * 60 * 10_000_000u64;
         let (from, to) = (e.time.saturating_sub(span), e.time + span);
+        let search = format!("time:{}..{}", evtcore::time::search_local(from), evtcore::time::search_local(to));
+        // A saved log's events have nothing to do with this computer's logs.
+        if !windows_logs || matches!(self.current().map(|c| c.base), Some(Base::File(_))) {
+            self.set_search_text(&search);
+            self.select_event(index, false);
+            return;
+        }
         let mut logs: Vec<String> = ["Application", "System", "Setup"].iter().map(|s| s.to_string()).collect();
         if self.is_elevated {
             logs.push("Security".into());
         }
-        if !logs.iter().any(|l| l.eq_ignore_ascii_case(&e.channel)) {
+        let own = !logs.iter().any(|l| l.eq_ignore_ascii_case(&e.channel));
+        if own {
             logs.push(e.channel.to_string());
         }
-        let paths: Vec<(String, bool)> = match self.current().map(|c| c.base) {
-            Some(Base::File(f)) => vec![(f, true)],
-            _ => logs.into_iter().map(|l| (l, false)).collect(),
-        };
-        let xpath = format!(
-            "*[System[TimeCreated[@SystemTime&gt;='{}' and @SystemTime&lt;='{}']]]",
-            evtcore::time::iso8601(from),
-            evtcore::time::iso8601(to)
-        );
-        let q = evtcore::filter::query_list(&paths, &xpath, None);
+        let paths: Vec<(String, bool)> = logs.into_iter().map(|l| (l, false)).collect();
+        let q = evtcore::filter::query_list(&paths, "*", None);
         let record = e.record_id;
         let channel = e.channel.clone();
+        self.set_search_text(&search);
         self.show_events(Current {
-            key: format!("around:{}", e.time),
-            title: tr!("around.title", time = self.format_time(e.time)),
+            key: if own { format!("around:{}", e.channel) } else { "around".into() },
+            title: if own { tr!("around.title.with", log = e.channel) } else { tr!("nav.windowslogs").into() },
             base: Base::List(q),
             filter: Filter::default(),
             custom_xml: None,
@@ -198,12 +201,17 @@ impl Main {
         self.select_record_when_loaded(channel.to_string(), record_id, true);
     }
 
-    /// Waits (up to 10 s) for the open view to finish loading, then selects one event in it.
+    /// Waits (up to a minute) for the open view to finish loading, then selects one event in
+    /// it; not when another view has been opened meanwhile.
     fn select_record_when_loaded(&self, channel: String, record_id: u64, focus: bool) {
+        let view = self.current().map(|c| c.key);
         rt::spawn(async move {
-            for _ in 0..100 {
+            for _ in 0..600 {
                 rt::sleep(std::time::Duration::from_millis(100)).await;
                 let m = app();
+                if m.current().map(|c| c.key) != view {
+                    break;
+                }
                 if m.table.loading.get() {
                     continue;
                 }

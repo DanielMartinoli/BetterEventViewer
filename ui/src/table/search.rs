@@ -1,5 +1,5 @@
-//! The search box's language: words (all must match), `field:value` terms, "phrases" and
-//! `-exclusions`, with the Match Case and Match Whole Word options. Pure logic: parsing,
+//! The search box's language: words (all must match), `field:value` terms (with `time:` for a
+//! span of local time), "phrases" and `-exclusions`, with the Match Case and Match Whole Word options. Pure logic: parsing,
 //! matching an event, and finding what to highlight.
 
 use evtcore::EventRecord;
@@ -16,6 +16,7 @@ enum Field {
     Computer,
     Message,
     Keywords,
+    Time,
 }
 
 #[derive(Clone, Debug)]
@@ -28,6 +29,8 @@ struct Term {
     negate: bool,
     ids: Option<evtcore::filter::IdSet>,
     number: Option<u32>,
+    /// For `time:`: the span as (start, end), the end exclusive. None when it is not a time.
+    span: Option<(u64, u64)>,
 }
 
 /// Options from the search box's menu.
@@ -99,6 +102,7 @@ impl Search {
                     "computer" | "host" => (Field::Computer, v.to_string()),
                     "message" | "msg" => (Field::Message, v.to_string()),
                     "keywords" | "keyword" => (Field::Keywords, v.to_string()),
+                    "time" | "date" => (Field::Time, v.to_string()),
                     _ => (Field::Any, token.clone()),
                 },
                 _ => (Field::Any, token.clone()),
@@ -109,7 +113,8 @@ impl Search {
             }
             let ids = (field == Field::Id).then(|| evtcore::filter::parse_ids(&value).ok()).flatten();
             let number = value.parse::<u32>().ok();
-            terms.push(Term { field, text: value.to_lowercase(), raw: value, negate, ids, number });
+            let span = (field == Field::Time).then(|| time_span(&value)).flatten();
+            terms.push(Term { field, text: value.to_lowercase(), raw: value, negate, ids, number, span });
         }
         Search { terms, options: SearchOptions::default() }
     }
@@ -120,6 +125,22 @@ impl Search {
 
     pub fn matches(&self, e: &EventRecord) -> bool {
         self.terms.iter().all(|t| term_matches(t, e, self.options) != t.negate)
+    }
+}
+
+/// The span a `time:` value names: one date or time ("2026-11-11", "2026-11-11T14:30"), or a
+/// range "from..to" that includes all of its last day, minute or second; either end may be
+/// left out. Local time.
+fn time_span(value: &str) -> Option<(u64, u64)> {
+    use evtcore::time::parse_local_span;
+    match value.split_once("..") {
+        None => parse_local_span(value),
+        Some(("", "")) => None,
+        Some((from, to)) => {
+            let start = if from.is_empty() { 0 } else { parse_local_span(from)?.0 };
+            let end = if to.is_empty() { u64::MAX } else { parse_local_span(to)?.1 };
+            (start < end).then_some((start, end))
+        }
     }
 }
 
@@ -196,6 +217,7 @@ fn term_matches(t: &Term, e: &EventRecord, o: SearchOptions) -> bool {
         Field::Computer => s(&e.computer),
         Field::Message => s(&e.message),
         Field::Keywords => s(&e.keywords_name),
+        Field::Time => t.span.is_some_and(|(from, to)| (from..to).contains(&e.time)),
         Field::Any => {
             t.number.is_some_and(|n| n == e.event_id as u32)
                 || s(&e.message)
@@ -277,6 +299,22 @@ mod tests {
         assert!(!matches("level:warning", &e));
         assert!(matches("message:bucket", &e));
         assert!(!matches("message:reporting", &e), "message: looks at the message only");
+    }
+
+    #[test]
+    fn time_terms() {
+        let at = |t: &str| EventRecord { time: evtcore::time::parse_local(t).unwrap(), ..event(1, "App", "Error", "x") };
+        let e = at("2026-11-11 14:30:05");
+        assert!(matches("time:2026-11-11", &e));
+        assert!(matches("time:2026-11-11T14:30", &e));
+        assert!(!matches("time:2026-11-11T14:31", &e));
+        assert!(matches("time:2026-11-11T14:25:00..2026-11-11T14:35:00", &e));
+        assert!(matches("time:2026-11-11T14:00..2026-11-11T14:30", &e), "the range includes its last minute");
+        assert!(!matches("time:2026-11-11T14:00..2026-11-11T14:29", &e));
+        assert!(matches("time:2026-11-11T14:30..", &e));
+        assert!(!matches("time:..2026-11-10", &e));
+        assert!(matches("-time:2026-11-12 x", &e));
+        assert!(!matches("time:soon", &e), "not a time: nothing matches");
     }
 
     #[test]

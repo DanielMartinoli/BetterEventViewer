@@ -209,9 +209,13 @@ impl Main {
             add(&event, &i);
             mi.event_commands.push(i);
         }
-        let around = item("menu.event.around", false, None, || app().events_around());
+        let (around, around_items) = sub("menu.event.around");
+        for (label, all) in [("menu.event.around.current", false), ("menu.event.around.windows", true)] {
+            let i = item(label, false, None, move || app().events_around(all));
+            add(&around_items, &i);
+            mi.event_commands.push(i);
+        }
         add(&event, &around);
-        mi.event_commands.push(around);
         let attach = item("menu.event.attachtask", false, None, spawn_cmd(|m| m.attach_task_to_event()));
         add(&event, &attach);
         mi.event_commands.push(attach);
@@ -474,7 +478,10 @@ impl Main {
             add(&items, &item_with("menu.event.onlyid.n", &[("id", &e.event_id)], || app().quick_filter(0)));
             add(&items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
             add(&items, &item_with("menu.event.hideid.n", &[("id", &e.event_id)], || app().quick_filter(2)));
-            add(&items, &item("menu.event.around", true, None, || app().events_around()));
+            let (around, around_items) = sub("menu.event.around");
+            add(&around_items, &item("menu.event.around.current", true, None, || app().events_around(false)));
+            add(&around_items, &item("menu.event.around.windows", true, None, || app().events_around(true)));
+            add(&items, &around);
             add(&items, &item("menu.event.attachtask", true, None, spawn_cmd(|m| m.attach_task_to_event())));
             separator(&items);
             add(&items, &item("menu.event.copilot", true, None, || app().ask_copilot()));

@@ -54,7 +54,7 @@ Computer (object picker). Find is the toolbar search box rather than a dialog (C
   rows are built only as they scroll into view. Messages are formatted in parallel in the background
   (each thread with its own publisher metadata, which is what makes it scale), newest first.
 - **Instant search** in the toolbar (Ctrl+F) over everything, including messages: `words`, `id:4624,4625`, `id:1000-1100`, `source:…`,
-  `level:`, `user:`, `task:`, `log:`, `computer:`, `message:`, `keywords:`, `"exact phrase"`, and `-term` to exclude.
+  `level:`, `user:`, `task:`, `log:`, `computer:`, `message:`, `keywords:`, `"exact phrase"`, and `-term` to exclude. `time:` takes a day, hour or minute in local time (`time:2026-11-11`, `time:2026-11-11T14:30`) or a range (`time:2026-11-11T14:25..2026-11-11T14:35`).
   Enter (or F3) steps through the results like Find Next, Shift+Enter (Shift+F3) goes back, and focus stays in
   the box. Its menu has Match case, Match whole word and recent searches; matches are highlighted in the preview.
 - **Ask Copilot** (the ✨ button in the preview, or the Event menu): sends the event to the Microsoft Copilot app
@@ -62,7 +62,7 @@ Computer (object picker). Find is the toolbar search box rather than a dialog (C
 - **Level chips** with live counts: click to show one level, Ctrl+click to combine.
 - **Live updates**: new events appear at the top as they are logged (a pull subscription per view).
 - **Quick filters** from any event: only this Event ID, only this source, hide this Event ID.
-- **Events around this time**: everything within ±5 minutes across the Windows logs.
+- **Events around this time**: everything within ±5 minutes, in the current log, or in a view of all the Windows logs (Application, System, Setup, and Security when running as administrator) with the event's own log. Both put the range in the search box as a `time:` term: widen it, narrow it or add other terms.
 - **Find a log** box over all ~1,300 channels; hide empty logs; remembers filters per log, layout, columns and the
   last log opened.
 - Show milliseconds, show times in UTC, relative times in the preview; light/dark/system theme on Mica; compact

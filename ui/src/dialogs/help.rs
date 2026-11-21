@@ -35,6 +35,7 @@ impl Dialogs {
                 ("4624", tr!("help.syntax.number")),
                 ("id:4624,4625", tr!("help.syntax.id")),
                 ("source:Kernel", tr!("help.syntax.source")),
+                ("time:2026-11-11", tr!("help.syntax.time")),
                 ("level:error", tr!("help.syntax.fields")),
                 (tr!("help.syntax.phrase.example"), tr!("help.syntax.phrase")),
                 (tr!("help.syntax.exclude.example"), tr!("help.syntax.exclude")),

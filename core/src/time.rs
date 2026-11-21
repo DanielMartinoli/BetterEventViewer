@@ -170,6 +170,28 @@ pub fn parse_local(text: &str) -> Option<u64> {
     from_local(&st)
 }
 
+/// The span of local time a typed date or time names, as (start, end) with the end exclusive:
+/// "2026-11-11" is that day, "2026-11-11T14" that hour, "…T14:30" that minute and
+/// "…T14:30:05" that second.
+pub fn parse_local_span(text: &str) -> Option<(u64, u64)> {
+    let start = parse_local(text)?;
+    let time = text.trim().split_once(['T', 't', ' ']).map(|(_, t)| t).unwrap_or("");
+    let parts = if time.trim().is_empty() { 0 } else { time.split(':').count() };
+    let seconds: u64 = match parts {
+        0 => 24 * 60 * 60,
+        1 => 60 * 60,
+        2 => 60,
+        _ => 1,
+    };
+    Some((start, start + seconds * 1000 * TICKS_PER_MS))
+}
+
+/// "2026-11-11T14:30:00" in local time: `edit_local` without the space, for the search box's
+/// `time:` term.
+pub fn search_local(ft: u64) -> String {
+    edit_local(ft).replace(' ', "T")
+}
+
 /// True when the user's short date format puts the day before the month.
 fn day_first() -> bool {
     use windows_sys::Win32::Globalization::{GetLocaleInfoEx, LOCALE_SSHORTDATE};
@@ -187,5 +209,25 @@ pub fn edit_local(ft: u64) -> String {
     match to_local(ft) {
         Some(st) => format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond),
         None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_typed_time_names_a_span_as_wide_as_its_precision() {
+        const SECOND: u64 = 1000 * TICKS_PER_MS;
+        let span = |t: &str| parse_local_span(t).map(|(a, b)| (b - a) / SECOND);
+        assert_eq!(span("2026-11-11"), Some(24 * 60 * 60));
+        assert_eq!(span("2026-11-11T14"), Some(60 * 60));
+        assert_eq!(span("2026-11-11T14:30"), Some(60));
+        assert_eq!(span("2026-11-11 14:30:05"), Some(1));
+        assert_eq!(span("yesterday"), None);
+        // What the app writes into the search box reads back as the same second.
+        let start = parse_local("2026-11-11 14:30:05").unwrap();
+        assert_eq!(search_local(start), "2026-11-11T14:30:05");
+        assert_eq!(parse_local_span(&search_local(start)), Some((start, start + SECOND)));
     }
 }

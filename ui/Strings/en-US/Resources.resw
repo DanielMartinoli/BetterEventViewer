@@ -94,6 +94,8 @@
   <data name="menu.event.onlysource.n" xml:space="preserve"><value>Show Only Sou&amp;rce “{source}”</value></data>
   <data name="menu.event.hideid.n" xml:space="preserve"><value>&amp;Hide Event ID {id}</value></data>
   <data name="menu.event.around" xml:space="preserve"><value>Events &amp;Around This Time</value></data>
+  <data name="menu.event.around.current" xml:space="preserve"><value>&amp;Current Log</value><comment>Under "Events Around This Time": searches the open log or view.</comment></data>
+  <data name="menu.event.around.windows" xml:space="preserve"><value>&amp;Windows Logs</value><comment>Under "Events Around This Time": opens a view of all the Windows Logs (the folder of that name in the tree), searched for the time.</comment></data>
   <data name="menu.event.copilot" xml:space="preserve"><value>Ask Copilot A&amp;bout This Event</value></data>
   <data name="menu.event.web" xml:space="preserve"><value>Search the &amp;Web for This Event</value></data>
   <data name="menu.view" xml:space="preserve"><value>&amp;View</value></data>
@@ -160,7 +162,7 @@
   <data name="search.name" xml:space="preserve"><value>Search events</value></data>
   <data name="search.help" xml:space="preserve"><value>Filters the list as you type. Enter selects the next result.</value><comment>Read by screen readers after the box's name.</comment></data>
   <data name="search.placeholder" xml:space="preserve"><value>Search ({key})   id:4624  source:…  -exclude</value><comment>The examples show the search syntax; translate only "Search" and "exclude".</comment></data>
-  <data name="search.tip" xml:space="preserve"><value>Filters the list as you type. Words, id:, source:, level:, user:, task:, log:, computer:, message:, "phrases" and -exclusions. Enter selects the next result (Shift+Enter the previous); Down goes to the list.</value></data>
+  <data name="search.tip" xml:space="preserve"><value>Filters the list as you type. Words, id:, source:, level:, user:, task:, log:, computer:, message:, time:, "phrases" and -exclusions. Enter selects the next result (Shift+Enter the previous); Down goes to the list.</value></data>
   <data name="search.options" xml:space="preserve"><value>Search options</value></data>
   <data name="search.options.tip" xml:space="preserve"><value>Search options and recent searches</value></data>
   <data name="search.options.tip.case" xml:space="preserve"><value>Search options and recent searches (Match Case is on)</value></data>
@@ -319,7 +321,7 @@
   <data name="time.months.other" xml:space="preserve"><value>{n} months ago</value></data>
   <data name="time.years.one" xml:space="preserve"><value>{n} year ago</value></data>
   <data name="time.years.other" xml:space="preserve"><value>{n} years ago</value></data>
-  <data name="around.title" xml:space="preserve"><value>Events around {time}</value></data>
+  <data name="around.title.with" xml:space="preserve"><value>Windows Logs and {log}</value><comment>The title of the view "Events Around This Time" opens for an event of a log outside Windows Logs.</comment></data>
 
   <!-- Copied and exported text -->
   <data name="export.label" xml:space="preserve"><value>{label}:</value><comment>A field's label in copied text, such as "Source:".</comment></data>
@@ -660,6 +662,7 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="help.syntax.number" xml:space="preserve"><value>A number also matches that event ID</value></data>
   <data name="help.syntax.id" xml:space="preserve"><value>Event IDs; ranges work too (id:1000-1100)</value></data>
   <data name="help.syntax.source" xml:space="preserve"><value>Source (provider) name contains the text</value></data>
+  <data name="help.syntax.time" xml:space="preserve"><value>Logged on that day, or in that hour or minute (T14, T14:30); from..to for a range</value></data>
   <data name="help.syntax.fields" xml:space="preserve"><value>Also user:, task:, log:, computer:, message:, keywords:</value></data>
   <data name="help.syntax.phrase.example" xml:space="preserve"><value>"two words"</value><comment>An example of a quoted phrase; keep the straight quotes.</comment></data>
   <data name="help.syntax.phrase" xml:space="preserve"><value>An exact phrase</value></data>
