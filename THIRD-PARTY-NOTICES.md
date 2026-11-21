@@ -13,12 +13,13 @@ Cargo.lock is missing from it: add new dependencies here, with their license. --
 | Component | License | Copyright |
 | --- | --- | --- |
 | Rust standard library and runtime (`std`, `core`, `alloc`) | MIT OR Apache-2.0 | The Rust Project Contributors |
-| `windows-core`, `windows-collections`, `windows-future`, `windows-link`, `windows-numerics`, `windows-reference`, `windows-result`, `windows-strings`, `windows-threading`, `windows-time`, `windows-sys`, `windows-targets`, `windows_x86_64_gnu` and the other `windows_*` target crates ([windows-rs](https://github.com/microsoft/windows-rs)) | MIT OR Apache-2.0 | Microsoft Corporation |
+| `windows-core`, `windows-collections`, `windows-future`, `windows-link`, `windows-numerics`, `windows-reference`, `windows-result`, `windows-strings`, `windows-threading`, `windows-time`, `windows-sys`, `windows-targets`, and `windows_x86_64_msvc` and `windows_aarch64_msvc` (the import libraries for each architecture) ([windows-rs](https://github.com/microsoft/windows-rs)) | MIT OR Apache-2.0 | Microsoft Corporation |
 | `winio-winui3`, `winio-windows-subset` ([winui3-rs](https://github.com/compio-rs/winui3-rs)): Rust bindings for the Windows App SDK and Windows APIs | MIT | Alovchin91, Berrysoft |
-| MinGW-w64 runtime (C runtime start-up code and import libraries) | ZPL-2.1 and public domain, with parts under other permissive terms | The MinGW-w64 project contributors |
-| GCC runtime support (`libgcc`, exception handling) | GPL-3.0 with the GCC Runtime Library Exception, which permits use in programs under any license | Free Software Foundation, Inc. |
+| Microsoft Visual C++ runtime (start-up and support code, linked in statically) | Microsoft Visual Studio license terms, which permit distributing it as part of an application | Microsoft Corporation |
 
 Where a component offers a choice of licenses, BetterEventViewer uses it under the MIT License.
+The Visual C++ runtime is not covered by BetterEventViewer's MIT License. The Universal C
+Runtime it calls is part of Windows and is not distributed with the app.
 
 ## Used to build, not part of the executable
 
@@ -27,7 +28,7 @@ Where a component offers a choice of licenses, BetterEventViewer uses it under t
 | `windows-implement`, `windows-interface` (procedural macros of windows-rs) | MIT OR Apache-2.0 | Microsoft Corporation |
 | `proc-macro2`, `quote`, `syn` | MIT OR Apache-2.0 | David Tolnay and contributors |
 | `unicode-ident` | (MIT OR Apache-2.0) AND Unicode-3.0 | David Tolnay; Unicode, Inc. |
-| Other target variants in `Cargo.lock` (`windows_aarch64_gnullvm`, `windows_aarch64_msvc`, `windows_i686_gnu`, `windows_i686_gnullvm`, `windows_i686_msvc`, `windows_x86_64_gnullvm`, `windows_x86_64_msvc`) | MIT OR Apache-2.0 | Microsoft Corporation |
+| Other target variants in `Cargo.lock`, for platforms the app is not built for (`windows_aarch64_gnullvm`, `windows_i686_gnu`, `windows_i686_gnullvm`, `windows_i686_msvc`, `windows_x86_64_gnu`, `windows_x86_64_gnullvm`) | MIT OR Apache-2.0 | Microsoft Corporation |
 
 ## In the MSIX package only
 

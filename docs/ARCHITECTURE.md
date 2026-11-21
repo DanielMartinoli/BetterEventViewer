@@ -140,10 +140,12 @@ package's `resources.pri`. Run from a build folder the app uses the installed ru
 
 ## Decisions worth knowing
 
-- **MSVC toolchain, hybrid CRT.** The linker and `rc.exe` (the resources) come from Visual
-  Studio and the Windows SDK. The Visual C++ runtime is linked in statically and the Universal
-  C Runtime stays a DLL (`.cargo/config.toml`), so the package needs no Visual C++
-  Redistributable. The GNU toolchain (MinGW) is not supported.
+- **MSVC toolchain, hybrid CRT.** The app is built with Rust's MSVC toolchain
+  (`rust-toolchain.toml`) for two targets, `x86_64-pc-windows-msvc` and
+  `aarch64-pc-windows-msvc` (the package has both), with the linker and `rc.exe` (the
+  resources) from Visual Studio and the Windows SDK. The Visual C++
+  runtime is linked in statically and the Universal C Runtime stays a DLL
+  (`.cargo/config.toml`), so the package needs no Visual C++ Redistributable.
 - **No native Find dialog.** The toolbar search box is the Find (Ctrl+F, F3, Enter for next).
 - **Standard dialogs where Windows has them** (Open/Save, Select Computer, credentials);
   ContentDialogs for the app's own.

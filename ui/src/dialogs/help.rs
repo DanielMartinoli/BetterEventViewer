@@ -118,7 +118,8 @@ impl Dialogs {
         let panel: UIElement = load(&format!(
             r#"<ScrollViewer {{NS}} Width="640" MaxHeight="520" VerticalScrollBarVisibility="Auto" IsTabStop="True" UseSystemFocusVisuals="True"
                              AutomationProperties.Name="$(about.licenses.title)">
-                <StackPanel Spacing="10" Margin="0,0,16,0" FlowDirection="LeftToRight">{content}</StackPanel>
+                <!-- Inset so that the focus border, drawn inside the scroll area's edge, does not cover the text. -->
+                <StackPanel Spacing="10" Margin="6,4,16,4" FlowDirection="LeftToRight">{content}</StackPanel>
             </ScrollViewer>"#
         ))
         .ok()
