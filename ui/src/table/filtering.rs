@@ -233,10 +233,23 @@ impl Main {
         self.apply_filter(false);
     }
 
-    pub(super) fn update_chips(&self) {
+    /// The level chips: their counts, and which levels have a chip at all. In a narrow window
+    /// (`compact`) a chip shows its icon only, and its tooltip gives the count.
+    pub fn update_chips(&self) {
+        const TIPS: [&str; 5] = ["chip.tip.critical", "chip.tip.error", "chip.tip.warning", "chip.tip.information", "chip.tip.verbose"];
         let counts = self.table.level_counts.get();
+        let compact = self.compact.get().chips;
         for (i, t) in self.table.chip_counts.iter().enumerate() {
             let _ = t.SetText(&HSTRING::from(thousands(counts[i + 1])));
+            let _ = t.SetVisibility(if compact { Visibility::Collapsed } else { Visibility::Visible });
+        }
+        for (i, chip) in self.table.chips.iter().enumerate() {
+            let tip = if compact {
+                tr!("chip.tip.count", count = trn!("chip.name", counts[i + 1], level = strings::level(i + 1)), tip = tr!(TIPS[i]))
+            } else {
+                tr!(TIPS[i]).to_string()
+            };
+            let _ = winui3::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(chip, &rt::bstr(&tip));
         }
         for (i, chip) in self.table.chips.iter().enumerate() {
             let on = self.table.levels.get() & (1 << (i + 1)) != 0;

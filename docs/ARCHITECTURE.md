@@ -72,6 +72,7 @@ something is done, find the module for the subject, not a class.
 | --- | --- |
 | `main` | Entry point, the XAML `Application`, the log file (`log`). |
 | `window` | `Main` itself: layout, panes and splitters, theme, text size, accelerators, F6 pane cycling, settings on exit, announcements (`announce`, `set_status`). |
+| `compact` | A small window: the search box folds into a button, the level chips drop their counts, the preview pane moves below the list (or steps aside) when it would squeeze it; the minimum window size. Follows the size, changes no setting. |
 | `nav` | The log tree: `Node` (the model) and the flat list of visible nodes shown in a ListBox. |
 | `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
 | `details` | The event details view, used by the preview pane and the Event Properties dialog. |

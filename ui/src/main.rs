@@ -11,6 +11,7 @@ mod strings;
 mod a11y;
 mod cmdline;
 mod commands;
+mod compact;
 mod details;
 mod dialogs;
 mod history;

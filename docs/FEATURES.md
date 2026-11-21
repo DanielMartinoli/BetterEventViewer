@@ -17,6 +17,11 @@ Everything the built-in Event Viewer does for logs, with the same names and file
   columns (View menu or right-click the header), resize, sort by any column.
 - **Preview pane** (to the right of the list, or below it) and **Event Properties** with General, Details (friendly view) and XML
   (syntax highlighted, with line numbers), previous/next and Copy. Copy produces Event Viewer's text format (fields plus event XML).
+- **Small windows**: the search box folds into a button (Ctrl+F or a click opens it), the level buttons drop their
+  counts (their tooltips keep them), and the preview pane moves below the list when it would squeeze the list on the
+  right (shorter, if the window is short; *Preview Pane on the Right* is greyed out meanwhile), stepping aside only
+  when there is no room below either (double-click an
+  event for its properties; turning the pane on from the View menu shows it anyway). The window has a minimum size.
 - **Filter Current Log** with every field of the original (Logged, levels, sources, Event IDs with ranges and
   exclusions, task category, keywords, user, computer) and an **XML** tab with *Edit query manually*.
   Filters are evaluated by the event log service (XPath/QueryList), like Event Viewer.

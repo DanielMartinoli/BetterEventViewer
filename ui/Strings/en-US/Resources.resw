@@ -158,12 +158,15 @@
   <data name="chip.tip.verbose" xml:space="preserve"><value>Show only Verbose events</value></data>
   <data name="chip.name.one" xml:space="preserve"><value>{level}: {n} event</value><comment>A level button's name for screen readers. {level} is Critical, Error, …</comment></data>
   <data name="chip.name.other" xml:space="preserve"><value>{level}: {n} events</value></data>
+  <data name="chip.tip.count" xml:space="preserve"><value>{count}
+{tip}</value><comment>A level button's tooltip in a narrow window, where the button shows no number. {count} is the button's name ("Error: 62 events"), {tip} its usual tooltip.</comment></data>
 
   <!-- Search box -->
   <data name="search.name" xml:space="preserve"><value>Search events</value></data>
   <data name="search.help" xml:space="preserve"><value>Filters the list as you type. Enter selects the next result.</value><comment>Read by screen readers after the box's name.</comment></data>
   <data name="search.placeholder" xml:space="preserve"><value>Search ({key})   id:4624  source:…  -exclude</value><comment>The examples show the search syntax; translate only "Search" and "exclude".</comment></data>
   <data name="search.tip" xml:space="preserve"><value>Filters the list as you type. Words, id:, source:, level:, user:, task:, log:, computer:, message:, time:, "phrases" and -exclusions. Enter selects the next result (Shift+Enter the previous); Down goes to the list.</value></data>
+  <data name="search.toggle.tip" xml:space="preserve"><value>Search ({key})</value><comment>The search button that stands for the search box in a narrow window.</comment></data>
   <data name="search.options" xml:space="preserve"><value>Search options</value></data>
   <data name="search.options.tip" xml:space="preserve"><value>Search options and recent searches</value></data>
   <data name="search.options.tip.case" xml:space="preserve"><value>Search options and recent searches (Match Case is on)</value></data>

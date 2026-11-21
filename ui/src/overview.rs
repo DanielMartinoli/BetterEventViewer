@@ -142,10 +142,8 @@ impl Main {
             let _ = self.progress.SetVisibility(Visibility::Collapsed);
             self.set_text(&self.view_info, "");
         }
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        let _ = find::<FrameworkElement>(&fe, "Chips").SetVisibility(v(panel == Panel::Table));
-        let _ = self.search.SetVisibility(v(panel == Panel::Table));
-        let _ = find::<FrameworkElement>(&fe, "SearchOptions").SetVisibility(v(panel == Panel::Table));
+        // The level chips and the search box (or, in a narrow window, its button).
+        self.apply_search_layout();
         self.update_log_commands();
     }
 

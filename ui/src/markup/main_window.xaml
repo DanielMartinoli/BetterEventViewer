@@ -28,7 +28,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+        <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
             <Button x:Name="TreeButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.tree)"
                     ToolTipService.ToolTip="$(toolbar.tree.tip;key=Ctrl+B)">
                 <TextBlock Text="&#xE700;" Style="{StaticResource Glyph}" />
@@ -98,7 +98,12 @@
                 </StackPanel>
             </ToggleButton>
         </StackPanel>
-        <Grid Grid.Column="3" Width="360" ColumnSpacing="2" VerticalAlignment="Center">
+        <!-- In a narrow window the search box is a button until it is used (compact.rs). -->
+        <Button x:Name="SearchToggle" Grid.Column="3" Style="{StaticResource ToolButton}" Visibility="Collapsed"
+                AutomationProperties.Name="$(search.name)" ToolTipService.ToolTip="$(search.toggle.tip;key=Ctrl+F)">
+            <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" />
+        </Button>
+        <Grid x:Name="SearchArea" Grid.Column="3" Width="360" ColumnSpacing="2" VerticalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />

@@ -232,12 +232,19 @@ impl Main {
         let tree = toggle("menu.view.tree", settings::get_bool(settings::key::TREE_PANE, true), |_| app().apply_view_toggles());
         add(&view, &tree);
         mi.tree_pane = Some(tree);
-        let pv = toggle("menu.view.preview", settings::get_bool(settings::key::PREVIEW_PANE, true), |_| app().apply_view_toggles());
+        let pv = toggle("menu.view.preview", settings::get_bool(settings::key::PREVIEW_PANE, true), |on| {
+            let m = app();
+            // Turned on in a window too small for it: shown all the same (it was asked for).
+            m.preview_forced.set(on && m.compact.get().preview);
+            m.apply_view_toggles();
+        });
         add(&view, &pv);
         mi.preview_pane = Some(pv);
         let pr = toggle("menu.view.previewright", self.preview_right.get(), |on| {
             let m = app();
             m.preview_right.set(on);
+            // Whether the pane fits depends on which side it is on.
+            m.apply_compact();
             m.apply_preview_layout();
         });
         add(&view, &pr);

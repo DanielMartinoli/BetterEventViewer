@@ -8,7 +8,9 @@ use evtcore::Session;
 use windows::Graphics::SizeInt32;
 use windows::System::{VirtualKey, VirtualKeyModifiers};
 use windows_core::{HSTRING, IInspectable, Interface};
-use winui3::Microsoft::UI::Windowing::{AppWindow, OverlappedPresenter, OverlappedPresenterState, TitleBarTheme};
+use winui3::Microsoft::UI::Windowing::{
+    AppWindow, DisplayArea, DisplayAreaFallback, OverlappedPresenter, OverlappedPresenterState, TitleBarTheme,
+};
 use winui3::Microsoft::UI::Xaml::Controls::{
     Button, ColumnDefinition, Control, Grid, MenuBar, MenuFlyout, MenuFlyoutItem, RadioMenuFlyoutItem, RowDefinition, TextBlock, TextBox,
     ToggleMenuFlyoutItem, ToolTipService,
@@ -92,6 +94,12 @@ pub struct Main {
     pub focus_pane: Cell<u8>,
     /// The system's text size factor that fixed sizes are scaled by.
     pub text_scale: Cell<f64>,
+    /// What a small window condenses (`compact`).
+    pub compact: Cell<crate::compact::Compact>,
+    /// The search box is open although the window is narrow (it is in use).
+    pub search_open: Cell<bool>,
+    /// The preview pane was turned on while the window was too small for it: it shows anyway.
+    pub preview_forced: Cell<bool>,
 }
 
 #[derive(Default)]
@@ -257,6 +265,9 @@ impl Main {
             utc: Cell::new(settings::get_bool(settings::key::UTC_TIMES, false)),
             focus_pane: Cell::new(0),
             text_scale: Cell::new(a11y::text_scale()),
+            compact: Cell::new(Default::default()),
+            search_open: Cell::new(false),
+            preview_forced: Cell::new(false),
             poster: rt::poster(),
             session: RefCell::new(Session::local()),
             window,
@@ -306,17 +317,21 @@ impl Main {
         set_resize_cursor(&self.tree_splitter, false);
         splitter(&self.preview_splitter, &rel, |m, dx, dy| {
             let (h, w) = m.preview_size.get();
-            if m.preview_right.get() {
-                let max = (m.main_area.ActualWidth().unwrap_or(900.0) - 220.0).max(160.0);
+            // The list keeps the room below which the pane would step aside (compact.rs).
+            if m.preview_on_right() {
+                let max = (m.main_area.ActualWidth().unwrap_or(900.0) - crate::compact::LIST_MIN_WIDTH - 4.0).max(160.0);
                 m.preview_size.set((h, (w - dx).clamp(160.0, max)));
             } else {
-                let max = (m.main_area.ActualHeight().unwrap_or(600.0) - 100.0).max(80.0);
-                m.preview_size.set(((h - dy).clamp(80.0, max), w));
+                let max = (m.main_area.ActualHeight().unwrap_or(600.0) - crate::compact::LIST_MIN_HEIGHT - 4.0).max(80.0);
+                // From the height it has on screen, which a short window may have reduced.
+                let _ = h;
+                m.preview_size.set(((m.preview_height() - dy).clamp(80.0, max), w));
             }
             m.apply_preview_layout();
         });
 
         self.wire_toolbar()?;
+        self.wire_compact()?;
         self.wire_tree()?;
         self.wire_table()?;
         self.wire_preview();
@@ -500,9 +515,10 @@ impl Main {
 
     /// Places the preview pane below or to the right of the event list, at its saved size.
     pub fn apply_preview_layout(&self) {
-        let visible = self.preview_visible() && self.overview.panel.get() == crate::overview::Panel::Table;
-        let right = self.preview_right.get();
-        let (h, w) = self.preview_size.get();
+        let visible = self.preview_visible() && !self.preview_squeezed() && self.overview.panel.get() == crate::overview::Panel::Table;
+        // (Below in a window too narrow for it on the right: compact.rs.)
+        let right = self.preview_on_right();
+        let w = self.preview_size.get().1;
         let card = self.preview_card.clone();
         let split = self.preview_splitter.clone();
         let rows = self.main_area.RowDefinitions().unwrap();
@@ -525,7 +541,7 @@ impl Main {
             let _ = self.preview_col.SetWidth(px(0.0));
             let _ = c1.SetWidth(px(0.0));
             let _ = r1.SetHeight(px(if visible { 4.0 } else { 0.0 }));
-            let _ = self.preview_row.SetHeight(px(if visible { h } else { 0.0 }));
+            let _ = self.preview_row.SetHeight(px(if visible { self.preview_height() } else { 0.0 }));
         }
         set_resize_cursor(&self.preview_splitter, !right);
         let v = if visible { Visibility::Visible } else { Visibility::Collapsed };
@@ -604,7 +620,7 @@ impl Main {
     pub fn cycle_pane(&self, forward: bool) {
         let table = self.overview.panel.get() == crate::overview::Panel::Table;
         let tree = self.menu_items.borrow().tree_pane.as_ref().and_then(|t| t.IsChecked().ok()).unwrap_or(true);
-        let showing = [tree, true, table && self.preview_visible(), table];
+        let showing = [tree, true, table && self.preview_visible() && !self.preview_squeezed(), table];
         let mut pane = self.focus_pane.get() as usize % 4;
         for _ in 0..4 {
             pane = if forward { (pane + 1) % 4 } else { (pane + 3) % 4 };
@@ -670,6 +686,7 @@ impl Main {
     }
 
     pub fn focus_search(&self) {
+        self.open_search();
         let _ = self.search.Focus(FocusState::Keyboard);
         let _ = self.search.SelectAll();
     }
@@ -698,7 +715,27 @@ impl Main {
         {
             size = SizeInt32 { Width: w, Height: h };
         }
+        // The window fits the screen it opens on: the default size is too tall for a 1080p
+        // screen at 125% or 150% scaling, and a saved size may come from a larger screen.
+        let area =
+            DisplayArea::GetFromWindowId(self.app_window.Id().unwrap_or_default(), DisplayAreaFallback::Nearest).and_then(|d| d.WorkArea());
+        if let Ok(a) = area {
+            size.Width = size.Width.min(a.Width);
+            size.Height = size.Height.min(a.Height);
+        }
         let _ = self.app_window.Resize(size);
+        if let (Ok(a), Ok(p)) = (area, self.app_window.Position()) {
+            // Moved back onto the screen if the size now reaches past its edge.
+            let x = p.X.clamp(a.X, (a.X + a.Width - size.Width).max(a.X));
+            let y = p.Y.clamp(a.Y, (a.Y + a.Height - size.Height).max(a.Y));
+            if (x, y) != (p.X, p.Y) {
+                let _ = self.app_window.Move(windows::Graphics::PointInt32 { X: x, Y: y });
+            }
+        }
+        if let Ok(p) = self.app_window.Presenter().and_then(|p| p.cast::<OverlappedPresenter>()) {
+            let _ = p.SetPreferredMinimumWidth(Some((crate::compact::MIN_WIDTH * scale) as i32));
+            let _ = p.SetPreferredMinimumHeight(Some((crate::compact::MIN_HEIGHT * scale) as i32));
+        }
         if settings::get_bool(settings::key::MAXIMIZED, false)
             && let Ok(p) = self.app_window.Presenter().and_then(|p| p.cast::<OverlappedPresenter>())
         {
