@@ -10,7 +10,7 @@ fn main() {
     let names = evtcore::channels::list(&session).unwrap();
     println!("{} channels listed in {:?}", names.len(), t.elapsed());
     let t = std::time::Instant::now();
-    let kinds = names.iter().filter_map(|n| evtcore::channels::kind_and_enabled(&session, n)).count();
+    let kinds = names.iter().filter_map(|n| evtcore::channels::tree_info(&session, n)).count();
     println!("{kinds} channel configs in {:?}", t.elapsed());
 
     let cancel = AtomicBool::new(false);

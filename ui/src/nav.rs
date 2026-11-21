@@ -283,6 +283,10 @@ impl Node {
     }
 }
 
+/// A channel: its name, type, enabled state, and where it goes under "Applications and
+/// Services Logs" (folders, then its name there).
+pub type ChannelEntry = (String, ChannelType, bool, Vec<String>);
+
 pub struct Nav {
     pub list: ListBox,
     pub search: TextBox,
@@ -291,8 +295,7 @@ pub struct Nav {
     pub flat: RefCell<Vec<Rc<Node>>>,
     pub selected: RefCell<Option<Rc<Node>>>,
     pub suppress: Cell<bool>,
-    /// Every channel with its type and enabled state.
-    pub channels: RefCell<Vec<(String, ChannelType, bool)>>,
+    pub channels: RefCell<Vec<ChannelEntry>>,
     pub saved_logs: RefCell<Vec<String>>,
     pub show_trace: Cell<bool>,
     pub hide_empty: Cell<bool>,
@@ -356,7 +359,7 @@ impl Nav {
 
     /// The Admin channels that are enabled: what "Administrative Events" reads.
     pub fn admin_channels(&self) -> Vec<String> {
-        self.channels.borrow().iter().filter(|(_, t, e)| *t == ChannelType::Admin && *e).map(|(n, _, _)| n.clone()).collect()
+        self.channels.borrow().iter().filter(|(_, t, e, _)| *t == ChannelType::Admin && *e).map(|(n, ..)| n.clone()).collect()
     }
 
     /// The enabled Admin and Operational channels: the logs a subscription can forward to.
@@ -365,8 +368,8 @@ impl Nav {
             .channels
             .borrow()
             .iter()
-            .filter(|(_, t, e)| matches!(t, ChannelType::Admin | ChannelType::Operational) && *e)
-            .map(|(n, _, _)| n.clone())
+            .filter(|(_, t, e, _)| matches!(t, ChannelType::Admin | ChannelType::Operational) && *e)
+            .map(|(n, ..)| n.clone())
             .collect();
         logs.sort_by(|a, b| crate::platform::compare_text(a, b));
         logs
@@ -633,13 +636,20 @@ impl Main {
         let s = session.clone();
         let channels = rt::background(move || {
             let names = channels::list(&s).unwrap_or_default();
-            names
+            let infos: Vec<(String, channels::TreeInfo)> = names
                 .into_iter()
                 .map(|n| {
-                    let (t, e) = channels::kind_and_enabled(&s, &n).unwrap_or((ChannelType::Operational, true));
-                    (n, t, e)
+                    let i = channels::tree_info(&s, &n).unwrap_or(channels::TreeInfo {
+                        kind: ChannelType::Operational,
+                        enabled: true,
+                        ..Default::default()
+                    });
+                    (n, i)
                 })
-                .collect::<Vec<_>>()
+                .collect();
+            // Filed the way Event Viewer files them: under the publisher that declares each.
+            let paths = channels::tree_paths(&s, &infos);
+            infos.into_iter().zip(paths).map(|((n, i), p)| (n, i.kind, i.enabled, p)).collect::<Vec<_>>()
         })
         .await;
         *self.nav.channels.borrow_mut() = channels;
@@ -665,7 +675,13 @@ impl Main {
                 expanded = vec!["overview".into(), format!("folder:{ROOT_KEY}\\Windows Logs")];
             }
         }
-        let selected_key = self.nav.selected().map(|n| n.key());
+        // The selected node, then its parents: the nearest one still there is selected again.
+        let mut selected_keys: Vec<String> = Vec::new();
+        let mut s = self.nav.selected();
+        while let Some(n) = s {
+            selected_keys.push(n.key());
+            s = n.parent();
+        }
         let counts: HashMap<String, Option<u64>> = {
             let mut m = HashMap::new();
             if let Some(r) = &old_root {
@@ -714,21 +730,20 @@ impl Main {
         let show_trace = self.nav.show_trace.get();
         let channels = self.nav.channels.borrow().clone();
         for name in channels::WINDOWS_LOGS {
-            if let Some((n, t, e)) = channels.iter().find(|(c, _, _)| c.eq_ignore_ascii_case(name)) {
+            if let Some((n, t, e, _)) = channels.iter().find(|(c, ..)| c.eq_ignore_ascii_case(name)) {
                 let node = windows.add(&channels::display_name(n), NodeKind::Channel(n.clone()));
                 node.channel_type.set(*t);
                 node.enabled.set(*e);
             }
         }
         let mut folders: HashMap<String, Rc<Node>> = HashMap::new();
-        for (name, kind, enabled) in &channels {
-            if channels::WINDOWS_LOGS.iter().any(|w| w.eq_ignore_ascii_case(name)) {
+        for (name, kind, enabled, path) in &channels {
+            if channels::WINDOWS_LOGS.iter().any(|w| w.eq_ignore_ascii_case(name)) || path.is_empty() {
                 continue;
             }
             if kind.is_trace() && !show_trace {
                 continue;
             }
-            let path = channels::tree_path(name);
             let mut parent = apps.clone();
             let mut key = String::new();
             for part in &path[..path.len() - 1] {
@@ -770,10 +785,13 @@ impl Main {
         *self.nav.root.borrow_mut() = Some(root.clone());
         *self.nav.selected.borrow_mut() = None;
         self.rebuild_flat();
-        if let Some(key) = selected_key
-            && let Some(n) = self.nav.find_key(&key)
-        {
+        if let Some((i, n)) = selected_keys.iter().enumerate().find_map(|(i, k)| self.nav.find_key(k).map(|n| (i, n))) {
             self.select_node(&n, false);
+            // A folder's list shows the old nodes: open it again. So too a parent selected
+            // in place of a node that is gone (an analytic log, once they are hidden).
+            if i > 0 || self.overview.panel.get() == crate::overview::Panel::Folder {
+                self.open_node(&n);
+            }
         }
     }
 

@@ -138,13 +138,81 @@ pub fn config(session: &Session, channel: &str) -> Result<ChannelConfig> {
     })
 }
 
-/// Only the channel type and enabled state: what the log tree needs for every channel.
-pub fn kind_and_enabled(session: &Session, channel: &str) -> Option<(ChannelType, bool)> {
+/// What the log tree needs to know about every channel.
+#[derive(Clone, Debug, Default)]
+pub struct TreeInfo {
+    pub kind: ChannelType,
+    pub enabled: bool,
+    pub classic: bool,
+    pub owning_publisher: String,
+}
+
+pub fn tree_info(session: &Session, channel: &str) -> Option<TreeInfo> {
     let name = wz(channel);
     let h = Handle::new(unsafe { EvtOpenChannelConfig(session.raw(), name.as_ptr(), 0) }).ok()?;
-    let kind = channel_type(cfg_prop(&h, CFG_TYPE));
-    let enabled = cfg_prop(&h, CFG_ENABLED).and_then(|v| v.u64()).unwrap_or(0) != 0;
-    Some((kind, enabled))
+    let flag = |id| cfg_prop(&h, id).and_then(|v| v.u64()).unwrap_or(0) != 0;
+    Some(TreeInfo {
+        kind: channel_type(cfg_prop(&h, CFG_TYPE)),
+        enabled: flag(CFG_ENABLED),
+        classic: flag(CFG_CLASSIC),
+        owning_publisher: cfg_string(&h, CFG_OWNING_PUBLISHER),
+    })
+}
+
+/// What a publisher's metadata says about its logs: what Event Viewer files them by.
+#[derive(Clone, Debug, Default)]
+pub struct PublisherLogs {
+    /// The publisher's localized name, else its name.
+    pub display: String,
+    /// The logs it declares (not the ones it imports from other publishers): each one's path
+    /// and its localized name, else its path.
+    pub declared: Vec<(String, String)>,
+}
+
+/// Reads a publisher's localized name and the logs it declares. None when its metadata cannot
+/// be read, or has no GUID (Event Viewer files no logs under such a publisher).
+pub fn publisher_logs(session: &Session, publisher: &str) -> Option<PublisherLogs> {
+    use windows_sys::Win32::System::EventLog::{
+        EvtFormatMessage, EvtFormatMessageId, EvtGetObjectArrayProperty, EvtGetObjectArraySize, EvtGetPublisherMetadataProperty,
+        EvtPublisherMetadataChannelReferenceFlags, EvtPublisherMetadataChannelReferenceMessageID, EvtPublisherMetadataChannelReferencePath,
+        EvtPublisherMetadataChannelReferences, EvtPublisherMetadataPublisherGuid, EvtPublisherMetadataPublisherMessageID,
+    };
+    let meta = session.metadata(publisher, None)?;
+    let get = |id| property(|n, b, u| unsafe { EvtGetPublisherMetadataProperty(meta.raw(), id, 0, n, b as *mut _, u) }).ok();
+    get(EvtPublisherMetadataPublisherGuid).and_then(|b| b.get().guid()).filter(|g| *g != 0)?;
+    // A message ID of 0 or -1 is none.
+    let message = |id: Option<u64>| -> Option<String> {
+        let id = id.filter(|&i| i != 0 && i != 0xFFFF_FFFF)? as u32;
+        string_call(|n, b, u| unsafe { EvtFormatMessage(meta.raw(), 0, id, 0, std::ptr::null(), EvtFormatMessageId, n, b, u) })
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    };
+    let display = message(get(EvtPublisherMetadataPublisherMessageID).and_then(|b| b.get().u64())).unwrap_or_else(|| publisher.to_string());
+    let mut declared = Vec::new();
+    if let Some(refs) = get(EvtPublisherMetadataChannelReferences)
+        && refs.get().base() == vt::EVT_HANDLE
+    {
+        let array = refs.get().bits as isize;
+        let mut n = 0u32;
+        if unsafe { EvtGetObjectArraySize(array, &mut n) } != 0 {
+            for i in 0..n {
+                let prop = |id| property(|s, b, u| unsafe { EvtGetObjectArrayProperty(array, id as u32, i, 0, s, b as *mut _, u) }).ok();
+                let Some(path) = prop(EvtPublisherMetadataChannelReferencePath).and_then(|b| b.get().string()).filter(|p| !p.is_empty())
+                else {
+                    continue;
+                };
+                // Flag 1: imported, declared by another publisher.
+                if prop(EvtPublisherMetadataChannelReferenceFlags).and_then(|b| b.get().u64()).unwrap_or(0) & 1 != 0 {
+                    continue;
+                }
+                let name = message(prop(EvtPublisherMetadataChannelReferenceMessageID).and_then(|b| b.get().u64()))
+                    .unwrap_or_else(|| path.clone());
+                declared.push((path, name));
+            }
+        }
+    }
+    Some(PublisherLogs { display, declared })
 }
 
 /// Changes a channel's settings (needs administrator rights). `max_size` is in bytes.
@@ -277,30 +345,131 @@ fn expand_env(s: &str) -> String {
     crate::wevt::from_wide(&buf)
 }
 
-/// Splits a channel name into the folder path Event Viewer shows under "Applications and
-/// Services Logs": "Microsoft-Windows-Kernel-Power/Thermal-Operational" becomes
-/// ["Microsoft", "Windows", "Kernel-Power", "Thermal-Operational"].
-pub fn tree_path(channel: &str) -> Vec<String> {
-    // Some publishers name channels with a dash instead of a slash
-    // ("Microsoft-Windows-Hyper-V-VmSwitch-Operational"); file those the same way.
-    const SUFFIXES: [&str; 6] = ["-Operational", "-Admin", "-Analytic", "-Debug", "-Diagnostic", "-Trace"];
-    if !channel.contains('/')
-        && channel.matches('-').count() >= 3
-        && let Some(s) = SUFFIXES.iter().find(|s| channel.len() > s.len() && channel[channel.len() - s.len()..].eq_ignore_ascii_case(s))
-    {
-        let publisher = &channel[..channel.len() - s.len()];
-        let mut parts: Vec<String> = publisher.splitn(3, '-').map(str::to_string).collect();
-        parts.push(s[1..].to_string());
-        return parts;
-    }
-    match channel.split_once('/') {
-        Some((publisher, leaf)) => {
-            let mut parts: Vec<String> = publisher.splitn(3, '-').map(str::to_string).collect();
-            parts.push(leaf.to_string());
-            parts
+/// How Event Viewer files a log under "Applications and Services Logs".
+#[derive(Clone, Copy, Debug)]
+pub enum Filing<'a> {
+    /// A classic log: at the top, by its name.
+    Classic,
+    /// A log its publisher declares: under the publisher, by the log's name as declared.
+    Declared { publisher: &'a str, display: &'a str, name: &'a str },
+    /// A log no publisher declares: under its owning publisher (or its own name), by its path.
+    Undeclared { owner: &'a str },
+}
+
+/// The folders and name a log is shown under in "Applications and Services Logs", the way
+/// Event Viewer files them: under the publisher that declares it, split at the first two
+/// dashes ("Microsoft-Windows-Kernel-Power/Thermal-Operational", declared by
+/// Microsoft-Windows-Kernel-Power, is Microsoft > Windows > Kernel-Power >
+/// Thermal-Operational).
+pub fn tree_path(channel: &str, filing: Filing) -> Vec<String> {
+    let mut path: Vec<String> = match filing {
+        Filing::Classic => return vec![display_name(channel)],
+        Filing::Declared { publisher, display, name } => {
+            let mut p = publisher_parts(display).or_else(|| publisher_parts(publisher)).map_or_else(|| vec![display], |p| p.to_vec());
+            let mut leaf = name;
+            for prefix in [display, publisher] {
+                if let Some(rest) = strip_prefix_ignore_case(name, prefix) {
+                    let rest = rest.strip_prefix('/').unwrap_or(rest);
+                    let rest = rest.strip_prefix('-').unwrap_or(rest);
+                    if !rest.is_empty() {
+                        leaf = rest;
+                    }
+                    break;
+                }
+            }
+            p.push(leaf);
+            p.into_iter().map(str::to_string).collect()
         }
-        None => vec![display_name(channel)],
+        Filing::Undeclared { owner } => {
+            let owner = if owner.is_empty() { channel } else { owner };
+            publisher_parts(owner).map_or_else(|| vec![channel.to_string()], |p| p.map(str::to_string).to_vec())
+        }
+    };
+    if !matches!(filing, Filing::Declared { .. }) {
+        path.push(channel.to_string());
     }
+    path
+}
+
+#[link(name = "wevtapi", kind = "raw-dylib")]
+unsafe extern "system" {
+    /// Not documented, but exported by wevtapi.dll and what Event Viewer names classic logs
+    /// with (their DisplayNameFile and DisplayNameID registry values).
+    fn EvtIntGetClassicLogDisplayName(
+        session: isize,
+        log: *const u16,
+        locale: u32,
+        flags: u32,
+        size: u32,
+        buffer: *mut u16,
+        used: *mut u32,
+    ) -> i32;
+}
+
+/// A classic log's display name ("Microsoft Office Alerts" for OAlerts); None when it has
+/// none, or the call is not there.
+pub fn classic_display_name(session: &Session, log: &str) -> Option<String> {
+    let l = wz(log);
+    string_call(|n, b, u| unsafe { EvtIntGetClassicLogDisplayName(session.raw(), l.as_ptr(), 0, 0, n, b, u) })
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// Where each channel goes in the tree ([`tree_path`]), from its settings and its owning
+/// publisher's metadata (read once per publisher). A name that would repeat in its folder
+/// gets the log's path after it, as in Event Viewer.
+pub fn tree_paths(session: &Session, channels: &[(String, TreeInfo)]) -> Vec<Vec<String>> {
+    let mut publishers: std::collections::HashMap<String, Option<PublisherLogs>> = std::collections::HashMap::new();
+    let mut seen = std::collections::HashSet::new();
+    channels
+        .iter()
+        .map(|(name, info)| {
+            let mut path = filed_path(session, &mut publishers, name, info);
+            if !seen.insert(path.join("\\").to_lowercase())
+                && let Some(leaf) = path.last_mut()
+            {
+                *leaf = format!("{leaf} ({name})");
+            }
+            path
+        })
+        .collect()
+}
+
+fn filed_path(
+    session: &Session,
+    publishers: &mut std::collections::HashMap<String, Option<PublisherLogs>>,
+    name: &str,
+    info: &TreeInfo,
+) -> Vec<String> {
+    if info.classic {
+        return classic_display_name(session, name).map_or_else(|| tree_path(name, Filing::Classic), |d| vec![d]);
+    }
+    let owner = info.owning_publisher.as_str();
+    let logs = if owner.is_empty() {
+        None
+    } else {
+        publishers.entry(owner.to_lowercase()).or_insert_with(|| publisher_logs(session, owner)).as_ref()
+    };
+    match logs.and_then(|l| l.declared.iter().find(|(p, _)| p.eq_ignore_ascii_case(name)).map(|(_, n)| (l, n))) {
+        Some((l, n)) => tree_path(name, Filing::Declared { publisher: owner, display: &l.display, name: n }),
+        None => tree_path(name, Filing::Undeclared { owner }),
+    }
+}
+
+/// A publisher name as Company, Product and Component, split at its first two dashes; None
+/// without two dashes that each follow something ("Microsoft-IE", "OpenSSH").
+fn publisher_parts(name: &str) -> Option<[&str; 3]> {
+    let (company, rest) = name.split_once('-').filter(|(c, _)| !c.is_empty())?;
+    let (product, component) = rest.split_once('-').filter(|(p, _)| !p.is_empty())?;
+    Some([company, product, component])
+}
+
+fn strip_prefix_ignore_case<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    if prefix.is_empty() {
+        return None;
+    }
+    s.get(..prefix.len()).filter(|h| h.eq_ignore_ascii_case(prefix)).map(|_| &s[prefix.len()..])
 }
 
 /// The names Event Viewer shows for the classic logs whose channel names differ.

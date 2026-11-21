@@ -26,7 +26,7 @@ commands, conventions and the traps. This file explains how the code is put toge
 | --- | --- |
 | `wevt` | The raw Windows Event Log API: handles closed on drop, `Error`, rendering variant values, string helpers (`wz`, `from_wide`). |
 | `session` | A connection to this computer or a remote one, with caches of publisher metadata and of level/task/opcode/keyword names; `event_fields` reads an event's field names from its publisher's template. `Session::fork` gives a thread its own metadata handles. |
-| `channels` | Listing logs, their type and state, log properties and settings, clearing, exporting to .evtx, the tree path of a channel name. |
+| `channels` | Listing logs, their type and state, log properties and settings, clearing, exporting to .evtx, where each log goes in the tree (under the publisher that declares it, as in Event Viewer). |
 | `query` | `EventRecord`, `Target` (what to read) and `Origin` (where one event can be read again). `load` streams events in batches with the columns only; `fill_messages` formats the messages on several threads. |
 | `filter` | `Filter` (the Filter Current Log fields) to XPath and QueryList XML, event ID lists, the Administrative Events query. |
 | `subscribe` | A pull subscription for live updates. |
