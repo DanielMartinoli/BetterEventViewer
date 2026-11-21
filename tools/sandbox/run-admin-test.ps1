@@ -2,7 +2,7 @@
 .SYNOPSIS
     Tests the administrator features in a fresh Windows Sandbox, with sandbox-mcp's sbx.
 .DESCRIPTION
-    Signs a copy of the x64 bundle with a throwaway self-signed certificate (removed from this PC's
+    Signs a copy of the newest bundle in dist with a throwaway self-signed certificate (removed from this PC's
     store straight after export; only the sandbox trusts it), installs it in a sandbox with no
     network, runs admin-test.ps1 there, copies the results to target\sandbox-out and destroys the
     sandbox.
@@ -10,8 +10,8 @@
     The sandbox runs as an administrator with UAC off, so it tests what the app does elevated,
     not the access-denied messages or Restart as Administrator.
 
-    Build the bundle first: ui\packaging\package.ps1 -Architectures x64. That unregisters a copy
-    registered with -Register, so register it again afterwards if you use one.
+    Build the bundle first: ui\packaging\package.ps1 -Register (without -Register it unregisters
+    a registered copy).
 .PARAMETER Only
     The checks to run (security, properties, enable, clear, task, subscriptions); all by default.
 .PARAMETER Keep
@@ -31,9 +31,10 @@ $sbx = if ($sbx) { $sbx.Source } else {
 if (-not $sbx) { throw 'sbx not found: install sandbox-mcp (see tools\README.md).' }
 
 if (-not $Bundle) {
-    $Bundle = Get-ChildItem (Join-Path $repo 'dist') -Filter 'BetterEventViewer_*_x64.msixbundle' -ErrorAction SilentlyContinue |
-        Where-Object Name -NotLike '*_arm64_x64.msixbundle' | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
-    if (-not $Bundle) { throw 'No x64 bundle in dist: run ui\packaging\package.ps1 -Architectures x64 first.' }
+    # The newest bundle with an x64 package (the sandbox is x64): normally the arm64_x64 one.
+    $Bundle = Get-ChildItem (Join-Path $repo 'dist') -Filter 'BetterEventViewer_*x64.msixbundle' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+    if (-not $Bundle) { throw 'No bundle in dist: run ui\packaging\package.ps1 first.' }
 }
 $hostArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
 $signtool = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.windows.sdk.buildtools\*\bin\*\$hostArch\signtool.exe" -ErrorAction SilentlyContinue |

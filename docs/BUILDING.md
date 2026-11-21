@@ -64,8 +64,9 @@ same files in `target\`.
 ## MSIX package
 
 Double-click `Build-Package.cmd`, or run `ui\packaging\package.ps1`. It runs the tests, builds the
-release executable and writes `dist\BetterEventViewer_<version>_x64.msixbundle` (about 24 MB) in
-about 30 seconds.
+release executables for x64 and arm64 and writes one bundle with both,
+`dist\BetterEventViewer_<version>_arm64_x64.msixbundle` (about 47 MB), in about a minute and a
+half. Each PC installs only its own architecture's package.
 
 - **Self-contained.** The Windows App SDK runtime the app uses (WinUI 3, Foundation,
   InteractiveExperiences and DWriteCore, from Windows App SDK 2.5.1) is inside the package: its
@@ -87,12 +88,12 @@ about 30 seconds.
 | `-Register` | Installs the built package folder for the current user (needs Developer Mode, see below). |
 | `-Version 0.2.0.0` | The package version. Default: the version in `Cargo.toml`, with `.0` added. |
 | `-Publisher "CN=…"` | The publisher in the package identity; it must match the signing certificate's subject. |
-| `-Architectures x64, arm64` | What to build and bundle. Default: x64, or both with `-Store`. |
+| `-Architectures x64` | What to build and bundle. Default: x64 and arm64. |
 | `-SkipTests` | Skips the tests before building. |
 | `-Store` | Builds the bundle for Partner Center (see [STORE.md](STORE.md)). |
 
-Pass a list of architectures from a PowerShell prompt (`.\ui\packaging\package.ps1 -Architectures
-x64, arm64`); `powershell -File` can't pass lists.
+x64 alone is for a PC without the arm64 build tools below. To pass a list of architectures, run
+the script from a PowerShell prompt; `powershell -File` can't pass lists.
 
 ### Arm (arm64)
 
@@ -103,8 +104,7 @@ tools** component (Visual Studio Installer > Modify > Individual components) and
 rustup target add aarch64-pc-windows-msvc
 ```
 
-A bundle with both architectures is about 47 MB; each PC installs only its own architecture's
-package. An x64 PC can't run the arm64 build, so test it on an Arm PC.
+An x64 PC can't run the arm64 build, so test it on an Arm PC.
 
 ## Installing a build
 

@@ -42,8 +42,7 @@
   </PropertyGroup>
   <Import Project="..\..\tools\build\Cargo.props" />
   <PropertyGroup>
-    <PackageArchitectures Condition="'$(Platform)' == 'ARM64'"> -Architectures x64, arm64</PackageArchitectures>
-    <NMakeBuildCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; '$(RepoRoot)ui\packaging\package.ps1' -Register$(PackageArchitectures)"</NMakeBuildCommandLine>
+    <NMakeBuildCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; '$(RepoRoot)ui\packaging\package.ps1' -Register"</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>$(NMakeBuildCommandLine)</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine></NMakeCleanCommandLine>
   </PropertyGroup>

@@ -30,9 +30,10 @@
     it when it publishes it. See docs/STORE.md.
 
 .PARAMETER Architectures
-    The architectures to build and bundle. Default: x64, or x64 and arm64 with -Store. Both are
-    built with the MSVC toolchain; arm64 needs Visual Studio's MSVC ARM64 build tools and the
-    Rust target aarch64-pc-windows-msvc (rustup target add aarch64-pc-windows-msvc).
+    The architectures to build and bundle. Default: x64 and arm64, in one bundle that installs
+    natively on both kinds of PC. Both are built with the MSVC toolchain; arm64 needs Visual
+    Studio's MSVC ARM64 build tools and the Rust target aarch64-pc-windows-msvc (rustup target
+    add aarch64-pc-windows-msvc). -Architectures x64 builds only x64, without those.
 
 .PARAMETER Version
     The package version (four numbers). Default: the version in ui\Cargo.toml, with .0 added.
@@ -55,12 +56,12 @@
 .EXAMPLE
     .\package.ps1 -Store
 .EXAMPLE
-    .\package.ps1 -Architectures x64, arm64 -SkipTests
+    .\package.ps1 -Architectures x64 -SkipTests
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('x64', 'arm64')]
-    [string[]]$Architectures = @('x64'),
+    [string[]]$Architectures = @('x64', 'arm64'),
     [string]$Version,
     [string]$Name = 'BetterEventViewer',
     # The subject of the certificate the bundle will be signed with.
@@ -188,8 +189,6 @@ if ($Store) {
     $Publisher = $identity.Publisher
     $PublisherDisplayName = $identity.PublisherDisplayName
     if (-not $PSBoundParameters.ContainsKey('OutDir')) { $OutDir = Join-Path $OutDir 'store' }
-    # Native on Arm PCs too, rather than x64 under emulation.
-    if (-not $PSBoundParameters.ContainsKey('Architectures')) { $Architectures = @('x64', 'arm64') }
 }
 $archList = ($Architectures | Sort-Object -Unique)
 Write-Host "BetterEventViewer $Version for $($archList -join ', ')" -ForegroundColor White
