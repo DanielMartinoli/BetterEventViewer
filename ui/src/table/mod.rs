@@ -20,6 +20,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 use windows_core::Interface;
+use winui3::Microsoft::UI::Xaml::Controls::Primitives::ScrollBar;
 use winui3::Microsoft::UI::Xaml::Controls::Primitives::ToggleButton;
 use winui3::Microsoft::UI::Xaml::Controls::{Button, Control, Grid, ListBox, ScrollViewer, TextBlock};
 use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement};
@@ -111,6 +112,10 @@ pub struct Table {
     pub scroller: ScrollViewer,
     pub grid: RefCell<Option<Grid>>,
     pub list: RefCell<Option<ListBox>>,
+    /// The list's vertical scroll bar (from its template, once loaded) and how far it is
+    /// moved to stay at the pane's edge while the table scrolls sideways.
+    vbar: RefCell<Option<ScrollBar>>,
+    vbar_shift: Cell<f32>,
     holders: RefCell<Vec<FrameworkElement>>,
     headers: RefCell<Vec<Button>>,
     glyphs: RefCell<Vec<TextBlock>>,
@@ -171,6 +176,8 @@ impl Table {
             scroller: find(fe, "TableScroller"),
             grid: RefCell::new(None),
             list: RefCell::new(None),
+            vbar: RefCell::new(None),
+            vbar_shift: Cell::new(0.0),
             holders: RefCell::new(Vec::new()),
             headers: RefCell::new(Vec::new()),
             glyphs: RefCell::new(Vec::new()),

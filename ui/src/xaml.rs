@@ -28,6 +28,54 @@ pub fn find<T: Interface>(root: &FrameworkElement, name: &str) -> T {
     root.FindName(&HSTRING::from(name)).and_then(|e| e.cast()).unwrap_or_else(|e| panic!("element {name} not found: {e:?}"))
 }
 
+use crate::a11y::Slots;
+
+// The projection has no VisualTreeHelper, so its statics are called through the vtable
+// (IID and slots from Microsoft.UI.Xaml.winmd, `tools/winmd-interface.ps1`).
+windows_core::imp::define_interface!(IVisualTreeHelperStatics, Slots, 0x5aece43c_7651_5bb5_855c_2198496e455e);
+struct VisualTreeHelper;
+impl windows_core::RuntimeName for VisualTreeHelper {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Media.VisualTreeHelper";
+}
+const GET_CHILD: usize = 10;
+const GET_CHILDREN_COUNT: usize = 11;
+
+/// The first element of type `T` under `root` in the visual tree (breadth first) that
+/// `accept` takes, such as a scroll bar in a control's template. None until the template
+/// has been applied.
+pub fn descendant<T: Interface>(root: &impl Interface, accept: impl Fn(&T) -> bool) -> Option<T> {
+    use std::ffi::c_void;
+    use windows_core::HRESULT;
+    use winui3::Microsoft::UI::Xaml::DependencyObject;
+    type Count = unsafe extern "system" fn(*mut c_void, *mut c_void, *mut i32) -> HRESULT;
+    type Child = unsafe extern "system" fn(*mut c_void, *mut c_void, i32, *mut *mut c_void) -> HRESULT;
+    let statics = windows_core::factory::<VisualTreeHelper, IVisualTreeHelperStatics>().ok()?;
+    let vt = |i: usize| unsafe { *(*(statics.as_raw() as *const *const *const c_void)).add(i) };
+    let count = unsafe { std::mem::transmute::<*const c_void, Count>(vt(GET_CHILDREN_COUNT)) };
+    let child = unsafe { std::mem::transmute::<*const c_void, Child>(vt(GET_CHILD)) };
+    let mut queue = std::collections::VecDeque::from([root.cast::<DependencyObject>().ok()?]);
+    while let Some(node) = queue.pop_front() {
+        let mut n = 0;
+        if unsafe { count(statics.as_raw(), node.as_raw(), &mut n) }.is_err() {
+            continue;
+        }
+        for i in 0..n {
+            let mut raw = std::ptr::null_mut();
+            if unsafe { child(statics.as_raw(), node.as_raw(), i, &mut raw) }.is_err() || raw.is_null() {
+                continue;
+            }
+            let c = unsafe { DependencyObject::from_raw(raw) };
+            if let Ok(t) = c.cast::<T>()
+                && accept(&t)
+            {
+                return Some(t);
+            }
+            queue.push_back(c);
+        }
+    }
+    None
+}
+
 /// Escapes text for an attribute value: XML's special characters, line breaks (which an
 /// attribute would turn into spaces), `$` (so text is never taken for a `$(key)`), and a
 /// leading `{`, which XAML would read as a markup extension.

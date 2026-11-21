@@ -10,7 +10,8 @@ use evtcore::{EventRecord, time};
 use std::collections::HashMap;
 use windows::System::VirtualKey;
 use windows_core::{IInspectable, Interface};
-use winui3::Microsoft::UI::Xaml::Controls::{Button, Grid, ListBox};
+use winui3::Microsoft::UI::Xaml::Controls::Primitives::ScrollBar;
+use winui3::Microsoft::UI::Xaml::Controls::{Button, Grid, ListBox, Orientation};
 use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement, Visibility};
 
 fn guid_text(g: Option<u128>) -> String {
@@ -35,7 +36,16 @@ impl Main {
             .scroller
             .cast::<FrameworkElement>()?
             .LayoutUpdated(|_, _| {
-                app().fit_table_width();
+                let m = app();
+                m.fit_table_width();
+                m.pin_vertical_bar();
+                Ok(())
+            })?
+            .forget();
+        self.table
+            .scroller
+            .ViewChanged(|_, _| {
+                app().pin_vertical_bar();
                 Ok(())
             })?
             .forget();
@@ -190,6 +200,17 @@ impl Main {
             }
         }
         self.wire_list(&list)?;
+        *self.table.vbar.borrow_mut() = None;
+        rt::keep(list.cast::<FrameworkElement>()?.Loaded(|s, _| {
+            let vertical = |b: &ScrollBar| b.Orientation().is_ok_and(|o| o == Orientation::Vertical);
+            if let Some(bar) = s.as_ref().and_then(|l| xaml::descendant::<ScrollBar>(l, vertical)) {
+                let m = app();
+                m.table.vbar_shift.set(0.0);
+                *m.table.vbar.borrow_mut() = Some(bar);
+                m.pin_vertical_bar();
+            }
+            Ok(())
+        }));
         list.SetItemsSource(&self.table.vlist.source)?;
         self.table.scroller.SetContent(&grid)?;
         *self.table.grid.borrow_mut() = Some(grid);
@@ -197,6 +218,22 @@ impl Main {
         self.apply_column_widths();
         self.update_sort_glyphs();
         Ok(())
+    }
+
+    /// The table scrolls sideways as a whole (header and list together), which would take the
+    /// list's vertical scroll bar, at the table's far edge, out of view. So the bar is moved
+    /// back to the edge of what is in view. (Translation moves where it is hit, too.)
+    fn pin_vertical_bar(&self) {
+        let Some(bar) = self.table.vbar.borrow().clone() else { return };
+        let Some(grid) = self.table.grid.borrow().clone() else { return };
+        let s = &self.table.scroller;
+        let (offset, viewport) = (s.HorizontalOffset().unwrap_or(0.0), s.ViewportWidth().unwrap_or(0.0));
+        let width = grid.ActualWidth().unwrap_or(0.0);
+        let shift = if viewport > 0.0 { (offset + viewport - width).min(0.0) as f32 } else { 0.0 };
+        if (shift - self.table.vbar_shift.get()).abs() > 0.25 {
+            self.table.vbar_shift.set(shift);
+            let _ = bar.SetTranslation(windows_numerics::Vector3 { x: shift, y: 0.0, z: 0.0 });
+        }
     }
 
     /// The height of the list's rows follows the system's text size.

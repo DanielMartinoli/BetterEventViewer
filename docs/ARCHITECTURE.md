@@ -122,7 +122,8 @@ The projection (`winio-winui3`) is a subset of WinUI and there is no markup comp
   for a row only when XAML scrolls it into view. Do not hold a `RefCell` borrow across
   `vlist.reset()`: XAML calls back synchronously.
 - Where a WinUI type or interface is missing from the projection but its factory or IID is
-  known, it is called through the vtable: see `window::set_resize_cursor` and `a11y`. The
+  known, it is called through the vtable: see `window::set_resize_cursor`, `a11y` and
+  `xaml::descendant` (VisualTreeHelper, for parts of a control's template). The
   slots come from the WinUI metadata (`tools/winmd-interface.ps1`), never from memory.
 
 ### Text
