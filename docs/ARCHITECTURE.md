@@ -65,7 +65,8 @@ something is done, find the module for the subject, not a class.
 | `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
 | `details` | The event details view, used by the preview pane and the Event Properties dialog. |
 | `xml_view` | Highlighted XML with line numbers: a TextBlock coloured by TextHighlighters (one per kind of token, theme brushes `Xml…Brush`). The XML tabs and the Filter dialog's read-only query. |
-| `overview` | The other content panels: Overview and Summary, and the folder view. Opening tree nodes. |
+| `overview` | The other content panels: Overview and Summary, and the folder view. Opening tree nodes, and what the command line asks for at startup. |
+| `cmdline` | Reading Event Viewer's command line (`[computer] /c: /l: /v: /f: /?`), pure logic. |
 | `history` | The Overview's Restarts and shutdowns and App crashes sections, each row a link to its event (`reveal_event`). |
 | `subscriptions` | The Subscriptions page (the tree node), in the overview's scrolling panel. |
 | `commands/` | What the menus, toolbar and shortcuts do: `menus`, `views`, `files`, `logs`, `events`, `session`, `tasks` (Attach Task), `subscriptions`. |

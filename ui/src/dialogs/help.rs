@@ -1,4 +1,5 @@
-//! Search and Shortcuts (the search syntax and the keyboard shortcuts) and About.
+//! Search and Shortcuts (the search syntax and the keyboard shortcuts), Command Line and
+//! About.
 
 use super::Dialogs;
 use crate::strings;
@@ -6,26 +7,90 @@ use crate::xaml::{esc, load};
 use winui3::Microsoft::UI::Xaml::Controls::{ContentDialogButton, ContentDialogResult};
 use winui3::Microsoft::UI::Xaml::UIElement;
 
-impl Dialogs {
-    pub async fn search_help(&self) {
-        let table = |rows: &[(&str, &str)], mono: bool| -> String {
-            let defs: String = rows.iter().map(|_| r#"<RowDefinition Height="Auto" />"#).collect();
-            let cells: String = rows
-                .iter()
-                .enumerate()
-                .map(|(i, (k, v))| {
-                    let font = if mono { r#" FontFamily="Cascadia Mono, Consolas" FontSize="13""# } else { r#" FontWeight="SemiBold""# };
-                    format!(
-                        r#"<TextBlock Grid.Row="{i}" Text="{}"{font} VerticalAlignment="Top" TextWrapping="Wrap" /><TextBlock Grid.Row="{i}" Grid.Column="1" Text="{}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
-                        esc(k),
-                        esc(v)
-                    )
-                })
-                .collect();
+/// What to type in the search box (its examples are translated).
+const MONO: &str = r#"FontFamily="Cascadia Mono, Consolas" FontSize="13""#;
+/// A command line: typed left to right in every language, so it reads that way in a
+/// right-to-left window too (from the start of the line, like the text around it).
+const CODE: &str = r#"FontFamily="Cascadia Mono, Consolas" FontSize="13" FlowDirection="LeftToRight" HorizontalAlignment="Left" IsTextSelectionEnabled="True""#;
+/// A key.
+const KEY: &str = r#"FontWeight="SemiBold""#;
+
+/// A help table: what to type or press on the left (in `style`: `MONO`, `CODE` or `KEY`),
+/// what it does on the right.
+fn table(rows: &[(&str, &str)], style: &str) -> String {
+    let defs: String = rows.iter().map(|_| r#"<RowDefinition Height="Auto" />"#).collect();
+    let cells: String = rows
+        .iter()
+        .enumerate()
+        .map(|(i, (k, v))| {
             format!(
-                r#"<Grid ColumnSpacing="20" RowSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="160" MaxWidth="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions>{defs}</Grid.RowDefinitions>{cells}</Grid>"#
+                r#"<TextBlock Grid.Row="{i}" Text="{}" {style} VerticalAlignment="Top" TextWrapping="Wrap" /><TextBlock Grid.Row="{i}" Grid.Column="1" Text="{}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
+                esc(k),
+                esc(v)
             )
-        };
+        })
+        .collect();
+    format!(
+        r#"<Grid ColumnSpacing="20" RowSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="160" MaxWidth="260" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions>{defs}</Grid.RowDefinitions>{cells}</Grid>"#
+    )
+}
+
+impl Dialogs {
+    /// Command Line: the switches BetterEventViewer takes (Event Viewer's), with examples.
+    /// `problem` says why the command line it was started with was not used.
+    pub async fn command_line(&self, problem: Option<&str>) {
+        let (computer, log, file, query) =
+            (tr!("cmdline.arg.computer"), tr!("cmdline.arg.log"), tr!("cmdline.arg.file"), tr!("cmdline.arg.query"));
+        let syntax = format!("BetterEventViewer [{computer}] [/c:{log}] [/l:{file}] [/v:{file}] [/f:{query}] [/?]");
+        let switches = table(
+            &[
+                (computer, tr!("cmdline.switch.computer")),
+                (&format!("/c:{log}"), tr!("cmdline.switch.c")),
+                (&format!("/l:{file}"), tr!("cmdline.switch.l")),
+                (&format!("/v:{file}"), tr!("cmdline.switch.v")),
+                (&format!("/f:{query}"), tr!("cmdline.switch.f")),
+                ("/?", tr!("cmdline.switch.help")),
+            ],
+            CODE,
+        );
+        // Each example: what it opens, then the command to copy.
+        let examples: String = [
+            (tr!("cmdline.example.errors"), r#"BetterEventViewer /c:System /f:"*[System[(Level=2)]]""#),
+            (tr!("cmdline.example.remote"), "BetterEventViewer SERVER01 /c:Application"),
+            (tr!("cmdline.example.file"), r#"BetterEventViewer /l:"D:\Logs\System.evtx""#),
+        ]
+        .iter()
+        .map(|(what, command)| {
+            format!(
+                r#"<StackPanel Spacing="2"><TextBlock Text="{}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" /><TextBlock Text="{}" {CODE} TextWrapping="Wrap" /></StackPanel>"#,
+                esc(what),
+                esc(command)
+            )
+        })
+        .collect();
+        let notice = problem.map_or(String::new(), |p| {
+            format!(r#"<InfoBar IsOpen="True" IsClosable="False" Severity="Error" Title="$(cmdline.problem)" Message="{}" />"#, esc(p))
+        });
+        let panel: UIElement = load(&format!(
+            r#"<StackPanel {{NS}} Spacing="12" Width="620">
+                {notice}
+                <TextBlock Text="$(cmdline.intro)" TextWrapping="Wrap" />
+                <TextBlock Text="{}" {CODE} TextWrapping="Wrap" />
+                <TextBlock Text="$(cmdline.switches)" Style="{{StaticResource Section}}" Margin="0,8,0,0" />
+                {switches}
+                <TextBlock Text="$(cmdline.rule)" Style="{{StaticResource Hint}}" />
+                <TextBlock Text="$(cmdline.examples)" Style="{{StaticResource Section}}" Margin="0,8,0,0" />
+                <StackPanel Spacing="10">{examples}</StackPanel>
+            </StackPanel>"#,
+            esc(&syntax)
+        ))
+        .ok()
+        .unwrap_or_else(|| Self::text(&syntax));
+        let d = self.create(tr!("cmdline.title"), &panel, None, tr!("button.close"), Some(720.0));
+        self.show(&d).await;
+    }
+
+    pub async fn search_help(&self) {
         // The left column is what to type: search syntax is the same in every language (the
         // word examples are translated), and keys are named as the language names them.
         let k = strings::keys;
@@ -40,7 +105,7 @@ impl Dialogs {
                 (tr!("help.syntax.phrase.example"), tr!("help.syntax.phrase")),
                 (tr!("help.syntax.exclude.example"), tr!("help.syntax.exclude")),
             ],
-            true,
+            MONO,
         );
         let rows: Vec<(String, String)> = vec![
             (k("Ctrl+F"), tr!("help.key.search", key = k("Ctrl+E"))),
@@ -59,7 +124,7 @@ impl Dialogs {
             (format!("{} / {}", k("Ctrl+S"), k("Ctrl+O")), tr!("help.key.files").to_string()),
         ];
         let rows: Vec<(&str, &str)> = rows.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
-        let keys = table(&rows, false);
+        let keys = table(&rows, KEY);
         let panel: UIElement = load(&format!(
             r#"<StackPanel {{NS}} Spacing="12" Width="620">
                 <TextBlock Text="$(help.intro)" TextWrapping="Wrap" />

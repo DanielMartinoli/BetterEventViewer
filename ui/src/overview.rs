@@ -55,6 +55,11 @@ struct SummaryRow {
 /// The folder view. `{W1}`… are the column widths, which follow the system's text size.
 const FOLDER: &str = include_str!("markup/folder_view.xaml");
 
+/// A file's name without its folder, for dialog titles.
+fn file_name(path: &str) -> String {
+    std::path::Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned())
+}
+
 /// A file size as Windows writes it.
 pub fn size_text(bytes: u64) -> String {
     strings::size(bytes)
@@ -190,38 +195,134 @@ impl Main {
         }
     }
 
-    /// Opens what the command line asks for (like eventvwr's /c: and /l: switches), else
-    /// the node shown last time.
+    /// Opens what the command line asks for (the same as Event Viewer's, see `cmdline`),
+    /// else the node shown last time.
     pub async fn open_startup(&self) {
-        let args: Vec<String> = std::env::args().skip(1).collect();
-        for a in &args {
-            let lower = a.to_ascii_lowercase();
-            if let Some(c) = lower.strip_prefix("/c:").map(|_| &a[3..]) {
-                if let Some(n) = self.nav.find_channel(c.trim_matches('"')) {
+        let raw: Vec<String> = std::env::args().skip(1).collect();
+        // Help, with why the command line was not used when it cannot be.
+        let (args, help) = match crate::cmdline::Args::parse(&raw, |a| std::path::Path::new(a).is_file()) {
+            Ok(a) => {
+                let help = a.help.then_some(None);
+                (a, help)
+            }
+            Err(p) => {
+                let why = match p {
+                    crate::cmdline::Problem::Unknown(a) => tr!("cmdline.error.unknown", arg = a),
+                    crate::cmdline::Problem::Exclusive => tr!("cmdline.error.exclusive").to_string(),
+                    crate::cmdline::Problem::Filter => tr!("cmdline.error.filter").to_string(),
+                };
+                (crate::cmdline::Args::default(), Some(Some(why)))
+            }
+        };
+        self.open_args(&args).await;
+        // Over the logs shown meanwhile.
+        if let Some(problem) = help {
+            self.dialogs.command_line(problem.as_deref()).await;
+        }
+    }
+
+    /// A file named on the command line that is not there: says so, over the node shown last
+    /// time.
+    async fn file_missing(&self, path: &str) -> bool {
+        if std::path::Path::new(path).is_file() {
+            return false;
+        }
+        self.open_last_node();
+        self.dialogs.message(&tr!("cmdline.open.title", name = file_name(path)), &tr!("cmdline.file.missing", path = path)).await;
+        true
+    }
+
+    /// The tree node of the log /c: names. An analytic or debug log is hidden until those are
+    /// shown: asked for by name, it shows them (as View > Show Analytic and Debug Logs does).
+    fn find_log(&self, log: &str) -> Option<Rc<Node>> {
+        if let Some(n) = self.nav.find_channel(log) {
+            return Some(n);
+        }
+        let hidden =
+            !self.nav.show_trace.get() && self.nav.channels.borrow().iter().any(|(n, t, ..)| n.eq_ignore_ascii_case(log) && t.is_trace());
+        if !hidden {
+            return None;
+        }
+        self.nav.show_trace.set(true);
+        if let Some(m) = &self.menu_items.borrow().analytic {
+            let _ = m.SetIsChecked(true);
+        }
+        self.build_tree();
+        self.nav.find_channel(log)
+    }
+
+    async fn open_args(&self, args: &crate::cmdline::Args) {
+        let remote = args.computer.as_deref().filter(|c| !crate::cmdline::is_this_computer(c));
+        if let Some(c) = remote
+            && !self.connect_to(c, false).await
+        {
+            // Not connected: this computer's logs, without the rest of the command line.
+            return self.open_last_node();
+        }
+        let filter = args.filter.as_deref();
+        if let Some(c) = &args.channel {
+            match self.find_log(c) {
+                Some(n) => {
                     self.select_node(&n, true);
-                    self.focus_tree();
-                    return;
+                    self.apply_startup_filter(filter);
                 }
-            } else if let Some(f) = lower.strip_prefix("/l:").map(|_| &a[3..]) {
-                self.open_log_file(f.trim_matches('"'));
-                self.focus_tree();
-                return;
-            } else if let Some(f) = lower.strip_prefix("/v:").map(|_| &a[3..]) {
-                if let Some(v) = evtcore::views::read(std::path::Path::new(f.trim_matches('"'))) {
-                    self.show_events(Current {
-                        key: format!("view:{}", v.file.display()),
-                        title: v.name.clone(),
-                        base: Base::List(v.query.clone()),
-                        filter: Default::default(),
-                        custom_xml: None,
-                    });
-                    return;
+                None => {
+                    self.open_last_node();
+                    return self.dialogs.message(tr!("cmdline.log.title"), &tr!("cmdline.log.missing", log = c)).await;
                 }
-            } else if !a.starts_with('/') && std::path::Path::new(a).is_file() {
-                self.open_log_file(a);
+            }
+        } else if let Some(f) = &args.log_file {
+            if self.file_missing(f).await {
                 return;
             }
+            self.open_log_file(f);
+            self.apply_startup_filter(filter);
+        } else if let Some(f) = &args.view_file {
+            if self.file_missing(f).await {
+                return;
+            }
+            match evtcore::views::read(std::path::Path::new(f)) {
+                Some(v) => self.show_events(Current {
+                    key: format!("view:{}", v.file.display()),
+                    title: v.name.clone(),
+                    base: Base::List(v.query.clone()),
+                    filter: v.filter.clone().unwrap_or_default(),
+                    custom_xml: None,
+                }),
+                None => {
+                    self.open_last_node();
+                    self.dialogs.message(&tr!("cmdline.open.title", name = file_name(f)), tr!("cmdline.view.invalid")).await;
+                }
+            }
+        } else if let Some(q) = filter {
+            // A query on its own.
+            self.show_events(Current {
+                key: "query:cmdline".into(),
+                title: tr!("cmdline.query").into(),
+                base: Base::List(q.to_string()),
+                filter: Default::default(),
+                custom_xml: None,
+            });
+        } else if remote.is_none() {
+            // (Connecting opened the other computer's overview already.)
+            self.open_last_node();
         }
+        self.focus_tree();
+    }
+
+    /// /f: with /c: or /l:: filters the log just opened with an XPath query (or a whole
+    /// QueryList), as a custom filter that Clear Filter removes.
+    fn apply_startup_filter(&self, filter: Option<&str>) {
+        let (Some(f), Some(cur)) = (filter, self.current()) else { return };
+        let xml = if crate::cmdline::is_query_list(f) {
+            f.to_string()
+        } else {
+            evtcore::filter::query_list(&cur.paths(), &evtcore::xml::escape(f), None)
+        };
+        self.set_filter(Default::default(), Some(xml));
+    }
+
+    fn open_last_node(&self) {
         let last = settings::get(settings::key::LAST_NODE).unwrap_or_else(|| "overview".into());
         let node = self.nav.find_key(&last).or_else(|| self.nav.root.borrow().clone());
         if let Some(n) = node {

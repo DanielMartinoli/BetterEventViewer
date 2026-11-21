@@ -28,13 +28,20 @@ const LOGON_ERRORS: [u32; 8] = [
 impl Main {
     pub async fn connect(self: Rc<Self>) {
         let Some((computer, other_user)) = self.dialogs.connect(self.hwnd).await else { return };
+        self.connect_to(&computer, other_user).await;
+    }
+
+    /// Connects to another computer and shows its logs; false when that did not happen
+    /// (cancelled, or the computer could not be reached).
+    pub async fn connect_to(&self, computer: &str, other_user: bool) -> bool {
+        let computer = computer.to_string();
         // With "Connect as another user", ask first; otherwise try the current account and
         // ask only if it is refused. The prompt shows why it is asking again.
         let mut creds: Option<Arc<platform::Credentials>> = None;
         if other_user {
             match self.ask_credentials(&computer, 0).await {
                 Some(c) => creds = Some(c),
-                None => return,
+                None => return false,
             }
         }
         loop {
@@ -47,7 +54,10 @@ impl Main {
                 })
                 .await;
             match r {
-                Ok(s) => return self.switch_session(s).await,
+                Ok(s) => {
+                    self.switch_session(s).await;
+                    return true;
+                }
                 // Access denied, wrong user name or password, password expired or must change,
                 // account locked or disabled: ask for (other) credentials.
                 Err(e) if LOGON_ERRORS.contains(&e.0) => {
@@ -55,10 +65,13 @@ impl Main {
                     let reason = if e.0 == ERROR_INVALID_PASSWORD { ERROR_LOGON_FAILURE } else { e.0 };
                     match self.ask_credentials(&computer, reason).await {
                         Some(c) => creds = Some(c),
-                        None => return,
+                        None => return false,
                     }
                 }
-                Err(e) => return self.dialogs.message(&tr!("connect.error", computer = computer), &e.to_string()).await,
+                Err(e) => {
+                    self.dialogs.message(&tr!("connect.error", computer = computer), &e.to_string()).await;
+                    return false;
+                }
             }
         }
     }
@@ -110,6 +123,10 @@ impl Main {
 
     pub async fn show_help(self: Rc<Self>) {
         self.dialogs.search_help().await;
+    }
+
+    pub async fn show_command_line(self: Rc<Self>) {
+        self.dialogs.command_line(None).await;
     }
 
     pub(super) async fn about(self: Rc<Self>) {

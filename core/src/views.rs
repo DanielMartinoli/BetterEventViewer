@@ -37,6 +37,11 @@ const FILTER_MARK: &str = "BetterEventViewer-Filter:";
 pub fn read(path: &Path) -> Option<CustomView> {
     let text = read_text(path)?;
     let root = xml::parse(&text)?;
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    // A query file: a QueryList on its own, named after the file.
+    if root.name.eq_ignore_ascii_case("QueryList") {
+        return Some(CustomView { file: path.to_path_buf(), name: stem, query: xml::to_string(&root), ..Default::default() });
+    }
     let node = root.child("QueryConfig").and_then(|q| q.child("QueryNode")).or_else(|| root.child("QueryNode"))?;
     let query = node.child("QueryList").map(xml::to_string)?;
     let filter = text
@@ -44,7 +49,6 @@ pub fn read(path: &Path) -> Option<CustomView> {
         .map(|i| &text[i + FILTER_MARK.len()..])
         .and_then(|rest| rest.split("-->").next())
         .map(|s| Filter::decode(&s.trim().replace("%2D%2D", "--")));
-    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     Some(CustomView {
         file: path.to_path_buf(),
         name: node.child("Name").map(|n| n.all_text().trim().to_string()).filter(|n| !n.is_empty()).unwrap_or(stem),

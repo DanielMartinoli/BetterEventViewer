@@ -115,6 +115,7 @@
   <data name="menu.view.theme.dark" xml:space="preserve"><value>&amp;Dark</value></data>
   <data name="menu.help" xml:space="preserve"><value>&amp;Help</value></data>
   <data name="menu.help.search" xml:space="preserve"><value>&amp;Search and Shortcuts</value></data>
+  <data name="menu.help.cmdline" xml:space="preserve"><value>&amp;Command Line</value></data>
   <data name="menu.help.about" xml:space="preserve"><value>&amp;About BetterEventViewer</value></data>
 
   <!-- Context menus -->
@@ -710,4 +711,34 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="credentials.caption" xml:space="preserve"><value>Connect to {computer}</value></data>
   <data name="credentials.message" xml:space="preserve"><value>Enter the credentials of an account that can read the event logs on {computer}.</value></data>
   <data name="credentials.error" xml:space="preserve"><value>Cannot ask for credentials</value></data>
+
+  <!-- The command line (the same switches as the Windows Event Viewer's) -->
+  <data name="cmdline.title" xml:space="preserve"><value>Command Line</value></data>
+  <data name="cmdline.intro" xml:space="preserve"><value>Start BetterEventViewer from a command prompt or Run with the same switches as the Windows Event Viewer. Put a value with spaces in double quotes.</value></data>
+  <data name="cmdline.arg.computer" xml:space="preserve"><value>computer</value><comment>A placeholder in the command line's syntax (BetterEventViewer [computer] /c:log …): one lowercase word, no spaces.</comment></data>
+  <data name="cmdline.arg.log" xml:space="preserve"><value>log</value><comment>A placeholder in the command line's syntax: one lowercase word, no spaces.</comment></data>
+  <data name="cmdline.arg.file" xml:space="preserve"><value>file</value><comment>A placeholder in the command line's syntax: one lowercase word, no spaces.</comment></data>
+  <data name="cmdline.arg.query" xml:space="preserve"><value>query</value><comment>A placeholder in the command line's syntax: one lowercase word, no spaces.</comment></data>
+  <data name="cmdline.switches" xml:space="preserve"><value>Switches</value></data>
+  <data name="cmdline.switch.computer" xml:space="preserve"><value>Show the logs of another computer, for example SERVER01</value></data>
+  <data name="cmdline.switch.c" xml:space="preserve"><value>Open a log by its full name, for example /c:System</value><comment>Keep /c:System.</comment></data>
+  <data name="cmdline.switch.l" xml:space="preserve"><value>Open a saved log file</value></data>
+  <data name="cmdline.switch.v" xml:space="preserve"><value>Open a custom view or query file</value></data>
+  <data name="cmdline.switch.f" xml:space="preserve"><value>Show only the events that match an XPath query, with /c: or /l:. On its own, open a whole QueryList</value><comment>Keep /c:, /l: and QueryList.</comment></data>
+  <data name="cmdline.switch.help" xml:space="preserve"><value>Show this help</value></data>
+  <data name="cmdline.rule" xml:space="preserve"><value>Use one of /c:, /l: and /v: at a time.</value><comment>Keep the switches.</comment></data>
+  <data name="cmdline.examples" xml:space="preserve"><value>Examples</value></data>
+  <data name="cmdline.example.errors" xml:space="preserve"><value>The errors in the System log</value></data>
+  <data name="cmdline.example.remote" xml:space="preserve"><value>The Application log of SERVER01</value></data>
+  <data name="cmdline.example.file" xml:space="preserve"><value>A saved log file</value></data>
+  <data name="cmdline.problem" xml:space="preserve"><value>The command line was not used</value></data>
+  <data name="cmdline.error.unknown" xml:space="preserve"><value>{arg} is not one of the switches below.</value></data>
+  <data name="cmdline.error.exclusive" xml:space="preserve"><value>/c:, /l: and /v: cannot be used together.</value><comment>Keep the switches.</comment></data>
+  <data name="cmdline.error.filter" xml:space="preserve"><value>/f: needs /c: or /l: with it, unless it is a whole QueryList.</value><comment>Keep the switches and QueryList.</comment></data>
+  <data name="cmdline.open.title" xml:space="preserve"><value>Cannot open {name}</value><comment>{name} is a file name.</comment></data>
+  <data name="cmdline.log.title" xml:space="preserve"><value>Cannot open the log</value></data>
+  <data name="cmdline.file.missing" xml:space="preserve"><value>There is no file {path}.</value></data>
+  <data name="cmdline.view.invalid" xml:space="preserve"><value>The file is not a custom view or query file, or it cannot be read.</value></data>
+  <data name="cmdline.log.missing" xml:space="preserve"><value>There is no log named {log}. A log's full name is in its Log Properties, for example Microsoft-Windows-PowerShell/Operational.</value></data>
+  <data name="cmdline.query" xml:space="preserve"><value>Query</value><comment>The title of the events opened with /f: on the command line.</comment></data>
 </root>

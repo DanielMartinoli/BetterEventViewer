@@ -309,6 +309,7 @@ impl Main {
         // Help
         let (_, help) = self.bar_item("menu.help")?;
         add(&help, &item("menu.help.search", true, Some("F1"), spawn_cmd(|m| m.show_help())));
+        add(&help, &item("menu.help.cmdline", true, None, spawn_cmd(|m| m.show_command_line())));
         add(&help, &item("menu.help.about", true, None, spawn_cmd(|m| m.about())));
 
         *self.menu_items.borrow_mut() = mi;

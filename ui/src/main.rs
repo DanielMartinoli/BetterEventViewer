@@ -9,6 +9,7 @@
 mod strings;
 
 mod a11y;
+mod cmdline;
 mod commands;
 mod details;
 mod dialogs;

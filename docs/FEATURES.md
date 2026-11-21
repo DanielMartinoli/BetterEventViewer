@@ -43,7 +43,9 @@ Everything the built-in Event Viewer does for logs, with the same names and file
   down, lost power or stopped with a bug check, and why (the reason and comment given, who asked for it, the stop
   code); which apps crashed or hung, with the exception (named, such as *Access violation*) and the faulting module.
   Each row opens the event it was read from.
-- Command line like eventvwr: `/c:<channel>`, `/l:<file>`, `/v:<custom view file>`, or a log file path.
+- **The same command line as Event Viewer** (`eventvwr`): `[computer] [/c:<log>] [/l:<log file>] [/v:<view or query
+  file>] [/f:<filter>] [/?]`. `/f:` filters the log from `/c:` or `/l:` with an XPath query, or on its own opens a
+  QueryList; a log file path on its own opens the file.
 
 Standard Windows dialogs are used where Event Viewer has an equivalent: Open/Save (`IFileDialog`) and Select
 Computer (object picker). Find is the toolbar search box rather than a dialog (Ctrl+F).
