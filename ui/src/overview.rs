@@ -55,6 +55,12 @@ struct SummaryRow {
 /// The folder view. `{W1}`… are the column widths, which follow the system's text size.
 const FOLDER: &str = include_str!("markup/folder_view.xaml");
 
+/// A log saved by Windows XP or Server 2003 (.evt). Windows no longer reads them, and says
+/// only "The request is not supported", so they are refused with a message that says why.
+fn is_old_log_file(path: &str) -> bool {
+    std::path::Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("evt"))
+}
+
 /// A file's name without its folder, for dialog titles.
 fn file_name(path: &str) -> String {
     std::path::Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned())
@@ -228,7 +234,7 @@ impl Main {
             return false;
         }
         self.open_last_node();
-        self.dialogs.message(&tr!("cmdline.open.title", name = file_name(path)), &tr!("cmdline.file.missing", path = path)).await;
+        self.dialogs.message(&tr!("file.open.error", name = file_name(path)), &tr!("cmdline.file.missing", path = path)).await;
         true
     }
 
@@ -275,8 +281,13 @@ impl Main {
             if self.file_missing(f).await {
                 return;
             }
-            self.open_log_file(f);
-            self.apply_startup_filter(filter);
+            if is_old_log_file(f) {
+                // Refused: says why over the node shown last time.
+                self.open_last_node();
+            }
+            if self.open_log_file(f).await {
+                self.apply_startup_filter(filter);
+            }
         } else if let Some(f) = &args.view_file {
             if self.file_missing(f).await {
                 return;
@@ -291,7 +302,7 @@ impl Main {
                 }),
                 None => {
                     self.open_last_node();
-                    self.dialogs.message(&tr!("cmdline.open.title", name = file_name(f)), tr!("cmdline.view.invalid")).await;
+                    self.dialogs.message(&tr!("file.open.error", name = file_name(f)), tr!("cmdline.view.invalid")).await;
                 }
             }
         } else if let Some(q) = filter {
@@ -331,13 +342,19 @@ impl Main {
         }
     }
 
-    pub fn open_log_file(&self, path: &str) {
+    /// Opens a saved log file and adds it to Saved Logs; false when it is refused.
+    pub async fn open_log_file(&self, path: &str) -> bool {
+        if is_old_log_file(path) {
+            self.dialogs.message(&tr!("file.open.error", name = file_name(path)), tr!("file.open.evt")).await;
+            return false;
+        }
         let full = std::fs::canonicalize(path)
             .map(|p| p.to_string_lossy().trim_start_matches(r"\\?\").to_string())
             .unwrap_or_else(|_| path.to_string());
         if let Some(n) = self.add_saved_log(&full) {
             self.select_node(&n, true);
         }
+        true
     }
 
     // -----------------------------------------------------------------------------------------

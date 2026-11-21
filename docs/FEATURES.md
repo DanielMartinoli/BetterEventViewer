@@ -25,7 +25,7 @@ Everything the built-in Event Viewer does for logs, with the same names and file
   when that folder is not writable).
 - **Save All / Selected Events As** `.evtx` (with display information archived), `.xml`, tab-delimited `.txt`,
   `.csv`, and `.json`.
-- **Open Saved Log** (`.evtx`, `.evt`, `.etl`), **Clear Log** (with *Save and Clear*), **Log Properties**
+- **Open Saved Log** (`.evtx`, `.etl`), **Clear Log** (with *Save and Clear*), **Log Properties**
   (size, path, dates, enable logging, maximum size, retention policy), **Enable/Disable Log**,
   **Show Analytic and Debug Logs**.
 - **Subscriptions** (event forwarding): list with status, Create Subscription and Properties (destination log,

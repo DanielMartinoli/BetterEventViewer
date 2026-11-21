@@ -125,5 +125,14 @@ and a license compatible with MIT.
 - `EvtQueryTolerateQueryErrors` turns a log that cannot be read (Security without
   administrator rights) into an empty result, with no error. `query::open` uses it only for
   queries of several logs.
+- Analytic and debug logs and trace files (.etl) cannot be read newest first:
+  `EvtQueryReverseDirection` fails with "The request is not supported". `query::open` then
+  reads them oldest first and sets `forward_only`; `query::load` hands them over newest
+  first. Code that calls `open` itself gets them oldest first. They cannot be watched either,
+  and a QueryList that names one cannot be watched at all: `subscribe::watch` leaves them
+  out.
+- Windows no longer reads .evt files (Windows XP and Server 2003): it recognizes them, then
+  refuses them with "The request is not supported", even oldest first. BetterEventViewer
+  does not offer them and refuses them itself (`open_log_file`), with a message that says why.
 - Windows will not install an unsigned package that contains an app. Test packages with
   Developer Mode and `package.ps1 -Register`.

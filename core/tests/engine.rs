@@ -92,6 +92,93 @@ fn every_log_is_filed_once() {
     }
 }
 
+/// Reads a log newest first and checks the order; the number of events read.
+fn newest_first(session: &std::sync::Arc<Session>, target: &Target) -> usize {
+    let mut times = Vec::new();
+    let stats = query::load(session, target, true, false, &AtomicBool::new(false), |batch| {
+        times.extend(batch.iter().map(|e| e.time));
+        true
+    })
+    .unwrap_or_else(|e| panic!("{target:?}: {e}"));
+    assert_eq!(stats.events as usize, times.len());
+    assert!(times.windows(2).all(|w| w[0] >= w[1]), "{target:?} is not newest first");
+    times.len()
+}
+
+/// Analytic and debug logs, and trace files (.etl), can only be read oldest first; asked for
+/// newest first, they still come newest first.
+#[test]
+fn trace_logs_read_newest_first() {
+    let session = std::sync::Arc::new(Session::local());
+    // Windows' own trace files, readable without administrator rights (if there are any).
+    let mut etl: Vec<std::path::PathBuf> = Vec::new();
+    let mut dirs = vec![std::path::PathBuf::from(r"C:\Windows\Logs")];
+    while let Some(d) = dirs.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                dirs.push(p);
+            } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("etl")) {
+                etl.push(p);
+            }
+        }
+    }
+    let (mut read, mut forward) = (0, 0);
+    for p in etl.iter().take(10) {
+        let path = p.to_string_lossy().into_owned();
+        // Some are in use or in a format this Windows cannot read.
+        if let Ok(rs) = query::open(&session, &Target::file(&path), true) {
+            forward += usize::from(rs.forward_only);
+            read = read.max(newest_first(&session, &Target::file(&path)));
+        }
+    }
+    eprintln!("{} trace files, {forward} read oldest first; the largest had {read} events", etl.len());
+}
+
+#[test]
+fn analytic_logs_read_newest_first() {
+    let session = std::sync::Arc::new(Session::local());
+    let trace: Vec<String> = channels::list(&session)
+        .unwrap()
+        .into_iter()
+        .filter(|n| channels::tree_info(&session, n).is_some_and(|i| i.kind.is_trace() && !i.enabled))
+        .collect();
+    assert!(!trace.is_empty(), "no analytic or debug logs");
+    // One with a few events, if there is one; otherwise one that is empty still reads.
+    let log = trace.iter().find(|n| channels::log_info(&session, n, false).is_ok_and(|i| i.records >= 2)).unwrap_or(&trace[0]).clone();
+    newest_first(&session, &Target::channel(&log));
+}
+
+/// Watches a target for a moment; what `watch` returned when it was stopped.
+fn watch_briefly(session: &std::sync::Arc<Session>, target: Target) -> Result<(), String> {
+    let cancel = std::sync::Arc::new(AtomicBool::new(false));
+    let (c, s) = (cancel.clone(), session.clone());
+    let t = std::thread::spawn(move || evtcore::subscribe::watch(&s, &target, &c, |_| {}).map_err(|e| e.to_string()));
+    std::thread::sleep(std::time::Duration::from_millis(800));
+    cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+    t.join().unwrap()
+}
+
+/// Analytic and debug logs cannot be watched, and a QueryList naming one cannot be watched at
+/// all: the list is watched without them.
+#[test]
+fn live_updates_leave_out_analytic_logs() {
+    use evtcore::subscribe::without_trace_logs;
+    let session = std::sync::Arc::new(Session::local());
+    let analytic = "Microsoft-Windows-Kernel-Boot/Analytic";
+    let mixed = query_list(&[("System".into(), false), (analytic.into(), false)], "*", None);
+    let kept = without_trace_logs(&session, &mixed).unwrap();
+    assert!(kept.contains("System") && !kept.contains(analytic), "{kept}");
+    // The query's own path was the analytic log: it becomes one that stays.
+    let first = query_list(&[(analytic.into(), false), ("System".into(), false)], "*", None);
+    let kept = without_trace_logs(&session, &first).unwrap();
+    assert!(!kept.contains(analytic) && kept.contains(r#"Path="System""#), "{kept}");
+    assert_eq!(without_trace_logs(&session, &query_list(&[(analytic.into(), false)], "*", None)), None);
+
+    assert_eq!(watch_briefly(&session, Target::List(mixed)), Ok(()));
+    assert_eq!(watch_briefly(&session, Target::channel(analytic)), Ok(()));
+}
+
 #[test]
 fn time_round_trip() {
     let now = evtcore::time::now();

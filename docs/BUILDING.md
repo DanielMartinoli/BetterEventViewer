@@ -74,7 +74,7 @@ half. Each PC installs only its own architecture's package.
   `resources.pri`. Installing the package needs no runtime package. Run from a build folder, the
   app uses the installed runtime instead.
 - **What the package adds.** A Start menu entry, the `BetterEventViewer` command (an app execution
-  alias that takes the same arguments as the executable), *Open with* for `.evtx`, `.evt` and
+  alias that takes the same arguments as the executable), *Open with* for `.evtx` and
   `.etl`, and Restart as Administrator (the standard consent prompt; no `allowElevation`).
   Windows 11 only. Settings and custom views written by the packaged app are kept per package.
 - **Tools.** `makeappx` and `makepri` (Microsoft.Windows.SDK.BuildTools) and the runtime come from

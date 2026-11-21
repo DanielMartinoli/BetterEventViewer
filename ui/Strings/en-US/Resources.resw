@@ -25,7 +25,7 @@
 
   <!-- The installed package (Settings > Apps, Open with) -->
   <data name="manifest.description" xml:space="preserve"><value>A fast event log viewer for Windows.</value></data>
-  <data name="manifest.filetype" xml:space="preserve"><value>Event log file</value><comment>The name of .evtx, .evt and .etl files in Open with.</comment></data>
+  <data name="manifest.filetype" xml:space="preserve"><value>Event log file</value><comment>The name of .evtx and .etl files in Open with.</comment></data>
 
   <!-- Application -->
   <data name="app.name" xml:space="preserve"><value>BetterEventViewer</value><comment>The product name: not translated.</comment></data>
@@ -475,6 +475,8 @@
 
   <!-- Opening and saving files -->
   <data name="file.open.title" xml:space="preserve"><value>Open Saved Log</value></data>
+  <data name="file.open.error" xml:space="preserve"><value>Cannot open {name}</value><comment>{name} is a file name.</comment></data>
+  <data name="file.open.evt" xml:space="preserve"><value>This log was saved by Windows XP or Windows Server 2003 (.evt). Windows no longer reads logs in that format.</value></data>
   <data name="file.save.title" xml:space="preserve"><value>Save Events As</value></data>
   <data name="file.saveselected.title" xml:space="preserve"><value>Save Selected Events</value></data>
   <data name="file.saveas.title" xml:space="preserve"><value>Save As</value></data>
@@ -735,7 +737,6 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="cmdline.error.unknown" xml:space="preserve"><value>{arg} is not one of the switches below.</value></data>
   <data name="cmdline.error.exclusive" xml:space="preserve"><value>/c:, /l: and /v: cannot be used together.</value><comment>Keep the switches.</comment></data>
   <data name="cmdline.error.filter" xml:space="preserve"><value>/f: needs /c: or /l: with it, unless it is a whole QueryList.</value><comment>Keep the switches and QueryList.</comment></data>
-  <data name="cmdline.open.title" xml:space="preserve"><value>Cannot open {name}</value><comment>{name} is a file name.</comment></data>
   <data name="cmdline.log.title" xml:space="preserve"><value>Cannot open the log</value></data>
   <data name="cmdline.file.missing" xml:space="preserve"><value>There is no file {path}.</value></data>
   <data name="cmdline.view.invalid" xml:space="preserve"><value>The file is not a custom view or query file, or it cannot be read.</value></data>

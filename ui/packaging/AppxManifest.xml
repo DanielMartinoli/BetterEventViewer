@@ -52,7 +52,6 @@
             <uap:DisplayName>ms-resource:Resources/manifest.filetype</uap:DisplayName>
             <uap:SupportedFileTypes>
               <uap:FileType>.evtx</uap:FileType>
-              <uap:FileType>.evt</uap:FileType>
               <uap:FileType>.etl</uap:FileType>
             </uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>

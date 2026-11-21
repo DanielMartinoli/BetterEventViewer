@@ -58,9 +58,9 @@ impl Main {
     }
 
     pub async fn open_saved_log(self: Rc<Self>) {
-        let filters = vec![file_type("file.type.logs", "*.evtx;*.evt;*.etl"), file_type("file.type.all", "*.*")];
+        let filters = vec![file_type("file.type.logs", "*.evtx;*.etl"), file_type("file.type.all", "*.*")];
         if let Some(path) = self.pick(false, tr!("file.open.title"), filters, "", "").await {
-            self.open_log_file(&path);
+            self.open_log_file(&path).await;
         }
     }
 

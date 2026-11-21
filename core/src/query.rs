@@ -6,8 +6,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::ERROR_TIMEOUT;
 use windows_sys::Win32::Foundation::GetLastError;
+use windows_sys::Win32::Foundation::{ERROR_NOT_SUPPORTED, ERROR_TIMEOUT};
 use windows_sys::Win32::System::Diagnostics::TraceLogging::{WINEVENT_KEYWORD_AUDIT_FAILURE, WINEVENT_KEYWORD_AUDIT_SUCCESS};
 use windows_sys::Win32::System::EventLog::*;
 
@@ -70,7 +70,7 @@ impl EventRecord {
 pub enum Target {
     /// A channel, with an XPath filter ("*" for everything).
     Channel { name: String, xpath: String },
-    /// A saved log file (.evtx, .evt, .etl), with an XPath filter.
+    /// A saved log file (.evtx, .etl), with an XPath filter.
     File { path: String, xpath: String },
     /// A structured query: `<QueryList>` XML.
     List(String),
@@ -427,11 +427,22 @@ pub fn event_xml(event: isize) -> Result<String> {
 /// An open query (result set).
 pub struct ResultSet {
     pub handle: Handle,
+    /// Oldest first although newest first was asked for: analytic and debug logs can only be
+    /// read that way.
+    pub forward_only: bool,
 }
 
 unsafe impl Send for ResultSet {}
 
+/// Opens a query, newest first when `reverse` and the logs allow it (see `forward_only`).
 pub fn open(session: &Session, target: &Target, reverse: bool) -> Result<ResultSet> {
+    match open_in(session, target, reverse) {
+        Err(e) if reverse && e.0 == ERROR_NOT_SUPPORTED => Ok(ResultSet { forward_only: true, ..open_in(session, target, false)? }),
+        r => r,
+    }
+}
+
+fn open_in(session: &Session, target: &Target, reverse: bool) -> Result<ResultSet> {
     let dir = if reverse { EvtQueryReverseDirection } else { 0 };
     let (path, query, flags) = match target {
         Target::Channel { name, xpath } => (Some(wz(name)), wz(xpath), EvtQueryChannelPath),
@@ -444,7 +455,7 @@ pub fn open(session: &Session, target: &Target, reverse: bool) -> Result<ResultS
         }
     };
     let h = unsafe { EvtQuery(session.raw(), path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()), query.as_ptr(), flags | dir) };
-    Ok(ResultSet { handle: Handle::new(h)? })
+    Ok(ResultSet { handle: Handle::new(h)?, forward_only: false })
 }
 
 impl ResultSet {
@@ -484,6 +495,12 @@ pub fn load(
     let mut r = Renderer::new(session.clone(), log_file)?;
     r.messages = messages;
     let rs = open(session, target, reverse)?;
+    // A log read oldest first although newest first was asked for (analytic and debug logs,
+    // .etl files): every event is read, then handed over newest first. Those logs are small (a
+    // trace file of limited size). A query of several logs is not in time order either way (it
+    // returns one log after another), so it is not held back.
+    let hold = rs.forward_only && !matches!(target, Target::List(_));
+    let mut held: Option<Vec<EventRecord>> = hold.then(Vec::new);
     let mut batch: Vec<EventRecord> = Vec::with_capacity(256);
     let mut target_len = 64usize;
     let mut last_flush = Instant::now();
@@ -496,13 +513,14 @@ pub fn load(
         if handles.is_empty() {
             break;
         }
+        let into = held.as_mut().unwrap_or(&mut batch);
         for h in &handles {
             if let Some(rec) = r.render(h.raw()) {
-                batch.push(rec);
+                into.push(rec);
             }
         }
         drop(handles);
-        if batch.len() >= target_len || last_flush.elapsed() > Duration::from_millis(150) {
+        if !batch.is_empty() && (batch.len() >= target_len || last_flush.elapsed() > Duration::from_millis(150)) {
             total += batch.len() as u64;
             if !sink(std::mem::take(&mut batch)) {
                 return Ok(LoadStats { events: total, elapsed: start.elapsed() });
@@ -510,6 +528,19 @@ pub fn load(
             last_flush = Instant::now();
             target_len = (target_len * 4).min(4096);
         }
+    }
+    if let Some(mut held) = held {
+        held.reverse();
+        let mut rest = held.into_iter().peekable();
+        while rest.peek().is_some() {
+            let chunk: Vec<EventRecord> = rest.by_ref().take(target_len).collect();
+            total += chunk.len() as u64;
+            if !sink(chunk) {
+                break;
+            }
+            target_len = (target_len * 4).min(4096);
+        }
+        return Ok(LoadStats { events: total, elapsed: start.elapsed() });
     }
     total += batch.len() as u64;
     if !batch.is_empty() {
