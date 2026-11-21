@@ -126,6 +126,7 @@ impl Main {
         let _ = self.overview.folder_panel.SetVisibility(v(panel == Panel::Folder));
         let _ = self.overview.overview_panel.SetVisibility(v(matches!(panel, Panel::Overview | Panel::Subscriptions)));
         let _ = self.content_message.SetVisibility(Visibility::Collapsed);
+        let _ = self.content_elevate.SetVisibility(Visibility::Collapsed);
         if panel != Panel::Table {
             let _ = self.progress.SetVisibility(Visibility::Collapsed);
             self.set_text(&self.view_info, "");

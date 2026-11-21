@@ -239,7 +239,7 @@
   <data name="message.notfound" xml:space="preserve"><value>No description is available for event ID {id} from source {source}. The component that logs this event is not installed on this computer, or its installation is damaged.&#13;&#10;&#13;&#10;If the event was logged on another computer, its display information has to be saved with the event.</value></data>
   <data name="message.included" xml:space="preserve"><value>The event includes this information:</value></data>
   <data name="error.code" xml:space="preserve"><value>Error {code}</value></data>
-  <data name="error.log.access" xml:space="preserve"><value>You need administrator rights to read this log. Use File &gt; Restart as Administrator.</value></data>
+  <data name="error.log.access" xml:space="preserve"><value>Access denied</value></data>
   <data name="error.query" xml:space="preserve"><value>The query is not valid.&#10;{error}</value></data>
   <data name="empty.none" xml:space="preserve"><value>There are no events to show.</value></data>
   <data name="empty.nosearch" xml:space="preserve"><value>No events match the search.</value></data>

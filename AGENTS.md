@@ -122,5 +122,8 @@ and a license compatible with MIT.
   pointer with a different address. Read what automatic fixes change.
 - PowerShell 5.1 runs the packaging scripts: no `??`, no ternary, and `$PSScriptRoot` is
   empty in parameter defaults.
+- `EvtQueryTolerateQueryErrors` turns a log that cannot be read (Security without
+  administrator rights) into an empty result, with no error. `query::open` uses it only for
+  queries of several logs.
 - Windows will not install an unsigned package that contains an app. Test packages with
   Developer Mode and `package.ps1 -Register`.

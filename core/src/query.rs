@@ -436,16 +436,14 @@ pub fn open(session: &Session, target: &Target, reverse: bool) -> Result<ResultS
     let (path, query, flags) = match target {
         Target::Channel { name, xpath } => (Some(wz(name)), wz(xpath), EvtQueryChannelPath),
         Target::File { path, xpath } => (Some(wz(path)), wz(xpath), EvtQueryFilePath),
-        Target::List(xml) => (None, wz(xml), if xml.contains("file://") { EvtQueryFilePath } else { EvtQueryChannelPath }),
+        // A query of several logs shows the ones that can be read when others cannot (Security
+        // without administrator rights); one log's query reports why it cannot be read, which
+        // tolerating errors would turn into an empty log.
+        Target::List(xml) => {
+            (None, wz(xml), EvtQueryTolerateQueryErrors | if xml.contains("file://") { EvtQueryFilePath } else { EvtQueryChannelPath })
+        }
     };
-    let h = unsafe {
-        EvtQuery(
-            session.raw(),
-            path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()),
-            query.as_ptr(),
-            flags | dir | EvtQueryTolerateQueryErrors,
-        )
-    };
+    let h = unsafe { EvtQuery(session.raw(), path.as_ref().map_or(std::ptr::null(), |p| p.as_ptr()), query.as_ptr(), flags | dir) };
     Ok(ResultSet { handle: Handle::new(h)? })
 }
 

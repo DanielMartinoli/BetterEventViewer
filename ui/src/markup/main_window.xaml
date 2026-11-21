@@ -190,8 +190,13 @@
                                   VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" />
                     <Grid x:Name="FolderPanel" Visibility="Collapsed" />
                     <ScrollViewer x:Name="OverviewPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" />
-                    <TextBlock x:Name="ContentMessage" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Margin="24"
-                               TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <!-- What the list says when it shows nothing, and the button for a log that needs administrator rights. -->
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Spacing="12">
+                        <TextBlock x:Name="ContentMessage" HorizontalAlignment="Center" Visibility="Collapsed"
+                                   TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button x:Name="ContentElevate" HorizontalAlignment="Center" Visibility="Collapsed" Content="$(props.elevate)"
+                                Style="{StaticResource AccentButtonStyle}" />
+                    </StackPanel>
                     <ProgressBar x:Name="LoadProgress" IsIndeterminate="True" VerticalAlignment="Top" Margin="8,1,8,0" Visibility="Collapsed"
                                  AutomationProperties.Name="$(progress.loading)" />
                 </Grid>

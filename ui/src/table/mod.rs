@@ -136,6 +136,8 @@ pub struct Table {
     pub current: RefCell<Option<Current>>,
     pub loading: Cell<bool>,
     pub messages_done: Cell<bool>,
+    /// The view could not be read: the list shows why, whatever the search.
+    pub failed: Cell<bool>,
     pending_live: RefCell<Vec<EventRecord>>,
     last_reset: Cell<Option<Instant>>,
     reset_scheduled: Cell<bool>,
@@ -195,6 +197,7 @@ impl Table {
             current: RefCell::new(None),
             loading: Cell::new(false),
             messages_done: Cell::new(true),
+            failed: Cell::new(false),
             pending_live: RefCell::new(Vec::new()),
             last_reset: Cell::new(None),
             reset_scheduled: Cell::new(false),

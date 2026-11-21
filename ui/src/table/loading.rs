@@ -81,12 +81,14 @@ impl Main {
         self.table.new_events.set(0);
         self.table.loading.set(true);
         self.table.messages_done.set(false);
+        self.table.failed.set(false);
         self.table.last_reset.set(None);
         self.reset_list();
         self.update_chips();
         self.show_preview(None);
         let _ = self.progress.SetVisibility(Visibility::Visible);
         let _ = self.content_message.SetVisibility(Visibility::Collapsed);
+        let _ = self.content_elevate.SetVisibility(Visibility::Collapsed);
         self.update_filter_commands();
         self.update_view_info();
         self.table.load_started.set(Some(Instant::now()));
@@ -95,7 +97,7 @@ impl Main {
         let target = match current.target(session.computer.as_deref()) {
             Ok(t) => t,
             Err(e) => {
-                self.load_failed(generation, e);
+                self.load_failed(generation, e, false);
                 return;
             }
         };
@@ -115,9 +117,10 @@ impl Main {
                     true
                 });
                 let result = r.map(|stats| stats.events).map_err(|e| e.0);
+                let loaded = result.is_ok();
                 poster.post(move || app().on_load_done(generation, result));
                 // Messages: formatted in parallel, newest first.
-                if !c.load(Ordering::Relaxed) {
+                if loaded && !c.load(Ordering::Relaxed) {
                     let workers = std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(2, 8);
                     let p = poster.clone();
                     let _ = query::fill_messages(&s, &t, true, workers, &c, move |updates| {
@@ -243,7 +246,9 @@ impl Main {
             }
             Err(code) => {
                 let e = evtcore::Error(code);
-                let msg = if e.is_access_denied() && !self.is_elevated {
+                // Without administrator rights, the button under the message restarts with them.
+                let elevate = e.is_access_denied() && !self.is_elevated;
+                let msg = if elevate {
                     tr!("error.log.access").to_string()
                 } else if code == evtcore::wevt::ERROR_EVT_INVALID_QUERY {
                     tr!("error.query", error = e)
@@ -252,21 +257,23 @@ impl Main {
                 } else {
                     e.to_string()
                 };
-                self.load_failed(generation, msg);
+                self.load_failed(generation, msg, elevate);
             }
         }
         self.update_view_info();
     }
 
-    fn load_failed(&self, generation: u64, message: String) {
+    fn load_failed(&self, generation: u64, message: String, elevate: bool) {
         if generation != self.table.generation.get() {
             return;
         }
         self.table.loading.set(false);
         self.table.messages_done.set(true);
+        self.table.failed.set(true);
         let _ = self.progress.SetVisibility(Visibility::Collapsed);
         self.set_text(&self.content_message, &message);
         let _ = self.content_message.SetVisibility(Visibility::Visible);
+        let _ = self.content_elevate.SetVisibility(if elevate { Visibility::Visible } else { Visibility::Collapsed });
         self.set_status_quiet("");
         self.announce(&message, "load", true);
         self.update_view_info();

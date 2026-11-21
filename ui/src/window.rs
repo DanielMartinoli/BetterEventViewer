@@ -67,6 +67,7 @@ pub struct Main {
     pub preview_splitter: FrameworkElement,
     pub content_card: FrameworkElement,
     pub content_message: TextBlock,
+    pub content_elevate: FrameworkElement,
     pub progress: FrameworkElement,
 
     pub status_left: TextBlock,
@@ -234,6 +235,7 @@ impl Main {
             preview_splitter: find(&fe, "PreviewSplitter"),
             content_card: find(&fe, "ContentCard"),
             content_message: find(&fe, "ContentMessage"),
+            content_elevate: find(&fe, "ContentElevate"),
             progress: find(&fe, "LoadProgress"),
             status_left: find(&fe, "StatusLeft"),
             status_right: find(&fe, "StatusRight"),
@@ -372,6 +374,7 @@ impl Main {
         button("SearchOptions", || app().show_search_menu())?;
         button("SaveButton", || rt::spawn(async { app().save_events(false).await }))?;
         button("PropertiesButton", || rt::spawn(async { app().log_properties().await }))?;
+        button("ContentElevate", || app().elevate())?;
         self.wire_chips(&fe)?;
         self.search
             .TextChanged(|_, _| {

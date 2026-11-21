@@ -255,6 +255,11 @@ impl Main {
     }
 
     pub fn update_view_info(&self) {
+        // A view that could not be read has no count: the list says why.
+        if self.table.failed.get() {
+            self.set_text(&self.view_info, "");
+            return;
+        }
         let filtered = self.table.current.borrow().as_ref().is_some_and(|c| c.is_filtered());
         // Separate facts, each a whole string of its own, joined by a middle dot.
         let mut parts = vec![self.count_text()];
@@ -277,7 +282,7 @@ impl Main {
 impl Main {
     /// The message in the middle of the list when nothing is shown.
     pub fn show_empty_message(&self) {
-        if self.table.loading.get() || self.overview.panel.get() != crate::overview::Panel::Table {
+        if self.table.loading.get() || self.table.failed.get() || self.overview.panel.get() != crate::overview::Panel::Table {
             return;
         }
         let total = self.table.events.borrow().len();
