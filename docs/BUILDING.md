@@ -5,12 +5,15 @@ come from. For publishing to the Microsoft Store, see [STORE.md](STORE.md).
 
 ## Requirements
 
-- Windows 11, x64 (an Arm PC builds too, but the commands below assume x64).
+- Windows 11, on an x64 or Arm (arm64) PC. Each builds natively for itself, and both build
+  both architectures.
 - Visual Studio 2022 or later (any edition, or the Build Tools) with the **Desktop development
   with C++** workload: the MSVC build tools (the linker) and a Windows 11 SDK (`rc.exe`, for the
-  executable's resources).
-- Rust, installed with [rustup](https://rustup.rs). The repository pins the MSVC toolchain in
-  `rust-toolchain.toml`; rustup installs it on the first build.
+  executable's resources). For the package, which has both architectures, add both **MSVC
+  x64/x86 build tools** and **MSVC ARM64 build tools** (Individual components).
+- Rust, installed with [rustup](https://rustup.rs). The repository pins the stable MSVC
+  toolchain, with both targets, in `rust-toolchain.toml`; rustup installs it on the first
+  build, for the PC's own architecture.
 
 Rust finds Visual Studio itself, so no developer prompt is needed: plain `cargo build` works.
 `build.ps1` and `package.ps1` check that the C++ tools are installed first, with a message
@@ -26,7 +29,9 @@ Universal C Runtime, part of Windows, stays a DLL.
 .\build.ps1 -Release -Run
 ```
 
-The output is a single ~2 MB `target\release\BetterEventViewer.exe`. Run on its own, it needs the
+The output is a single ~2 MB `target\release\BetterEventViewer.exe`, for the PC's own
+architecture. For the other one, name its target: `cargo build --release --target
+x86_64-pc-windows-msvc` (or `aarch64-pc-windows-msvc`) writes `target\<target>\release\`. Run on its own, it needs the
 Windows App SDK 2 runtime (framework package `Microsoft.WindowsAppRuntime.2`), loaded through the
 dynamic dependency API; the MSIX package brings its own copy.
 
@@ -41,17 +46,19 @@ logs; no administrator rights needed):
 
 `BetterEventViewer.sln` opens the workspace in Visual Studio (2022 or later). Cargo still does
 the building: the projects are Makefile projects that hand Build, Rebuild and Clean to cargo
-(`tools\build\`), so Visual Studio and the command line produce the
-same files in `target\`.
+(`tools\build\`), naming the platform's target, so the files are in
+`target\x86_64-pc-windows-msvc\` (x64) or `target\aarch64-pc-windows-msvc\` (ARM64), as
+`cargo build --target …` writes them.
 
 | Project | What it does |
 | --- | --- |
-| BetterEventViewer (`ui\`) | The app, and the startup project. **F5** runs `target\debug\BetterEventViewer.exe` under Visual Studio's native debugger: breakpoints, stepping and variables work in the Rust code. |
+| BetterEventViewer (`ui\`) | The app, and the startup project. **F5** runs the platform's `debug\BetterEventViewer.exe` under Visual Studio's native debugger: breakpoints, stepping and variables work in the Rust code. |
 | evtcore (`core\`) | The event log engine. |
 | Package (`ui\packaging\`) | Runs `package.ps1 -Register`: the MSIX bundle, installed for you. Not part of Build Solution; right-click it > Build. |
 
-- **Configurations**: Debug and Release are cargo's dev and release profiles. The ARM64 platform
-  cross-compiles (it needs the ARM64 build tools, below) and can't be run on an x64 PC.
+- **Configurations**: Debug and Release are cargo's dev and release profiles. Pick the platform
+  of the PC to build natively; the other one cross-compiles (it needs that architecture's MSVC
+  build tools, below). An x64 PC can't run an ARM64 build; an Arm PC runs an x64 one emulated.
 - **Errors**: compiler errors and warnings appear in the Error List; a double-click opens the line.
 - **Files**: the projects list the source files with wildcards, so new files show up after a
   reload. A new source folder needs a line in the project's `.vcxproj.filters`.
@@ -92,19 +99,18 @@ half. Each PC installs only its own architecture's package.
 | `-SkipTests` | Skips the tests before building. |
 | `-Store` | Builds the bundle for Partner Center (see [STORE.md](STORE.md)). |
 
-x64 alone is for a PC without the arm64 build tools below. To pass a list of architectures, run
-the script from a PowerShell prompt; `powershell -File` can't pass lists.
+One architecture alone is for a PC without the other's build tools below. To pass a list of
+architectures, run the script from a PowerShell prompt; `powershell -File` can't pass lists.
 
-### Arm (arm64)
+### x64 and Arm (arm64)
 
-The arm64 package is cross-compiled on an x64 PC with MSVC. It needs the **MSVC ARM64 build
-tools** component (Visual Studio Installer > Modify > Individual components) and the Rust target:
+Either kind of PC builds both packages: its own natively, the other cross-compiled with MSVC.
+Each architecture needs its **MSVC build tools** component (Visual Studio Installer > Modify >
+Individual components: *MSVC x64/x86 build tools*, *MSVC ARM64 build tools*). The Rust targets
+for both come with the toolchain (`rust-toolchain.toml`).
 
-```
-rustup target add aarch64-pc-windows-msvc
-```
-
-An x64 PC can't run the arm64 build, so test it on an Arm PC.
+An x64 PC can't run the arm64 build, so test it on an Arm PC; an Arm PC runs both, x64
+emulated.
 
 ## Installing a build
 

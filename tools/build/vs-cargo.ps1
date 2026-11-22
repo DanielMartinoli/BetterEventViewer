@@ -28,7 +28,9 @@ $env:CARGO_TERM_PROGRESS_WHEN = 'never'
 
 $common = @()
 if ($Configuration -eq 'Release') { $common += '--release' }
-if ($Platform -eq 'ARM64') { $common += '--target', 'aarch64-pc-windows-msvc' }
+# The target is always named, so the platform picked in Visual Studio is what gets built on
+# either kind of PC (Cargo.props has the matching folders).
+$common += '--target', $(if ($Platform -eq 'ARM64') { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' })
 foreach ($p in $Package.Split(',')) { $common += '-p', $p.Trim() }
 
 function Invoke-Cargo([string[]]$arguments) {

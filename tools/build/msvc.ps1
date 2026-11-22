@@ -3,7 +3,9 @@
 # installer's records), and ui/build.rs finds the Windows SDK's rc.exe. Dot-source it, then run
 # Assert-Msvc (build.ps1, package.ps1).
 
-function Assert-Msvc([string[]]$Architectures = @('x64')) {
+# Architectures: what will be built. Default: this PC's own, which plain `cargo build` targets.
+function Assert-Msvc([string[]]$Architectures) {
+    if (-not $Architectures) { $Architectures = @(if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }) }
     if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo not found. Install Rust with rustup (https://rustup.rs).' }
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $components = @{

@@ -31,9 +31,9 @@
 
 .PARAMETER Architectures
     The architectures to build and bundle. Default: x64 and arm64, in one bundle that installs
-    natively on both kinds of PC. Both are built with the MSVC toolchain; arm64 needs Visual
-    Studio's MSVC ARM64 build tools and the Rust target aarch64-pc-windows-msvc (rustup target
-    add aarch64-pc-windows-msvc). -Architectures x64 builds only x64, without those.
+    natively on both kinds of PC. Both are built with the MSVC toolchain, on either kind of PC:
+    each needs Visual Studio's MSVC build tools for it (x64/x86, ARM64); rust-toolchain.toml
+    installs both Rust targets. -Architectures x64 (or arm64) builds only that one.
 
 .PARAMETER Version
     The package version (four numbers). Default: the version in ui\Cargo.toml, with .0 added.
@@ -90,7 +90,9 @@ $BuildTools = @{ Id = 'Microsoft.Windows.SDK.BuildTools'; Version = '10.0.26100.
 # Runtime files a self-contained app leaves out: the push notification proxy needs the
 # Windows App SDK's Singleton package, and the deployment agent installs framework packages.
 $Excluded = @('PushNotificationsLongRunningTask.ProxyStub.dll', 'DeploymentAgent.exe')
-$RustTargets = @{ x64 = $null; arm64 = 'aarch64-pc-windows-msvc' }
+# Always named, so a build does not depend on which kind of PC runs it (rust-toolchain.toml
+# installs both).
+$RustTargets = @{ x64 = 'x86_64-pc-windows-msvc'; arm64 = 'aarch64-pc-windows-msvc' }
 
 # (Windows PowerShell does not set $PSScriptRoot for parameter defaults.)
 $packaging = $PSScriptRoot
@@ -145,6 +147,12 @@ function Initialize-Toolchain([string[]]$archs) {
     $env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH
     . (Join-Path $repo 'tools\build\msvc.ps1')
     Assert-Msvc $archs
+}
+
+# Runs a script block in the repository, where rustup reads rust-toolchain.toml.
+function Invoke-InRepo([scriptblock]$block) {
+    Push-Location $repo
+    try { & $block } finally { Pop-Location }
 }
 
 function Invoke-Cargo([string]$dir, [string[]]$arguments) {
@@ -221,17 +229,12 @@ $exes = @{}
 foreach ($arch in $archList) {
     Step "Build ($arch)"
     $target = $RustTargets[$arch]
-    if ($target) {
-        $installed = & rustup target list --installed
-        if ($installed -notcontains $target) {
-            throw "Building for $arch needs the Rust target $target. Add it with: rustup target add $target"
-        }
-        Invoke-Cargo $repo @('build', '--release', '--target', $target)
-        $exes[$arch] = Join-Path $repo "target\$target\release\BetterEventViewer.exe"
-    } else {
-        Invoke-Cargo $repo @('build', '--release')
-        $exes[$arch] = Join-Path $repo 'target\release\BetterEventViewer.exe'
+    $installed = Invoke-InRepo { & rustup target list --installed }
+    if ($installed -notcontains $target) {
+        throw "Building for $arch needs the Rust target $target. Add it with: rustup target add $target"
     }
+    Invoke-Cargo $repo @('build', '--release', '--target', $target)
+    $exes[$arch] = Join-Path $repo "target\$target\release\BetterEventViewer.exe"
 }
 
 # ---------------------------------------------------------------------------------------------

@@ -1,6 +1,10 @@
 # The MSVC toolchain: Visual Studio's C++ build tools (the linker) and the Windows SDK (rc.exe
 # for the executable's resources). See docs/BUILDING.md.
+#
+# The channel names no host: rustup picks this PC's own (x64 or arm64), so builds run natively
+# on both kinds of PC. Both targets are installed, so either PC builds both packages.
 [toolchain]
-channel = "stable-x86_64-pc-windows-msvc"
+channel = "stable"
 profile = "minimal"
 components = ["clippy", "rustfmt"]
+targets = ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
