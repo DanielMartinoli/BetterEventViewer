@@ -81,7 +81,7 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   notices (a log that needs administrator rights has the button to restart with them), Mica, the WinUI type sizes.
 - **No menu bar**: every command is where it applies. The tree's rows have buttons for what their folder is for
   (connect to another computer or go back to this one, create or import a custom view, open a saved log, create a
-  subscription). The toolbar has the open log's commands, the rest of them under More (…), and Help and Settings.
+  subscription). The toolbar has the open log's commands, the rest of them under More (…). Help and Settings are in the title bar, beside the window's buttons.
   The preview pane has the event's: Ask Copilot, Copy, the quick filters, Event Properties, and the rest under
   More (copying in other formats, Save Selected Events, Attach Task). Every context menu (log, event, column header) still has its commands, for the keyboard too.
 - **Settings** (the gear): theme, which panes and the status bar show, analytic and debug logs, hiding empty logs,

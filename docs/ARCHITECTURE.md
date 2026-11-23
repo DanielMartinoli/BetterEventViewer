@@ -138,9 +138,9 @@ There is no menu bar. A command is offered where it applies, and its context men
 
 | Where | Commands |
 | --- | --- |
-| Title bar | The log tree's button; the search box and its options. |
+| Title bar | The log tree's button; the search box and its options; and the app's own, Help and Settings, in the RightHeader beside the caption buttons (Main::fit_caption_padding works around the TitleBar control leaving too wide a gap before them above 100% scaling). |
 | Tree rows | Buttons for what a folder is for (`Node::actions`): connect to another computer and back, create and import a custom view, open a saved log, create a subscription. |
-| Toolbar | On the open log or view: Refresh, Live Updates, Filter and Clear Filter, Save, Properties, and under More (`Main::show_more_menu`) the rest: custom view commands, Clear Log, Attach Task, Add/Remove Columns, Restart as Administrator. At its end, the app's own: Help and Settings. |
+| Toolbar | On the open log or view: Refresh, Live Updates, Filter and Clear Filter, Save, Properties, and under More (`Main::show_more_menu`) the rest: custom view commands, Clear Log, Attach Task, Add/Remove Columns, Restart as Administrator. |
 | Preview pane | On the event shown: Ask Copilot, Copy, the quick filters (`build_event_filter_menu`), Event Properties, a link to search the web, and under More what the pane has nothing for: copying in other formats, Save Selected Events, Attach Task. The event list's context menu has every one of these. A menu does not repeat a button or link beside it. The Event Properties dialog keeps Copy and Ask Copilot: the others change the list under it or open another dialog. |
 | Settings | What the View menu had: theme, panes, status bar, which logs the tree lists, how times are written. `ViewState` and a few cells of `Main` hold them; the dialog's switches are bound both ways to a row, and `apply_setting` applies an entry when it changes. |
 | Help | Search and Shortcuts, Command Line and About as tabs of one dialog (F1). |
