@@ -17,8 +17,9 @@ Everything the built-in Event Viewer does for logs, with the same names and file
   columns (View menu or right-click the header), resize, sort by any column.
 - **Preview pane** (to the right of the list, or below it) and **Event Properties** with General, Details (friendly view) and XML
   (syntax highlighted, with line numbers), previous/next and Copy. Copy produces Event Viewer's text format (fields plus event XML).
-- **Small windows**: the search box folds into a button (Ctrl+F or a click opens it), the level buttons drop their
-  counts (their tooltips keep them), and the preview pane moves below the list when it would squeeze the list on the
+- **Small windows**: the level buttons drop their
+  counts (their tooltips keep them), the title bar drops the app's name and the search box folds into a button beside the
+  icon, as in Task Manager (Ctrl+F or a click opens it; it folds again when left empty), and the preview pane moves below the list when it would squeeze the list on the
   right (shorter, if the window is short; *Preview Pane on the Right* is greyed out meanwhile), stepping aside only
   when there is no room below either (double-click an
   event for its properties; turning the pane on from the View menu shows it anyway). The window has a minimum size.
@@ -53,7 +54,7 @@ Everything the built-in Event Viewer does for logs, with the same names and file
   QueryList; a log file path on its own opens the file.
 
 Standard Windows dialogs are used where Event Viewer has an equivalent: Open/Save (`IFileDialog`) and Select
-Computer (object picker). Find is the toolbar search box rather than a dialog (Ctrl+F).
+Computer (object picker). Find is the search box in the title bar rather than a dialog (Ctrl+F).
 
 ## Beyond Event Viewer
 
@@ -61,7 +62,7 @@ Computer (object picker). Find is the toolbar search box rather than a dialog (C
   rows are built only as they scroll into view. Messages are formatted in parallel in the background,
   newest first (a provider's events on as few threads as keep up, since each thread needs its own
   copy of the provider's metadata).
-- **Instant search** in the toolbar (Ctrl+F) over everything, including messages: `words`, `id:4624,4625`, `id:1000-1100`, `source:…`,
+- **Instant search** in the title bar (Ctrl+F) over everything, including messages: `words`, `id:4624,4625`, `id:1000-1100`, `source:…`,
   `level:`, `user:`, `task:`, `log:`, `computer:`, `message:`, `keywords:`, `"exact phrase"`, and `-term` to exclude. `time:` takes a day, hour or minute in local time (`time:2026-11-11`, `time:2026-11-11T14:30`) or a range (`time:2026-11-11T14:25..2026-11-11T14:35`).
   Enter (or F3) steps through the results like Find Next, Shift+Enter (Shift+F3) goes back, and focus stays in
   the box. Its menu has Match case, Match whole word and recent searches; matches are highlighted in the preview.
@@ -73,6 +74,8 @@ Computer (object picker). Find is the toolbar search box rather than a dialog (C
 - **Events around this time**: everything within ±5 minutes, in the current log, or in a view of all the Windows logs (Application, System, Setup, and Security when running as administrator) with the event's own log. Both put the range in the search box as a `time:` term: widen it, narrow it or add other terms.
 - **Find a log** box over all ~1,300 channels; hide empty logs; remembers filters per log, layout, columns and the
   last log opened.
+- **Windows 11 look**: the standard title bar with the search box in it and a button for the log tree, InfoBar
+  notices (a log that needs administrator rights has the button to restart with them), Mica, the WinUI type sizes.
 - Show milliseconds, show times in UTC, relative times in the preview; light/dark/system theme on Mica; compact
   desktop density; keyboard first (F5, Ctrl+F, F3, Ctrl+L, Ctrl+B, Ctrl+Shift+F, Ctrl+S, Ctrl+O, Enter, Ctrl+C).
 

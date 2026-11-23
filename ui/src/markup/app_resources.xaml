@@ -154,10 +154,19 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
-                    <Grid Background="Transparent" />
+                    <Grid Background="Transparent">
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- The grip drawn on a splitter, so it can be seen that the panes resize. -->
+    <Style x:Key="Grip" TargetType="Rectangle">
+        <Setter Property="RadiusX" Value="1" />
+        <Setter Property="RadiusY" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Fill" Value="{ThemeResource ControlStrongFillColorDefaultBrush}" />
     </Style>
     <Style x:Key="Cell" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -165,15 +174,11 @@
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="Padding" Value="0,0,10,0" />
     </Style>
-    <Style x:Key="Hint" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="TextWrapping" Value="Wrap" />
+    <!-- Text sizes are WinUI's type ramp: Caption for hints, Body Strong for headings. -->
+    <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
     </Style>
-    <Style x:Key="Section" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="TextWrapping" Value="Wrap" />
+    <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
     </Style>
     <Style x:Key="FieldLabel" TargetType="TextBlock">

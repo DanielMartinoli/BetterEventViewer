@@ -51,7 +51,6 @@ pub struct Main {
     pub poster: rt::Poster,
     pub session: RefCell<Arc<Session>>,
 
-    pub title_text: TextBlock,
     pub menu: MenuBar,
     pub view_title: TextBlock,
     pub view_info: TextBlock,
@@ -69,7 +68,6 @@ pub struct Main {
     pub preview_splitter: FrameworkElement,
     pub content_card: FrameworkElement,
     pub content_message: TextBlock,
-    pub content_elevate: FrameworkElement,
     pub progress: FrameworkElement,
 
     pub status_left: TextBlock,
@@ -219,14 +217,22 @@ impl Main {
         let app_window = window.AppWindow()?;
         let hwnd = app_window.Id()?.Value as isize;
 
-        let theme_row = xaml::row(&[("Theme", bbox(ElementTheme::DEFAULT))]);
+        // What the markup binds to (the projection has no setters for these controls): the theme,
+        // the title bar's subtitle, and the notice over a log that could not be read.
+        let theme_row = xaml::row(&[
+            ("Theme", bbox(ElementTheme::DEFAULT)),
+            ("Title", bstr(tr!("app.name"))),
+            ("Subtitle", bstr("")),
+            ("Notice", bstr("")),
+            ("AccessOpen", bbox(false)),
+            ("ErrorOpen", bbox(false)),
+        ]);
         let root: Grid = load(LAYOUT)?;
         root.SetDataContext(&theme_row)?;
         let fe: FrameworkElement = root.cast()?;
         let dialogs = Dialogs::new(fe.clone(), theme_row.clone());
 
         let main = Rc::new(Main {
-            title_text: find(&fe, "TitleText"),
             menu: find(&fe, "Menu"),
             view_title: find(&fe, "ViewTitle"),
             view_info: find(&fe, "ViewInfo"),
@@ -243,7 +249,6 @@ impl Main {
             preview_splitter: find(&fe, "PreviewSplitter"),
             content_card: find(&fe, "ContentCard"),
             content_message: find(&fe, "ContentMessage"),
-            content_elevate: find(&fe, "ContentElevate"),
             progress: find(&fe, "LoadProgress"),
             status_left: find(&fe, "StatusLeft"),
             status_right: find(&fe, "StatusRight"),
@@ -381,7 +386,6 @@ impl Main {
                 .forget();
             Ok(())
         };
-        button("TreeButton", || app().toggle_tree())?;
         button("RefreshButton", || app().refresh())?;
         button("LiveButton", || app().toggle_live())?;
         button("FilterButton", || rt::spawn(async { app().filter_current().await }))?;
@@ -393,7 +397,11 @@ impl Main {
         self.wire_chips(&fe)?;
         self.search
             .TextChanged(|_, _| {
-                app().search_changed();
+                let m = app();
+                m.search_changed();
+                m.update_search_glyph();
+                // (A box left open for its text folds once the text is gone.)
+                m.apply_search_layout();
                 Ok(())
             })?
             .forget();
@@ -433,6 +441,7 @@ impl Main {
     }
 
     async fn on_loaded(self: Rc<Self>) {
+        self.wire_pane_button();
         if self.is_elevated {
             self.set_text(&self.status_right, tr!("app.admin"));
             self.update_title();
@@ -489,8 +498,51 @@ impl Main {
             (false, Some(c)) => tr!("app.title.remote", view = view, computer = c),
         };
         let title = if self.is_elevated { tr!("app.title.admin", title = title) } else { title };
-        self.set_text(&self.title_text, &title);
         let _ = self.window.SetTitle(&HSTRING::from(title));
+        // The title bar itself names the app; beside the name, whose logs these are when
+        // they are another computer's, or that the app runs as administrator.
+        let subtitle = match self.session().computer.clone() {
+            Some(c) => c,
+            None if self.is_elevated => tr!("app.admin").to_string(),
+            None => String::new(),
+        };
+        xaml::set(&self.theme_row, "Subtitle", &bstr(&subtitle));
+    }
+
+    /// The notice over the content when a log cannot be read: `access` when it needs
+    /// administrator rights, which the notice's button restarts with. None takes it away.
+    pub fn show_notice(&self, notice: Option<(&str, bool)>) {
+        let (text, access) = notice.unwrap_or(("", false));
+        xaml::set(&self.theme_row, "Notice", &bstr(text));
+        xaml::set(&self.theme_row, "AccessOpen", &bbox(notice.is_some() && access));
+        xaml::set(&self.theme_row, "ErrorOpen", &bbox(notice.is_some() && !access));
+    }
+
+    /// The search icon in the search box. It gives way to the box's clear button once there
+    /// is text, and to the placeholder in a narrow window.
+    pub fn update_search_glyph(&self) {
+        let empty = self.search.Text().map(|t| t.is_empty()).unwrap_or(true);
+        let glyph: FrameworkElement = find(&self.root.cast().unwrap(), "SearchGlyph");
+        let show = empty && !self.compact.get().chips;
+        let _ = glyph.SetVisibility(if show { Visibility::Visible } else { Visibility::Collapsed });
+    }
+
+    /// The title bar's pane button (part of the control's template, so found once it is
+    /// loaded) shows and hides the log tree.
+    fn wire_pane_button(&self) {
+        let fe: FrameworkElement = self.root.cast().unwrap();
+        let bar: FrameworkElement = find(&fe, "AppTitleBar");
+        let named = |b: &Button| b.cast::<FrameworkElement>().and_then(|f| f.Name()).is_ok_and(|n| n == "PART_PaneToggleButton");
+        let Some(button) = xaml::descendant::<Button>(&bar, named) else {
+            crate::log("title bar: no pane button");
+            return;
+        };
+        rt::keep(button.Click(|_, _| {
+            app().toggle_tree();
+            Ok(())
+        }));
+        a11y::set_name(&button, tr!("toolbar.tree"));
+        let _ = ToolTipService::SetToolTip(&button, &bstr(&tr!("toolbar.tree.tip", key = "Ctrl+B")));
     }
 
     pub fn session(&self) -> Arc<Session> {
@@ -544,6 +596,12 @@ impl Main {
             let _ = self.preview_row.SetHeight(px(if visible { self.preview_height() } else { 0.0 }));
         }
         set_resize_cursor(&self.preview_splitter, !right);
+        // Its grip lies along it.
+        let fe: FrameworkElement = self.root.cast().unwrap();
+        let grip: FrameworkElement = find(&fe, "PreviewGrip");
+        let (gw, gh) = if right { (2.0, 24.0) } else { (24.0, 2.0) };
+        let _ = grip.SetWidth(gw);
+        let _ = grip.SetHeight(gh);
         let v = if visible { Visibility::Visible } else { Visibility::Collapsed };
         let _ = self.preview_card.SetVisibility(v);
         let _ = self.preview_splitter.SetVisibility(v);

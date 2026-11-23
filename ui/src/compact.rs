@@ -1,9 +1,9 @@
-//! The layout for a small window. As the window narrows, the toolbar gives up space in
-//! steps: the search box becomes a button (it opens again when used), then the level chips
-//! drop their counts (the tooltips keep them). The preview pane moves below the list when
-//! beside it the list would be too narrow, and steps aside only when the list would be too
-//! short even then (a double-click still opens an event's properties). None of this changes
-//! a setting; it follows the window's size.
+//! The layout for a small window. In a narrow one the level chips drop their counts (the
+//! tooltips keep them), and the title bar is Task Manager's: no name, and the search box is
+//! a button beside the icon that opens the box while it is used. The preview pane moves below the list when beside it the list
+//! would be too narrow, and steps aside only when the list would be too short even then (a
+//! double-click still opens an event's properties). None of this changes a setting; it
+//! follows the window's size.
 
 use std::time::Duration;
 
@@ -20,10 +20,9 @@ use crate::xaml::find;
 pub const MIN_WIDTH: f64 = 640.0;
 pub const MIN_HEIGHT: f64 = 440.0;
 
-/// Toolbar widths (DIPs, at the standard text size) below which it condenses. The full
-/// toolbar is the buttons (about 270), the chips with counts (up to about 330), the search
-/// box (370) and room for the view's title; without the search box it is about 800.
-const SEARCH_BELOW: f64 = 1140.0;
+/// The toolbar width (DIPs, at the standard text size) below which the chips condense. The
+/// full toolbar is the buttons (about 230), the chips with counts (up to about 330) and room
+/// for the view's title.
 const CHIPS_BELOW: f64 = 800.0;
 /// The room the event list keeps beside the preview pane before the pane moves below it:
 /// enough for the default columns up to Event ID. (With the log tree and the pane at its
@@ -34,13 +33,11 @@ pub const LIST_MIN_WIDTH: f64 = 640.0;
 pub const LIST_MIN_HEIGHT: f64 = 160.0;
 /// The least height the preview pane is useful at (its header, tabs and a few lines).
 const PANE_MIN_HEIGHT: f64 = 180.0;
-const SEARCH_WIDTH: f64 = 360.0;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub struct Compact {
-    /// The search box is a button until it is used.
-    pub search: bool,
-    /// The level chips show their icons only.
+    /// The window is narrow: the level chips show their icons only, the title bar has no
+    /// name and the search box is a button until it is used.
     pub chips: bool,
     /// The preview pane, set to be on the right, would squeeze the list there: it goes below.
     pub preview_below: bool,
@@ -74,14 +71,9 @@ impl Main {
             });
             Ok(())
         };
-        // However it gets focus (Tab, a click), the box is in use: it stays open even if
-        // its text is deleted.
+        // However it gets focus (Tab, F6), the box is in use.
         rt::keep(self.search.GotFocus(|_, _| {
             app().search_open.set(true);
-            Ok(())
-        }));
-        rt::keep(self.search.TextChanged(|_, _| {
-            app().apply_search_layout();
             Ok(())
         }));
         rt::keep(self.search.LostFocus(leave));
@@ -104,13 +96,18 @@ impl Main {
         let right = self.preview_right.get();
         let preview_below = right && !fits_right;
         let preview = !(right && fits_right) && !fits_below;
-        let new = Compact { search: toolbar < SEARCH_BELOW * scale, chips: toolbar < CHIPS_BELOW * scale, preview_below, preview };
+        let new = Compact { chips: toolbar < CHIPS_BELOW * scale, preview_below, preview };
         let old = self.compact.replace(new);
         if !new.preview {
             self.preview_forced.set(false);
         }
         if new.chips != old.chips {
             self.update_chips();
+            // The title bar keeps its icon; the search button takes the name's place.
+            let title = if new.chips { "" } else { tr!("app.name") };
+            crate::xaml::set(&self.theme_row, "Title", &crate::rt::bstr(title));
+            self.update_search_glyph();
+            self.apply_search_layout();
         }
         let height_changed = !self.preview_on_right()
             && self.preview_row.Height().map(|r| (r.Value - self.preview_height()).abs() > 0.5 && r.Value > 0.0).unwrap_or(false);
@@ -125,7 +122,6 @@ impl Main {
         {
             let _ = item.SetIsEnabled(fits_right);
         }
-        self.apply_search_layout();
     }
 
     /// Where the preview pane is now: on the right if it is set to be and fits there.
@@ -146,46 +142,23 @@ impl Main {
         self.compact.get().preview && !self.preview_forced.get()
     }
 
-    /// The search box, or the button that stands for it. The box stays open while it has
-    /// text, so a search in force is never hidden.
+    /// The search box, or in a narrow window the button that stands for it, and the level
+    /// chips: there for an event list only. The box stays open while it has text, so a
+    /// search in force is never hidden.
     pub fn apply_search_layout(&self) {
         let fe: FrameworkElement = self.root.cast().unwrap();
         let table = self.overview.panel.get() == Panel::Table;
         let has_text = self.search.Text().map(|t| !t.is_empty()).unwrap_or(false);
-        let compact = self.compact.get().search;
-        let open = !compact || self.search_open.get() || has_text;
+        let open = !self.compact.get().chips || self.search_open.get() || has_text;
         let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
-        let area: FrameworkElement = find(&fe, "SearchArea");
-        let _ = area.SetVisibility(v(table && open));
+        let _ = find::<FrameworkElement>(&fe, "SearchArea").SetVisibility(v(table && open));
         let _ = find::<FrameworkElement>(&fe, "SearchToggle").SetVisibility(v(table && !open));
-        // Open in a narrow window, the box takes what the title can spare, and the chips step
-        // aside while it is open if there is not room for both.
-        let (width, chips) = if compact && open {
-            let scale = self.text_scale.get().max(1.0);
-            let tools = find::<FrameworkElement>(&fe, "Tools").ActualWidth().unwrap_or(0.0);
-            // The options button, spacing and padding, and a little of the title.
-            let room = self.root.ActualWidth().unwrap_or(0.0) - tools - 100.0 * scale;
-            let chips: f64 = self
-                .table
-                .chips
-                .iter()
-                .filter(|c| c.Visibility() == Ok(Visibility::Visible))
-                .map(|c| c.ActualWidth().ok().filter(|&w| w > 0.0).unwrap_or(46.0 * scale) + 3.0)
-                .sum();
-            let min = 160.0 * scale;
-            if room - chips >= min { ((room - chips).min(SEARCH_WIDTH), true) } else { (room.clamp(min, SEARCH_WIDTH), false) }
-        } else {
-            (SEARCH_WIDTH, true)
-        };
-        let _ = find::<FrameworkElement>(&fe, "Chips").SetVisibility(v(table && chips));
-        if area.Width().map(|w| (w - width).abs() > 0.5).unwrap_or(true) {
-            let _ = area.SetWidth(width);
-        }
+        let _ = find::<FrameworkElement>(&fe, "Chips").SetVisibility(v(table));
     }
 
     /// Opens the search box if it is folded into its button.
     pub fn open_search(&self) {
-        if self.compact.get().search && !self.search_open.get() {
+        if !self.search_open.get() {
             self.search_open.set(true);
             self.apply_search_layout();
         }
@@ -200,8 +173,7 @@ impl Main {
         let options: Button = find(&fe, "SearchOptions");
         let focused = |s: windows_core::Result<FocusState>| s.is_ok_and(|s| s != FocusState::Unfocused);
         let menu_open = self.context_menu.borrow().as_ref().is_some_and(|m| m.IsOpen().unwrap_or(false));
-        let has_text = self.search.Text().map(|t| !t.is_empty()).unwrap_or(false);
-        if focused(self.search.FocusState()) || focused(options.FocusState()) || menu_open || has_text {
+        if focused(self.search.FocusState()) || focused(options.FocusState()) || menu_open {
             return;
         }
         self.search_open.set(false);
