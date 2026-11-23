@@ -473,6 +473,14 @@ impl Main {
 
     async fn on_loaded(self: Rc<Self>) {
         self.wire_pane_button();
+        self.fit_caption_padding();
+        // On a screen with another scale the caption buttons' room changes with it.
+        if let Ok(root) = self.root.XamlRoot() {
+            rt::keep(root.Changed(|_, _| {
+                app().fit_caption_padding();
+                Ok(())
+            }));
+        }
         if let Ok(icon) = icon_image(16.0 * platform::dpi_scale(self.hwnd)).await {
             let fe: FrameworkElement = self.root.cast().unwrap();
             let _ = find::<winui3::Microsoft::UI::Xaml::Controls::Image>(&fe, "AppIcon").SetSource(&icon);
@@ -575,6 +583,30 @@ impl Main {
         }));
         a11y::set_name(&button, tr!("toolbar.tree"));
         let _ = ToolTipService::SetToolTip(&button, &bstr(&tr!("toolbar.tree.tip", key = "Ctrl+B")));
+    }
+
+    /// The title bar's room for the caption buttons. WinUI's TitleBar makes its padding
+    /// columns as wide as the buttons' insets, which are in pixels, as if they were DIPs
+    /// (TitleBar::UpdatePadding), so above 100% scaling the right header and content stop
+    /// well short of the buttons. It sets them only when its template is applied or the
+    /// reading direction changes, so setting them here, in DIPs, lasts.
+    fn fit_caption_padding(&self) {
+        let fe: FrameworkElement = self.root.cast().unwrap();
+        let bar: FrameworkElement = find(&fe, "AppTitleBar");
+        let named = |g: &Grid| g.cast::<FrameworkElement>().and_then(|f| f.Name()).is_ok_and(|n| n == "PART_LayoutRoot");
+        let (Some(layout), Ok(insets)) = (xaml::descendant::<Grid>(&bar, named), self.app_window.TitleBar()) else {
+            return;
+        };
+        let scale = self.root.XamlRoot().and_then(|r| r.RasterizationScale()).unwrap_or(1.0).max(0.5);
+        let (left, right) = (insets.LeftInset().unwrap_or(0), insets.RightInset().unwrap_or(0));
+        // The template's columns are by reading direction: in right-to-left, its left one
+        // is beside the buttons.
+        let (start, end) = if crate::strings::rtl() { (right, left) } else { (left, right) };
+        for (name, inset) in [("LeftPaddingColumn", start), ("RightPaddingColumn", end)] {
+            if let Some(column) = layout.FindName(&HSTRING::from(name)).ok().and_then(|c| c.cast::<ColumnDefinition>().ok()) {
+                let _ = column.SetWidth(px(f64::from(inset) / scale));
+            }
+        }
     }
 
     pub fn session(&self) -> Arc<Session> {

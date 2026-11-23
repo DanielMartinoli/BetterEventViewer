@@ -111,9 +111,9 @@
   <data name="toolbar.tree" xml:space="preserve"><value>Show or hide the log tree</value></data>
   <data name="toolbar.tree.tip" xml:space="preserve"><value>Show or hide the log tree ({key})</value></data>
   <data name="toolbar.more" xml:space="preserve"><value>More commands</value><comment>The toolbar button with the commands on the open log or view that have no button of their own.</comment></data>
-  <data name="toolbar.help" xml:space="preserve"><value>Help</value><comment>The toolbar button, and the title of the dialog it opens.</comment></data>
+  <data name="toolbar.help" xml:space="preserve"><value>Help</value><comment>The title bar button, and the title of the dialog it opens.</comment></data>
   <data name="toolbar.help.tip" xml:space="preserve"><value>Help ({key})</value></data>
-  <data name="toolbar.settings" xml:space="preserve"><value>Settings</value><comment>The toolbar button, and the title of the dialog it opens.</comment></data>
+  <data name="toolbar.settings" xml:space="preserve"><value>Settings</value><comment>The title bar button, and the title of the dialog it opens.</comment></data>
   <data name="settings.appearance" xml:space="preserve"><value>Appearance</value><comment>A heading in Settings.</comment></data>
   <data name="settings.layout" xml:space="preserve"><value>Layout</value><comment>A heading in Settings: which panes show.</comment></data>
   <data name="settings.theme" xml:space="preserve"><value>Theme</value></data>

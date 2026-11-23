@@ -54,13 +54,26 @@
             </Grid>
             </Grid>
         </TitleBar.Content>
+        <!-- The app's own: Help and Settings, beside the caption buttons, as in WinUI Gallery. -->
+        <TitleBar.RightHeader>
+            <StackPanel Orientation="Horizontal" Spacing="1" VerticalAlignment="Center" Margin="0,0,4,0">
+                <Button x:Name="HelpButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.help)"
+                        ToolTipService.ToolTip="$(toolbar.help.tip;key=F1)">
+                    <TextBlock Text="&#xE897;" Style="{StaticResource Glyph}" />
+                </Button>
+                <Button x:Name="SettingsButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.settings)"
+                        ToolTipService.ToolTip="$(toolbar.settings)">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" />
+                </Button>
+            </StackPanel>
+        </TitleBar.RightHeader>
     </TitleBar>
 
-    <Grid x:Name="ToolBar" Grid.Row="2" Padding="6,0,8,6" ColumnSpacing="8">
+    <!-- Room above it too: the caption buttons come down to the title bar's edge. -->
+    <Grid x:Name="ToolBar" Grid.Row="2" Padding="6,4,8,6" ColumnSpacing="8">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
@@ -132,18 +145,6 @@
                     <TextBlock x:Name="ChipCount5" Text="0" />
                 </StackPanel>
             </ToggleButton>
-        </StackPanel>
-        <!-- The app's own: Help and Settings. -->
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
-            <Border Width="1" Margin="3,7,5,7" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            <Button x:Name="HelpButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.help)"
-                    ToolTipService.ToolTip="$(toolbar.help.tip;key=F1)">
-                <TextBlock Text="&#xE897;" Style="{StaticResource Glyph}" />
-            </Button>
-            <Button x:Name="SettingsButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.settings)"
-                    ToolTipService.ToolTip="$(toolbar.settings)">
-                <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" />
-            </Button>
         </StackPanel>
     </Grid>
 
