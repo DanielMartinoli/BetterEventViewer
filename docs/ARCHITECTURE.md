@@ -72,7 +72,7 @@ something is done, find the module for the subject, not a class.
 | --- | --- |
 | `main` | Entry point, the XAML `Application`, the log file (`log`). |
 | `window` | `Main` itself: layout, panes and splitters, theme, text size, accelerators, F6 pane cycling, settings on exit, announcements (`announce`, `set_status`). |
-| `compact` | A small window: the search box folds into a button, the level chips drop their counts, the preview pane moves below the list (or steps aside) when it would squeeze it; the minimum window size. Follows the size, changes no setting. |
+| `compact` | A small window: the level chips drop their counts, the title bar drops its name and folds the search box into a button (as Task Manager does), the preview pane moves below the list (or steps aside) when it would squeeze it; the minimum window size. Follows the size, changes no setting. |
 | `nav` | The log tree: `Node` (the model) and the flat list of visible nodes shown in a ListBox. |
 | `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
 | `details` | The event details view, used by the preview pane and the Event Properties dialog. |
@@ -122,6 +122,10 @@ The projection (`winio-winui3`) is a subset of WinUI and there is no markup comp
 - The event list is virtual: `vlist::Virtual` implements `IObservableVector` and asks `Main`
   for a row only when XAML scrolls it into view. Do not hold a `RefCell` borrow across
   `vlist.reset()`: XAML calls back synchronously.
+- A control the projection lacks can still be used from markup. What code must set on it is
+  bound to the window's row (`Main::theme_row`, the root's DataContext): the title bar's
+  title and subtitle (TitleBar), the notice over a log that cannot be read (InfoBar). A
+  part of its template is found with `xaml::descendant` (the title bar's pane button).
 - Where a WinUI type or interface is missing from the projection but its factory or IID is
   known, it is called through the vtable: see `window::set_resize_cursor`, `a11y` and
   `xaml::descendant` (VisualTreeHelper, for parts of a control's template). The
@@ -160,7 +164,7 @@ package's `resources.pri`. Run from a build folder the app uses the installed ru
   resources) from Visual Studio and the Windows SDK. The Visual C++
   runtime is linked in statically and the Universal C Runtime stays a DLL
   (`.cargo/config.toml`), so the package needs no Visual C++ Redistributable.
-- **No native Find dialog.** The toolbar search box is the Find (Ctrl+F, F3, Enter for next).
+- **No native Find dialog.** The search box in the title bar is the Find (Ctrl+F, F3, Enter for next).
 - **Standard dialogs where Windows has them** (Open/Save, Select Computer, credentials);
   ContentDialogs for the app's own.
 - **Own icon.** Drawn by `ui/packaging/make-assets.ps1`; nothing of Microsoft's is shipped

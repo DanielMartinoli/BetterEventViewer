@@ -21,9 +21,9 @@
             <TextBlock x:Name="HighlightText" Foreground="{ThemeResource SearchHighlightTextBrush}" Visibility="Collapsed" />
         </Grid>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock x:Name="Title" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
+            <TextBlock x:Name="Title" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                        AutomationProperties.HeadingLevel="Level2" />
-            <TextBlock x:Name="Sub" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="Sub" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" VerticalAlignment="Top">
             <Button x:Name="PrevButton" Style="{StaticResource ToolButton}" Visibility="Collapsed" AutomationProperties.Name="$(details.previous)"

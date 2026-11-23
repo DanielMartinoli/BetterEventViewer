@@ -88,7 +88,7 @@ impl Main {
         self.show_preview(None);
         let _ = self.progress.SetVisibility(Visibility::Visible);
         let _ = self.content_message.SetVisibility(Visibility::Collapsed);
-        let _ = self.content_elevate.SetVisibility(Visibility::Collapsed);
+        self.show_notice(None);
         self.update_filter_commands();
         self.update_view_info();
         self.table.load_started.set(Some(Instant::now()));
@@ -271,9 +271,8 @@ impl Main {
         self.table.messages_done.set(true);
         self.table.failed.set(true);
         let _ = self.progress.SetVisibility(Visibility::Collapsed);
-        self.set_text(&self.content_message, &message);
-        let _ = self.content_message.SetVisibility(Visibility::Visible);
-        let _ = self.content_elevate.SetVisibility(if elevate { Visibility::Visible } else { Visibility::Collapsed });
+        let _ = self.content_message.SetVisibility(Visibility::Collapsed);
+        self.show_notice(Some((&message, elevate)));
         self.set_status_quiet("");
         self.announce(&message, "load", true);
         self.update_view_info();

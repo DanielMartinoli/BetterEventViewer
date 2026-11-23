@@ -8,16 +8,50 @@
         <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- The title bar. Its text is the window's title, the one Windows shows on the taskbar and
-         elsewhere (Main::update_title); the right padding keeps it clear of the caption buttons. -->
-    <Grid x:Name="AppTitleBar" MinHeight="32" Background="Transparent" Padding="14,0,140,0" ColumnSpacing="10">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Text="&#xE9D9;" Style="{StaticResource Glyph}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        <TextBlock x:Name="TitleText" Grid.Column="1" Text="$(app.name)" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-    </Grid>
+    <!-- The title bar: WinUI's TitleBar control, which keeps the caption buttons clear and lets
+         the search box in it take clicks. Its pane button shows and hides the log tree (wired in
+         window.rs, to the button in the control's template). The window's own title, the one
+         Windows shows on the taskbar, also names the open log (Main::update_title). -->
+    <TitleBar x:Name="AppTitleBar" Title="{Binding [Title]}" Subtitle="{Binding [Subtitle]}" IsPaneToggleButtonVisible="True">
+        <TitleBar.Resources>
+            <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>
+        </TitleBar.Resources>
+        <TitleBar.IconSource>
+            <FontIconSource Glyph="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        </TitleBar.IconSource>
+        <TitleBar.Content>
+            <Grid>
+            <!-- In a narrow window the search box is this button, beside the icon, until it is
+                 used (compact.rs), as in Task Manager. -->
+            <Button x:Name="SearchToggle" Style="{StaticResource ToolButton}" HorizontalAlignment="Left" Visibility="Collapsed"
+                    AutomationProperties.Name="$(search.name)" ToolTipService.ToolTip="$(search.toggle.tip;key=Ctrl+F)">
+                <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Grid x:Name="SearchArea" MaxWidth="520" ColumnSpacing="2" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SearchBox" IsSpellCheckEnabled="False" AutomationProperties.Name="$(search.name)"
+                         AutomationProperties.HelpText="$(search.help)"
+                         PlaceholderText="$(search.placeholder;key=Ctrl+F)"
+                         ToolTipService.ToolTip="$(search.tip)" />
+                <!-- The search icon of a search box; the box's own clear button takes its place. -->
+                <TextBlock x:Name="SearchGlyph" Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="12" HorizontalAlignment="Right"
+                           Margin="0,0,10,0" IsHitTestVisible="False" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button x:Name="SearchOptions" Grid.Column="1" Style="{StaticResource ToolButton}" MinWidth="28" AutomationProperties.Name="$(search.options)"
+                        ToolTipService.ToolTip="$(search.options.tip)">
+                    <Grid>
+                        <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="11" />
+                        <Ellipse x:Name="SearchOptionsDot" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0"
+                                 Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                    </Grid>
+                </Button>
+            </Grid>
+            </Grid>
+        </TitleBar.Content>
+    </TitleBar>
 
     <MenuBar x:Name="Menu" Grid.Row="1" Margin="2,0,0,0" />
 
@@ -26,14 +60,8 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
-            <Button x:Name="TreeButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.tree)"
-                    ToolTipService.ToolTip="$(toolbar.tree.tip;key=Ctrl+B)">
-                <TextBlock Text="&#xE700;" Style="{StaticResource Glyph}" />
-            </Button>
-            <Border Width="1" Margin="5,7" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
             <Button x:Name="RefreshButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.refresh)"
                     ToolTipService.ToolTip="$(toolbar.refresh.tip;key=F5)">
                 <TextBlock Text="&#xE72C;" Style="{StaticResource Glyph}" />
@@ -61,9 +89,9 @@
             </Button>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="6,0,0,0">
-            <TextBlock x:Name="ViewTitle" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+            <TextBlock x:Name="ViewTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        AutomationProperties.HeadingLevel="Level1" />
-            <TextBlock x:Name="ViewInfo" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            <TextBlock x:Name="ViewInfo" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <StackPanel x:Name="Chips" Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
@@ -98,29 +126,6 @@
                 </StackPanel>
             </ToggleButton>
         </StackPanel>
-        <!-- In a narrow window the search box is a button until it is used (compact.rs). -->
-        <Button x:Name="SearchToggle" Grid.Column="3" Style="{StaticResource ToolButton}" Visibility="Collapsed"
-                AutomationProperties.Name="$(search.name)" ToolTipService.ToolTip="$(search.toggle.tip;key=Ctrl+F)">
-            <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" />
-        </Button>
-        <Grid x:Name="SearchArea" Grid.Column="3" Width="360" ColumnSpacing="2" VerticalAlignment="Center">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBox x:Name="SearchBox" IsSpellCheckEnabled="False" AutomationProperties.Name="$(search.name)"
-                     AutomationProperties.HelpText="$(search.help)"
-                     PlaceholderText="$(search.placeholder;key=Ctrl+F)"
-                     ToolTipService.ToolTip="$(search.tip)" />
-            <Button x:Name="SearchOptions" Grid.Column="1" Style="{StaticResource ToolButton}" MinWidth="28" AutomationProperties.Name="$(search.options)"
-                    ToolTipService.ToolTip="$(search.options.tip)">
-                <Grid>
-                    <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="11" />
-                    <Ellipse x:Name="SearchOptionsDot" Width="6" Height="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0"
-                             Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
-                </Grid>
-            </Button>
-        </Grid>
     </Grid>
 
     <Grid Grid.Row="3" Margin="6,0,6,0">
@@ -174,7 +179,9 @@
         </Border>
 
         <ContentControl x:Name="TreeSplitter" Grid.Column="1" Style="{StaticResource Splitter}" AutomationProperties.Name="$(splitter.tree)"
-                        AutomationProperties.HelpText="$(splitter.help)" AutomationProperties.LocalizedControlType="$(splitter.type)" />
+                        AutomationProperties.HelpText="$(splitter.help)" AutomationProperties.LocalizedControlType="$(splitter.type)">
+            <Rectangle Style="{StaticResource Grip}" Width="2" Height="24" />
+        </ContentControl>
 
         <Grid x:Name="MainArea" Grid.Column="2">
             <Grid.RowDefinitions>
@@ -195,12 +202,19 @@
                                   VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" />
                     <Grid x:Name="FolderPanel" Visibility="Collapsed" />
                     <ScrollViewer x:Name="OverviewPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" />
-                    <!-- What the list says when it shows nothing, and the button for a log that needs administrator rights. -->
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Spacing="12">
-                        <TextBlock x:Name="ContentMessage" HorizontalAlignment="Center" Visibility="Collapsed"
-                                   TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <Button x:Name="ContentElevate" HorizontalAlignment="Center" Visibility="Collapsed" Content="$(props.elevate)"
-                                Style="{StaticResource AccentButtonStyle}" />
+                    <!-- What the list says when it shows nothing. -->
+                    <TextBlock x:Name="ContentMessage" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="Collapsed"
+                               TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <!-- A log that could not be read: one that needs administrator rights (with the
+                         button to restart with them), or another error. InfoBar is not in the
+                         projection, so these are bound to the window's row (Main::show_notice). -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560" Margin="24">
+                        <InfoBar Severity="Warning" IsClosable="False" IsOpen="{Binding [AccessOpen]}" Message="{Binding [Notice]}">
+                            <InfoBar.ActionButton>
+                                <Button x:Name="ContentElevate" Content="$(props.elevate)" />
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+                        <InfoBar Severity="Error" IsClosable="False" IsOpen="{Binding [ErrorOpen]}" Message="{Binding [Notice]}" />
                     </StackPanel>
                     <ProgressBar x:Name="LoadProgress" IsIndeterminate="True" VerticalAlignment="Top" Margin="8,1,8,0" Visibility="Collapsed"
                                  AutomationProperties.Name="$(progress.loading)" />
@@ -208,7 +222,9 @@
             </Border>
 
             <ContentControl x:Name="PreviewSplitter" Grid.Row="1" Style="{StaticResource Splitter}" AutomationProperties.Name="$(splitter.preview)"
-                            AutomationProperties.HelpText="$(splitter.help)" AutomationProperties.LocalizedControlType="$(splitter.type)" />
+                            AutomationProperties.HelpText="$(splitter.help)" AutomationProperties.LocalizedControlType="$(splitter.type)">
+                <Rectangle x:Name="PreviewGrip" Style="{StaticResource Grip}" Width="24" Height="2" />
+            </ContentControl>
 
             <Grid x:Name="PreviewCard" Grid.Row="2" Background="{ThemeResource LayerFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" />
@@ -221,8 +237,8 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <TextBlock x:Name="StatusLeft" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        <TextBlock x:Name="StatusMid" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        <TextBlock x:Name="StatusRight" Grid.Column="2" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="StatusLeft" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="StatusMid" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="StatusRight" Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </Grid>
 </Grid>

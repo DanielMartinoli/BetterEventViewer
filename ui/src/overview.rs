@@ -137,12 +137,12 @@ impl Main {
         let _ = self.overview.folder_panel.SetVisibility(v(panel == Panel::Folder));
         let _ = self.overview.overview_panel.SetVisibility(v(matches!(panel, Panel::Overview | Panel::Subscriptions)));
         let _ = self.content_message.SetVisibility(Visibility::Collapsed);
-        let _ = self.content_elevate.SetVisibility(Visibility::Collapsed);
+        self.show_notice(None);
         if panel != Panel::Table {
             let _ = self.progress.SetVisibility(Visibility::Collapsed);
             self.set_text(&self.view_info, "");
         }
-        // The level chips and the search box (or, in a narrow window, its button).
+        // The level chips and the search box.
         self.apply_search_layout();
         self.update_log_commands();
     }
