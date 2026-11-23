@@ -320,6 +320,11 @@ impl Main {
         self.window.SetExtendsContentIntoTitleBar(true)?;
         let title_bar: UIElement = find(&fe, "AppTitleBar");
         self.window.SetTitleBar(&title_bar)?;
+        // The title bar holds the search box, so it is the tall (48) one: the caption buttons
+        // take the same height, as WinUI Gallery's do.
+        if let Ok(tb) = self.app_window.TitleBar() {
+            let _ = tb.SetPreferredHeightOption(winui3::Microsoft::UI::Windowing::TitleBarHeightOption::Tall);
+        }
         // The app's icon, for the taskbar and Alt+Tab (the package's logos are the same drawing).
         let hicon = platform::app_icon();
         if hicon != 0 {
