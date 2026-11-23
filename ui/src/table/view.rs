@@ -361,7 +361,7 @@ impl Main {
             {
                 m.select_event(idx, false);
             }
-            let menu = m.build_event_menu(true);
+            let menu = m.build_event_menu();
             let row = list
                 .SelectedIndex()
                 .ok()

@@ -27,7 +27,7 @@ impl Main {
         let _ = view.next.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Visible);
         // (The dialog is over the list: the commands that change the list, or open another
         // dialog, stay with the preview pane.)
-        for b in [&view.open, &view.filter, &view.more] {
+        for b in [&view.open, &view.filter] {
             let _ = b.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Collapsed);
         }
         if let Ok(fe) = view.root.cast::<FrameworkElement>() {
