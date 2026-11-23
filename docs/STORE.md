@@ -98,7 +98,10 @@ purchases, no location, no objectionable content), which gives the lowest rating
 - Keywords (up to 7): event viewer, event log, evtx, windows logs, troubleshooting, sysadmin, diagnostics.
 - Screenshots: at least one, 1366 × 768 or larger. `site/assets/events.jpg` and `overview.jpg`
   (1962 × 1251) were taken in a clean Windows Sandbox, so they show no one's own events, names or
-  paths; take new ones the same way (`sbx run <bundle> --args /c:System`).
+  paths; take new ones the same way (`sbx run <bundle> --args /c:System`). At the sandbox's
+  screen size the preview pane only fits beside the list at its narrowest, so for `events.jpg`
+  end the app, add `PreviewWidth=340` to `settings.ini` in its package's LocalState folder and
+  start it again with `BetterEventViewer.exe /c:System`.
 - Copyright and trademark info: "By Daniel Martinoli, assisted by Claude".
 - Developed by: Daniel Martinoli.
 
