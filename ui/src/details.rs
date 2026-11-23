@@ -16,6 +16,13 @@ use crate::xaml::{find, load};
 
 const DETAILS: &str = include_str!("markup/details.xaml");
 
+/// The view's width (DIPs, at the standard text size) from which its fields are two to a line.
+const FIELDS_TWO_COLUMNS: f64 = 520.0;
+/// The fields in the order they have one to a line. They are numbered as in the markup
+/// (log, logged, source, task, event ID, keywords, level, user, opcode, computer, process,
+/// record, correlation), which is their order two to a line.
+const STACKED_ORDER: [usize; 13] = [0, 1, 2, 4, 6, 3, 5, 7, 9, 8, 10, 11, 12];
+
 /// The fields of one details view.
 pub struct DetailsView {
     pub root: UIElement,
@@ -27,6 +34,9 @@ pub struct DetailsView {
     pub copy: Button,
     pub copilot: Button,
     pub open: Button,
+    /// The menu buttons: the quick filters from this event, and every other event command.
+    pub filter: Button,
+    pub more: Button,
     tabs: [RadioButton; 3],
     panes: [FrameworkElement; 3],
     highlight_back: TextBlock,
@@ -35,6 +45,9 @@ pub struct DetailsView {
     message: TextBlock,
     fields: Vec<TextBlock>,
     correlation_label: TextBlock,
+    fields_grid: Grid,
+    /// The fields are one to a line (the view is narrow). None until first laid out.
+    stacked: Cell<Option<bool>>,
     pub search_web: HyperlinkButton,
     friendly: TextBlock,
     xml: Rc<crate::xml_view::XmlView>,
@@ -57,6 +70,8 @@ impl DetailsView {
             copy: find(&root, "CopyButton"),
             copilot: find(&root, "CopilotButton"),
             open: find(&root, "OpenButton"),
+            filter: find(&root, "FilterEventButton"),
+            more: find(&root, "MoreEventButton"),
             tabs: [find(&root, "Tab0"), find(&root, "Tab1"), find(&root, "Tab2")],
             panes: [find(&root, "General"), find(&root, "Details"), find(&root, "Xml")],
             highlight_back: f("HighlightBack"),
@@ -82,6 +97,8 @@ impl DetailsView {
             .map(|n| f(n))
             .collect(),
             correlation_label: f("LCorrelation"),
+            fields_grid: find(&root, "Fields"),
+            stacked: Cell::new(None),
             search_web: find(&root, "SearchWeb"),
             friendly: f("Friendly"),
             xml: {
@@ -94,9 +111,21 @@ impl DetailsView {
             version: Cell::new(0),
             root: root.cast()?,
         });
+        crate::xaml::wire_tabs(&v.tabs);
+        {
+            // (The projection has no SizeChanged. fit_fields does nothing unless the view
+            // crossed the width where the fields change places.)
+            let me = Local::new(Rc::downgrade(&v));
+            rt::keep(root.LayoutUpdated(move |_, _| {
+                if let Some(v) = me.get().upgrade() {
+                    v.fit_fields();
+                }
+                Ok(())
+            }));
+        }
         for i in 0..3 {
             let me = Local::new(Rc::downgrade(&v));
-            // Checked rather than Click: the arrow keys move between tabs too.
+            // Checked rather than Click: the arrow keys select tabs too.
             rt::keep(v.tabs[i].Checked(move |_, _| {
                 if let Some(v) = me.get().upgrade()
                     && v.tab.get() != i
@@ -122,6 +151,57 @@ impl DetailsView {
         v.select_tab(crate::settings::get(crate::settings::key::DETAILS_TAB).and_then(|s| s.parse().ok()).unwrap_or(0).min(2));
         v.clear();
         Ok(v)
+    }
+
+    /// Lays the fields out for the view's width: two to a line, or one in a view too narrow
+    /// for that (the preview pane beside the list, the dialog in a small window), where two
+    /// columns would wrap nearly every value.
+    fn fit_fields(&self) {
+        let Ok(fe) = self.root.cast::<FrameworkElement>() else { return };
+        let width = fe.ActualWidth().unwrap_or(0.0);
+        if width <= 0.0 {
+            return;
+        }
+        let stacked = width < FIELDS_TWO_COLUMNS * app().text_scale.get().max(1.0);
+        if self.stacked.replace(Some(stacked)) == Some(stacked) {
+            return;
+        }
+        let _ = self.place_fields(stacked);
+    }
+
+    fn place_fields(&self, stacked: bool) -> windows_core::Result<()> {
+        use winui3::Microsoft::UI::Xaml::Controls::RowDefinition;
+        use winui3::Microsoft::UI::Xaml::{GridLength, GridUnitType};
+        let grid = &self.fields_grid;
+        let cells = grid.Children()?;
+        let count = cells.Size()? as usize / 2;
+        let rows = grid.RowDefinitions()?;
+        rows.Clear()?;
+        for _ in 0..if stacked { count } else { count.div_ceil(2) } {
+            let row = RowDefinition::new()?;
+            row.SetHeight(GridLength { Value: 1.0, GridUnitType: GridUnitType::Auto })?;
+            rows.Append(&row)?;
+        }
+        // The second pair of columns is there for two to a line only.
+        let columns = grid.ColumnDefinitions()?;
+        let auto = GridLength { Value: 1.0, GridUnitType: GridUnitType::Auto };
+        let star = GridLength { Value: 1.0, GridUnitType: GridUnitType::Star };
+        columns.GetAt(2)?.SetWidth(if stacked { crate::window::px(0.0) } else { auto })?;
+        columns.GetAt(3)?.SetWidth(if stacked { crate::window::px(0.0) } else { star })?;
+        for field in 0..count {
+            // One to a line, in reading order: what and when first, then who and where.
+            let (row, column) =
+                if stacked { (STACKED_ORDER.iter().position(|f| *f == field).unwrap_or(field), 0) } else { (field / 2, (field % 2) * 2) };
+            let label: FrameworkElement = cells.GetAt(field as u32 * 2)?.cast()?;
+            let value: FrameworkElement = cells.GetAt(field as u32 * 2 + 1)?.cast()?;
+            Grid::SetRow(&label, row as i32)?;
+            Grid::SetColumn(&label, column as i32)?;
+            Grid::SetRow(&value, row as i32)?;
+            Grid::SetColumn(&value, column as i32 + 1)?;
+            // (The last field, the correlation IDs, is wide: it has the line to itself.)
+            Grid::SetColumnSpan(&value, if stacked || field == count - 1 { 3 } else { 1 })?;
+        }
+        Ok(())
     }
 
     pub fn select_tab(&self, i: usize) {
@@ -371,6 +451,16 @@ impl Main {
         }));
         rt::keep(v.copilot.Click(|_, _| {
             app().ask_copilot();
+            Ok(())
+        }));
+        rt::keep(v.filter.Click(|_, _| {
+            let m = app();
+            m.show_menu_under(&m.preview.view.filter, m.build_event_filter_menu());
+            Ok(())
+        }));
+        rt::keep(v.more.Click(|_, _| {
+            let m = app();
+            m.show_menu_under(&m.preview.view.more, m.build_event_menu(false));
             Ok(())
         }));
     }

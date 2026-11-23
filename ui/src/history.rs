@@ -120,16 +120,22 @@ fn crash_why(c: &AppCrash) -> String {
     why
 }
 
+enum Column {
+    Fixed(f64),
+    Share(u32, f64),
+}
+
 impl Main {
-    /// The column definitions of a section, widths at the standard text size scaled with the
-    /// system's text size; `None` is the column that takes the rest.
-    fn history_columns(&self, widths: &[Option<f64>]) -> String {
+    /// The column definitions of a section: a width at the standard text size, scaled with
+    /// the system's text size, or a share of what those leave with the least it may have
+    /// (text in it is cut short with an ellipsis).
+    fn history_columns(&self, widths: &[Column]) -> String {
         let scale = self.text_scale.get();
         widths
             .iter()
             .map(|w| match w {
-                Some(w) => format!(r#"<ColumnDefinition Width="{:.0}" />"#, w * scale),
-                None => r#"<ColumnDefinition Width="*" MinWidth="160" />"#.to_string(),
+                Column::Fixed(w) => format!(r#"<ColumnDefinition Width="{:.0}" />"#, w * scale),
+                Column::Share(share, least) => format!(r#"<ColumnDefinition Width="{share}*" MinWidth="{:.0}" />"#, least * scale),
             })
             .collect()
     }
@@ -144,6 +150,9 @@ impl Main {
         total: usize,
         none: &str,
         prefix: &str,
+        // In a narrow page: which cell is a row's main text, which is at the end of its line
+        // (none: it has no room there), and which follow under it.
+        stacked: Option<(usize, Option<usize>, &[usize])>,
     ) -> Section {
         let mut links = Vec::new();
         let mut body = String::new();
@@ -164,11 +173,30 @@ impl Main {
                     )
                 })
                 .collect();
-            body.push_str(&format!(
-                r#"<Grid ColumnSpacing="10" Padding="10,0,6,4"><Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions>{head}</Grid>"#
-            ));
+            if stacked.is_none() {
+                body.push_str(&format!(
+                    r#"<Grid ColumnSpacing="10" Padding="10,0,6,4"><Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions>{head}</Grid>"#
+                ));
+            }
             for (i, (say, cells, (glyph, brush), event)) in rows.into_iter().enumerate() {
                 let name = format!("{prefix}{i}");
+                if let Some((main, aside, under)) = stacked {
+                    let cell = |c: usize| cells.get(c).map(String::as_str).unwrap_or_default();
+                    let lines: Vec<&str> = under.iter().map(|c| cell(*c)).collect();
+                    let aside = aside.map(cell).unwrap_or_default();
+                    body.push_str(&crate::overview::stacked_row(
+                        &name,
+                        &say,
+                        "$(overview.history.hint)",
+                        glyph,
+                        brush,
+                        cell(main),
+                        aside,
+                        &lines,
+                    ));
+                    links.push((name, event));
+                    continue;
+                }
                 let texts: String = cells
                     .iter()
                     .enumerate()
@@ -211,9 +239,12 @@ impl Main {
     }
 
     /// "Restarts and shutdowns": one row per end of a session, newest first.
-    pub fn shutdowns_section(&self, history: Option<&History>) -> Section {
+    /// `stacked`: the page is narrow and rows are stacked, with (true) or without room for
+    /// the time at the end of a row's first line.
+    pub fn shutdowns_section(&self, history: Option<&History>, stacked: Option<bool>) -> Section {
         let heading = trn!("overview.history", DAYS);
-        let columns = self.history_columns(&[Some(20.0), Some(170.0), Some(170.0), None, Some(230.0), Some(170.0)]);
+        use Column::{Fixed, Share};
+        let columns = self.history_columns(&[Fixed(20.0), Fixed(170.0), Share(2, 80.0), Share(3, 110.0), Share(3, 110.0), Fixed(170.0)]);
         let headers =
             [tr!("history.col.when"), tr!("history.col.what"), tr!("history.col.why"), tr!("history.col.by"), tr!("history.col.started")];
         let (rows, total, none) = match history.map(|h| &h.shutdowns) {
@@ -235,13 +266,16 @@ impl Main {
                 (rows, list.len(), tr!("overview.history.none").to_string())
             }
         };
-        self.history_section(&heading, &columns, &headers, rows, total, &none, "Shutdown")
+        // Stacked: what happened and when, then why and who.
+        let stack = stacked.map(|roomy| if roomy { (1, Some(0), &[2, 3][..]) } else { (1, None, &[0, 2, 3][..]) });
+        self.history_section(&heading, &columns, &headers, rows, total, &none, "Shutdown", stack)
     }
 
     /// "App crashes": one row per crash or hang, newest first.
-    pub fn crashes_section(&self, history: Option<&History>) -> Section {
+    pub fn crashes_section(&self, history: Option<&History>, stacked: Option<bool>) -> Section {
         let heading = trn!("overview.crashes", DAYS);
-        let columns = self.history_columns(&[Some(20.0), Some(170.0), Some(240.0), Some(170.0), None]);
+        use Column::{Fixed, Share};
+        let columns = self.history_columns(&[Fixed(20.0), Fixed(170.0), Share(3, 130.0), Share(2, 90.0), Share(5, 150.0)]);
         let headers = [tr!("history.col.when"), tr!("history.col.app"), tr!("history.col.what"), tr!("history.col.why")];
         let (rows, total, none) = match history.map(|h| &h.crashes) {
             None => (Vec::new(), 0, tr!("overview.reading").to_string()),
@@ -268,7 +302,9 @@ impl Main {
                 (rows, list.len(), tr!("overview.crashes.none").to_string())
             }
         };
-        self.history_section(&heading, &columns, &headers, rows, total, &none, "Crash")
+        // Stacked: the app and when, then what happened and why.
+        let stack = stacked.map(|roomy| if roomy { (1, Some(0), &[2, 3][..]) } else { (1, None, &[0, 2, 3][..]) });
+        self.history_section(&heading, &columns, &headers, rows, total, &none, "Crash", stack)
     }
 }
 

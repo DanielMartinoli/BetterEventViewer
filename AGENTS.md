@@ -75,11 +75,17 @@ is in `core/src/text.rs` and must also be in the .resw (a test checks).
 Icons use the `Glyph` style, which hides them from screen readers. State shown only by
 colour or an icon also goes in a name or tooltip. When something changes away from the
 focus, call `Main::announce` (or `set_status`). Everything must work from the keyboard;
-context menus use `ContextRequested`, not `RightTapped`.
+context menus use `ContextRequested`, not `RightTapped`. Tabs are radio buttons in the `Tab`
+style passed to `xaml::wire_tabs` (one tab stop, arrow keys select). Text beside a control
+that is also the control's name is left out of the accessibility tree
+(`AutomationProperties.AccessibilityView="Raw"`), or it is read twice. Text a dialog may have
+to scroll goes in a ScrollViewer that is a tab stop, so the keyboard can scroll it.
 
 **Layout.** Sizes are minimums (`MinWidth`, `MinHeight`), not fixed, so controls grow with
 longer translations and with the system text size. Fixed widths that cannot be avoided are
-multiplied by `Main::text_scale`.
+multiplied by `Main::text_scale`. A dialog's content takes its width (and the height of
+a scroll area) from `Dialogs::room`, which gives less in a small window: content wider than
+the window is cut off.
 
 **Markup.** Static markup goes in `ui/src/markup/`; text for attributes built with
 `format!` goes through `xaml::esc`. A XAML mistake is a run-time error: it is logged with the

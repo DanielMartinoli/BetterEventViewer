@@ -12,8 +12,7 @@ use winui3::Microsoft::UI::Windowing::{
     AppWindow, DisplayArea, DisplayAreaFallback, OverlappedPresenter, OverlappedPresenterState, TitleBarTheme,
 };
 use winui3::Microsoft::UI::Xaml::Controls::{
-    Button, ColumnDefinition, Control, Grid, MenuBar, MenuFlyout, MenuFlyoutItem, RadioMenuFlyoutItem, RowDefinition, TextBlock, TextBox,
-    ToggleMenuFlyoutItem, ToolTipService,
+    Button, ColumnDefinition, Control, Grid, MenuFlyout, RowDefinition, TextBlock, TextBox, ToolTipService,
 };
 use winui3::Microsoft::UI::Xaml::Input::{FocusManager, KeyboardAccelerator, KeyboardAcceleratorPlacementMode};
 use winui3::Microsoft::UI::Xaml::Media::MicaBackdrop;
@@ -51,7 +50,6 @@ pub struct Main {
     pub poster: rt::Poster,
     pub session: RefCell<Arc<Session>>,
 
-    pub menu: MenuBar,
     pub view_title: TextBlock,
     pub view_info: TextBlock,
     pub search: TextBox,
@@ -79,7 +77,7 @@ pub struct Main {
     pub preview: Preview,
     pub overview: crate::overview::Overview,
 
-    pub menu_items: RefCell<MenuItems>,
+    pub view: ViewState,
     pub system_dialog_open: Cell<bool>,
     pub context_menu: RefCell<Option<MenuFlyout>>,
     /// Preview pane on the right instead of below.
@@ -100,26 +98,18 @@ pub struct Main {
     pub preview_forced: Cell<bool>,
 }
 
-#[derive(Default)]
-pub struct MenuItems {
-    pub elevate: Option<MenuFlyoutItem>,
-    pub preview_pane: Option<ToggleMenuFlyoutItem>,
-    pub preview_right: Option<ToggleMenuFlyoutItem>,
-    pub tree_pane: Option<ToggleMenuFlyoutItem>,
-    pub status_bar: Option<ToggleMenuFlyoutItem>,
-    pub analytic: Option<ToggleMenuFlyoutItem>,
-    pub hide_empty: Option<ToggleMenuFlyoutItem>,
-    pub live: Option<ToggleMenuFlyoutItem>,
-    pub show_ms: Option<ToggleMenuFlyoutItem>,
-    pub utc: Option<ToggleMenuFlyoutItem>,
-    pub themes: Vec<(String, RadioMenuFlyoutItem)>,
-    /// Commands that need a log (or view) to be open.
-    pub log_commands: Vec<MenuFlyoutItem>,
-    /// Commands that need a channel (not a file or a view).
-    pub channel_commands: Vec<MenuFlyoutItem>,
-    /// Commands that need a selected event.
-    pub event_commands: Vec<MenuFlyoutItem>,
-    pub view_commands: Vec<MenuFlyoutItem>,
+/// What shows, as Settings sets it.
+pub struct ViewState {
+    pub tree_pane: Cell<bool>,
+    pub preview_pane: Cell<bool>,
+    pub status_bar: Cell<bool>,
+    /// "Default" (the system's), "Light" or "Dark".
+    pub theme: RefCell<String>,
+    /// The preview pane fits beside the list: while it does not, Settings greys out its
+    /// "on the right" switch, which changes nothing then (compact.rs).
+    pub fits_right: Cell<bool>,
+    /// The Settings dialog's row while it is open, so what it shows follows the window.
+    pub settings_row: RefCell<Option<Row>>,
 }
 
 const LAYOUT: &str = include_str!("markup/main_window.xaml");
@@ -131,10 +121,38 @@ const APP_RESOURCES: &str = include_str!("markup/app_resources.xaml");
 /// The height of list and tree rows at the standard text size.
 pub const ROW_HEIGHT: f64 = 24.0;
 
-/// The application's resources, sized for the system's text size.
-pub fn app_resources() -> String {
-    let scale = a11y::text_scale();
-    APP_RESOURCES.replace("{MENU_HEIGHT}", &format!("{:.0}", (19.0 * scale + 11.0).max(30.0)))
+/// The application's resources.
+pub fn app_resources() -> &'static str {
+    APP_RESOURCES
+}
+
+/// The app's icon, as drawn for the sizes Windows shows it at (packaging/make-assets.ps1).
+const ICONS: [(f64, &[u8]); 6] = [
+    (16.0, include_bytes!("../packaging/Assets/Square44x44Logo.targetsize-16.png")),
+    (24.0, include_bytes!("../packaging/Assets/Square44x44Logo.targetsize-24.png")),
+    (32.0, include_bytes!("../packaging/Assets/Square44x44Logo.targetsize-32.png")),
+    (48.0, include_bytes!("../packaging/Assets/Square44x44Logo.targetsize-48.png")),
+    (64.0, include_bytes!("../packaging/Assets/Square44x44Logo.targetsize-64.png")),
+    (256.0, include_bytes!("../packaging/Assets/Square44x44Logo.targetsize-256.png")),
+];
+
+/// The app's icon as an image for XAML, from the drawing made for `pixels` or the next
+/// size up. (The drawings are part of the executable: a build run from `target` has no
+/// package to load them from.)
+pub async fn icon_image(pixels: f64) -> windows_core::Result<winui3::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap> {
+    use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+    use winui3::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap;
+    let bytes = ICONS.iter().find(|(size, _)| *size >= pixels - 0.5).unwrap_or(&ICONS[ICONS.len() - 1]).1;
+    // The PNG goes through a stream in memory, which XAML decodes. (WriteableBitmap is the
+    // bitmap the projection has; it takes the picture's own size when it reads one.)
+    let writer = DataWriter::new()?;
+    writer.WriteBytes(bytes)?;
+    let stream = InMemoryRandomAccessStream::new()?;
+    stream.WriteAsync(&writer.DetachBuffer()?)?.await?;
+    stream.Seek(0)?;
+    let image = WriteableBitmap::CreateInstanceWithDimensions(1, 1)?;
+    image.SetSourceAsync(&stream)?.await?;
+    Ok(image)
 }
 
 pub fn px(v: f64) -> GridLength {
@@ -233,7 +251,6 @@ impl Main {
         let dialogs = Dialogs::new(fe.clone(), theme_row.clone());
 
         let main = Rc::new(Main {
-            menu: find(&fe, "Menu"),
             view_title: find(&fe, "ViewTitle"),
             view_info: find(&fe, "ViewInfo"),
             search: find(&fe, "SearchBox"),
@@ -257,7 +274,14 @@ impl Main {
             table: Table::new(&fe),
             preview: Preview::new()?,
             overview: crate::overview::Overview::new(&fe),
-            menu_items: RefCell::new(MenuItems::default()),
+            view: ViewState {
+                tree_pane: Cell::new(settings::get_bool(settings::key::TREE_PANE, true)),
+                preview_pane: Cell::new(settings::get_bool(settings::key::PREVIEW_PANE, true)),
+                status_bar: Cell::new(settings::get_bool(settings::key::STATUS_BAR, true)),
+                theme: RefCell::new("Default".into()),
+                fits_right: Cell::new(true),
+                settings_row: RefCell::new(None),
+            },
             system_dialog_open: Cell::new(false),
             context_menu: RefCell::new(None),
             // To the right by default: on today's wide screens the list keeps its height.
@@ -340,7 +364,6 @@ impl Main {
         self.wire_tree()?;
         self.wire_table()?;
         self.wire_preview();
-        self.build_menus()?;
         self.update_search_button();
         self.add_accelerators()?;
         self.track_focus();
@@ -393,6 +416,9 @@ impl Main {
         button("SearchOptions", || app().show_search_menu())?;
         button("SaveButton", || rt::spawn(async { app().save_events(false).await }))?;
         button("PropertiesButton", || rt::spawn(async { app().log_properties().await }))?;
+        button("MoreButton", || app().show_more_menu())?;
+        button("HelpButton", || rt::spawn(async { app().show_help().await }))?;
+        button("SettingsButton", || rt::spawn(async { app().show_settings().await }))?;
         button("ContentElevate", || app().elevate())?;
         self.wire_chips(&fe)?;
         self.search
@@ -442,12 +468,13 @@ impl Main {
 
     async fn on_loaded(self: Rc<Self>) {
         self.wire_pane_button();
+        if let Ok(icon) = icon_image(16.0 * platform::dpi_scale(self.hwnd)).await {
+            let fe: FrameworkElement = self.root.cast().unwrap();
+            let _ = find::<winui3::Microsoft::UI::Xaml::Controls::Image>(&fe, "AppIcon").SetSource(&icon);
+        }
         if self.is_elevated {
             self.set_text(&self.status_right, tr!("app.admin"));
             self.update_title();
-            if let Some(i) = &self.menu_items.borrow().elevate {
-                let _ = i.SetIsEnabled(false);
-            }
         } else {
             self.set_text(&self.status_right, tr!("app.notelevated"));
             let _ = ToolTipService::SetToolTip(&self.status_right, &bstr(tr!("app.notelevated.tip")));
@@ -554,15 +581,12 @@ impl Main {
     // -----------------------------------------------------------------------------------------
 
     pub fn toggle_tree(&self) {
-        let on = self.menu_items.borrow().tree_pane.as_ref().and_then(|t| t.IsChecked().ok()).unwrap_or(true);
-        if let Some(t) = &self.menu_items.borrow().tree_pane {
-            let _ = t.SetIsChecked(!on);
-        }
+        self.view.tree_pane.set(!self.view.tree_pane.get());
         self.apply_view_toggles();
     }
 
     pub fn preview_visible(&self) -> bool {
-        self.menu_items.borrow().preview_pane.as_ref().and_then(|t| t.IsChecked().ok()).unwrap_or(true)
+        self.view.preview_pane.get()
     }
 
     /// Places the preview pane below or to the right of the event list, at its saved size.
@@ -608,11 +632,9 @@ impl Main {
     }
 
     pub fn apply_view_toggles(&self) {
-        let items = self.menu_items.borrow();
-        let on = |t: &Option<ToggleMenuFlyoutItem>| t.as_ref().and_then(|t| t.IsChecked().ok()).unwrap_or(true);
         let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
-        let _ = self.status_bar.SetVisibility(v(on(&items.status_bar)));
-        let tree = on(&items.tree_pane);
+        let _ = self.status_bar.SetVisibility(v(self.view.status_bar.get()));
+        let tree = self.view.tree_pane.get();
         let _ = self.tree_card.SetVisibility(v(tree));
         let _ = self.tree_splitter.SetVisibility(v(tree));
         if !tree {
@@ -620,7 +642,6 @@ impl Main {
         } else if self.tree_column.Width().map(|w| w.Value).unwrap_or(0.0) < 140.0 {
             let _ = self.tree_column.SetWidth(px(settings::get_f64(settings::key::TREE_WIDTH).filter(|&w| w >= 140.0).unwrap_or(300.0)));
         }
-        drop(items);
         self.apply_preview_layout();
     }
 
@@ -634,10 +655,7 @@ impl Main {
         if let Ok(tb) = self.app_window.TitleBar() {
             let _ = tb.SetPreferredTheme(title);
         }
-        for (name, item) in &self.menu_items.borrow().themes {
-            let checked = name == theme || (name == "Default" && theme != "Light" && theme != "Dark");
-            let _ = item.SetIsChecked(checked);
-        }
+        *self.view.theme.borrow_mut() = if matches!(theme, "Light" | "Dark") { theme } else { "Default" }.to_string();
         // The search highlight takes its colours from the theme: apply them again once the
         // new theme has reached the elements.
         rt::spawn(async {
@@ -677,7 +695,7 @@ impl Main {
     /// order log tree, content, preview, search box.
     pub fn cycle_pane(&self, forward: bool) {
         let table = self.overview.panel.get() == crate::overview::Panel::Table;
-        let tree = self.menu_items.borrow().tree_pane.as_ref().and_then(|t| t.IsChecked().ok()).unwrap_or(true);
+        let tree = self.view.tree_pane.get();
         let showing = [tree, true, table && self.preview_visible() && !self.preview_squeezed(), table];
         let mut pane = self.focus_pane.get() as usize % 4;
         for _ in 0..4 {
@@ -750,8 +768,7 @@ impl Main {
     }
 
     pub fn focus_tree_search(&self) {
-        if !self.menu_items.borrow().tree_pane.as_ref().and_then(|t| t.IsChecked().ok()).unwrap_or(true) {
-            drop(self.menu_items.borrow());
+        if !self.view.tree_pane.get() {
             self.toggle_tree();
         }
         let _ = self.nav.search.Focus(FocusState::Keyboard);
@@ -818,12 +835,9 @@ impl Main {
         settings::set(settings::key::PREVIEW_HEIGHT, &(h as i32).to_string());
         settings::set(settings::key::PREVIEW_WIDTH, &(w as i32).to_string());
         settings::set_bool(settings::key::PREVIEW_RIGHT, self.preview_right.get());
-        let items = self.menu_items.borrow();
-        let on = |t: &Option<ToggleMenuFlyoutItem>| t.as_ref().and_then(|t| t.IsChecked().ok()).unwrap_or(true);
-        settings::set_bool(settings::key::STATUS_BAR, on(&items.status_bar));
-        settings::set_bool(settings::key::TREE_PANE, on(&items.tree_pane));
-        settings::set_bool(settings::key::PREVIEW_PANE, on(&items.preview_pane));
-        drop(items);
+        settings::set_bool(settings::key::STATUS_BAR, self.view.status_bar.get());
+        settings::set_bool(settings::key::TREE_PANE, self.view.tree_pane.get());
+        settings::set_bool(settings::key::PREVIEW_PANE, self.view.preview_pane.get());
         self.save_table_settings();
         self.save_nav_settings();
     }

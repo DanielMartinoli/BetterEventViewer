@@ -73,8 +73,9 @@ impl Dialogs {
         ];
         let rows: String = fields.iter().enumerate().map(|(i, (l, v))| row(i, l, v)).collect();
         let row_defs: String = fields.iter().map(|_| r#"<RowDefinition Height="Auto" />"#).collect();
+        let width = self.room(560.0, 600.0).0;
         let panel: StackPanel = load(&format!(
-            r#"<StackPanel {{NS}} Spacing="16" Width="560">
+            r#"<StackPanel {{NS}} Spacing="16" Width="{width}">
                 {notice}
                 <Grid ColumnSpacing="16" RowSpacing="6">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>

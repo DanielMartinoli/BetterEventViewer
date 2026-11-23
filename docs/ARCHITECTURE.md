@@ -72,7 +72,7 @@ something is done, find the module for the subject, not a class.
 | --- | --- |
 | `main` | Entry point, the XAML `Application`, the log file (`log`). |
 | `window` | `Main` itself: layout, panes and splitters, theme, text size, accelerators, F6 pane cycling, settings on exit, announcements (`announce`, `set_status`). |
-| `compact` | A small window: the level chips drop their counts, the title bar drops its name and folds the search box into a button (as Task Manager does), the preview pane moves below the list (or steps aside) when it would squeeze it; the minimum window size. Follows the size, changes no setting. |
+| `compact` | A small window (the Overview's and the event details' own narrow layouts are in `overview` and `details`): the level chips drop their counts, the title bar drops its name and folds the search box into a button (as Task Manager does), the preview pane moves below the list (or steps aside) when it would squeeze it; the minimum window size. Follows the size, changes no setting. |
 | `nav` | The log tree: `Node` (the model) and the flat list of visible nodes shown in a ListBox. |
 | `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
 | `details` | The event details view, used by the preview pane and the Event Properties dialog. |
@@ -81,12 +81,12 @@ something is done, find the module for the subject, not a class.
 | `cmdline` | Reading Event Viewer's command line (`[computer] /c: /l: /v: /f: /?`), pure logic. |
 | `history` | The Overview's Restarts and shutdowns and App crashes sections, each row a link to its event (`reveal_event`). |
 | `subscriptions` | The Subscriptions page (the tree node), in the overview's scrolling panel. |
-| `commands/` | What the menus, toolbar and shortcuts do: `menus`, `views`, `files`, `logs`, `events`, `session`, `tasks` (Attach Task), `subscriptions`. |
+| `commands/` | What the buttons, menus and shortcuts do: `menus` (every menu, and which toolbar buttons are enabled), `views`, `files`, `logs`, `events`, `session`, `settings` (the Settings dialog), `tasks` (Attach Task), `subscriptions`. |
 | `dialogs/` | The app's own ContentDialogs: shared plumbing in `mod`, then one file per dialog. |
 | `platform/` | Win32 and shell calls behind plain functions: standard dialogs, elevation, clipboard, text collation, window helpers, scheduled tasks (`tasks`, through schtasks.exe). No XAML. |
 | `strings` | Localization: the string table, plurals, number and size formats, the pseudo-locale. |
 | `a11y` | Accessibility calls the projection lacks: automation names and screen reader announcements, the system text size. |
-| `xaml` | Loading markup, escaping text for markup, bound rows (`Row`). |
+| `xaml` | Loading markup, escaping text for markup, bound rows (`Row`), tabs (`wire_tabs`), finding parts of the visual tree. |
 | `rt` | The async runtime on the UI thread, background work, `Local`. |
 | `vlist` | The virtual list behind the event list. |
 | `settings` | Settings in the registry; `settings::key` lists every one. |
@@ -131,6 +131,23 @@ The projection (`winio-winui3`) is a subset of WinUI and there is no markup comp
   `xaml::descendant` (VisualTreeHelper, for parts of a control's template). The
   slots come from the WinUI metadata (`tools/winmd-interface.ps1`), never from memory.
 
+### Where the commands are
+
+There is no menu bar. A command is offered where it applies, and its context menu has it too
+(the keyboard's way to everything: Shift+F10).
+
+| Where | Commands |
+| --- | --- |
+| Title bar | The log tree's button; the search box and its options. |
+| Tree rows | Buttons for what a folder is for (`Node::actions`): connect to another computer and back, create and import a custom view, open a saved log, create a subscription. |
+| Toolbar | On the open log or view: Refresh, Live Updates, Filter and Clear Filter, Save, Properties, and under More (`Main::show_more_menu`) the rest: custom view commands, Clear Log, Attach Task, Add/Remove Columns, Restart as Administrator. At its end, the app's own: Help and Settings. |
+| Preview pane | On the event shown: Ask Copilot, Copy, the quick filters (`build_event_filter_menu`), Event Properties, a link to search the web, and under More what the pane has nothing for: copying in other formats, Save Selected Events, Attach Task. The event list's context menu has every one of these. A menu does not repeat a button or link beside it. The Event Properties dialog keeps Copy and Ask Copilot: the others change the list under it or open another dialog. |
+| Settings | What the View menu had: theme, panes, status bar, which logs the tree lists, how times are written. `ViewState` and a few cells of `Main` hold them; the dialog's switches are bound both ways to a row, and `apply_setting` applies an entry when it changes. |
+| Help | Search and Shortcuts, Command Line and About as tabs of one dialog (F1). |
+
+The tree's row buttons are in the row template, where code cannot attach a Click handler: the
+tree's Tapped handler finds which part of a row was tapped (`xaml::ancestor_name`).
+
 ### Text
 
 No user-visible text is written in code or markup. `ui/Strings/en-US/Resources.resw` is the
@@ -167,7 +184,8 @@ package's `resources.pri`. Run from a build folder the app uses the installed ru
 - **No native Find dialog.** The search box in the title bar is the Find (Ctrl+F, F3, Enter for next).
 - **Standard dialogs where Windows has them** (Open/Save, Select Computer, credentials);
   ContentDialogs for the app's own.
-- **Own icon.** Drawn by `ui/packaging/make-assets.ps1`; nothing of Microsoft's is shipped
+- **Own icon.** Drawn by `ui/packaging/make-assets.ps1` (the title bar and About show the
+  same drawings, which are part of the executable: `window::icon_image`); nothing of Microsoft's is shipped
   except the Windows App SDK runtime in the package, under its own license.
 - **Settings in a file in the app's data folder** (`ui/src/settings.rs`), as Microsoft recommends
   for packaged apps: `settings.ini` in the package's LocalState folder (kept across updates,

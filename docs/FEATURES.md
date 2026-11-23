@@ -3,7 +3,8 @@
 Everything BetterEventViewer does, in detail. The [README](../README.md) has the short version.
 
 Runs as the invoking user. The Security log, clearing logs and changing log settings need
-administrator rights: **File > Restart as Administrator**.
+administrator rights: **Restart as Administrator** in the toolbar's **More** (…) menu, or the button a log that needs
+them shows.
 
 ## Everything Event Viewer does
 
@@ -14,15 +15,17 @@ Everything the built-in Event Viewer does for logs, with the same names and file
 - **Event list** with Event Viewer's columns (Level, Date and Time, Source, Event ID, Task Category, Keywords, User,
   Op Code, Log, Computer, Process/Thread ID, Record ID, Correlation IDs) plus a **Message** column (not shown at
   first: the preview pane has the message). Add/remove
-  columns (View menu or right-click the header), resize, sort by any column.
+  columns (the toolbar's More menu or right-click the header), resize, sort by any column.
 - **Preview pane** (to the right of the list, or below it) and **Event Properties** with General, Details (friendly view) and XML
   (syntax highlighted, with line numbers), previous/next and Copy. Copy produces Event Viewer's text format (fields plus event XML).
 - **Small windows**: the level buttons drop their
   counts (their tooltips keep them), the title bar drops the app's name and the search box folds into a button beside the
   icon, as in Task Manager (Ctrl+F or a click opens it; it folds again when left empty), and the preview pane moves below the list when it would squeeze the list on the
-  right (shorter, if the window is short; *Preview Pane on the Right* is greyed out meanwhile), stepping aside only
+  right (shorter, if the window is short; Settings greys out *Preview pane on the right* meanwhile, and says why), stepping aside only
   when there is no room below either (double-click an
-  event for its properties; turning the pane on from the View menu shows it anyway). The window has a minimum size.
+  event for its properties; turning the pane on in Settings shows it anyway). A narrow preview pane lists the
+  event's fields one to a line. The Overview wraps its tiles (three or two to a line) and stacks the rows of its
+  tables. Dialogs take the width the window has. The window has a minimum size.
 - **Filter Current Log** with every field of the original (Logged, levels, sources, Event IDs with ranges and
   exclusions, task category, keywords, user, computer) and an **XML** tab with *Edit query manually*.
   Filters are evaluated by the event log service (XPath/QueryList), like Event Viewer.
@@ -66,7 +69,7 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   `level:`, `user:`, `task:`, `log:`, `computer:`, `message:`, `keywords:`, `"exact phrase"`, and `-term` to exclude. `time:` takes a day, hour or minute in local time (`time:2026-11-11`, `time:2026-11-11T14:30`) or a range (`time:2026-11-11T14:25..2026-11-11T14:35`).
   Enter (or F3) steps through the results like Find Next, Shift+Enter (Shift+F3) goes back, and focus stays in
   the box. Its menu has Match case, Match whole word and recent searches; matches are highlighted in the preview.
-- **Ask Copilot** (the ✨ button in the preview, or the Event menu): sends the event to the Microsoft Copilot app
+- **Ask Copilot** (the ✨ button in the preview, or an event's context menu): sends the event to the Microsoft Copilot app
   (`ms-copilot:`), or to Copilot on the web when the app is not installed, and copies the question to the clipboard.
 - **Level chips** with live counts: click to show one level, Ctrl+click to combine.
 - **Live updates**: new events appear at the top as they are logged (a pull subscription per view).
@@ -76,15 +79,22 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   last log opened.
 - **Windows 11 look**: the standard title bar with the search box in it and a button for the log tree, InfoBar
   notices (a log that needs administrator rights has the button to restart with them), Mica, the WinUI type sizes.
+- **No menu bar**: every command is where it applies. The tree's rows have buttons for what their folder is for
+  (connect to another computer or go back to this one, create or import a custom view, open a saved log, create a
+  subscription). The toolbar has the open log's commands, the rest of them under More (…), and Help and Settings.
+  The preview pane has the event's: Ask Copilot, Copy, the quick filters, Event Properties, and the rest under
+  More (copying in other formats, Save Selected Events, Attach Task). Every context menu (log, event, column header) still has its commands, for the keyboard too.
+- **Settings** (the gear): theme, which panes and the status bar show, analytic and debug logs, hiding empty logs,
+  milliseconds and UTC. Each applies at once. **Help** (F1) has Search and Shortcuts, Command Line and About.
 - Show milliseconds, show times in UTC, relative times in the preview; light/dark/system theme on Mica; compact
   desktop density; keyboard first (F5, Ctrl+F, F3, Ctrl+L, Ctrl+B, Ctrl+Shift+F, Ctrl+S, Ctrl+O, Enter, Ctrl+C).
 
 ## Accessibility
 
 - **Keyboard**: everything the mouse does. F6 / Shift+F6 move between the log tree, the content, the preview and
-  the search box. Alt shows the menus' access keys. Shift+F10 or the Menu key opens the context menu of the
+  the search box. Shift+F10 or the Menu key opens the context menu of the
   selected log, event or column header. The pane splitters take focus and move with the arrow keys; Ctrl+Left /
-  Ctrl+Right resize the focused column. The detail tabs are a radio group (arrow keys switch tabs).
+  Ctrl+Right resize the focused column. Tabs (the event details, Filter, Help) are one tab stop each: Left and Right switch tabs. A dialog's long text scrolls with the arrow keys.
 - **Screen readers**: every control has a name; icons are hidden from the accessibility tree. An event row reads as
   its level, time, source, event ID, task and message. Tree rows say their event count and whether a folder is
   expanded; column headers say how the list is sorted. What changes away from the focus is announced (UI
@@ -94,7 +104,7 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   indicators are also in names and tooltips.
 - **Contrast**: text and the search highlight meet WCAG AA in the light and dark themes. In a contrast theme the
   app uses only the system's colours and outlines the selected row.
-- **Text size**: row heights, the menu bar and fixed column widths follow *Settings > Accessibility > Text size*;
+- **Text size**: row heights and fixed column widths follow *Settings > Accessibility > Text size*;
   controls have minimum rather than fixed sizes.
 
 Checked with UI Automation (names, focus order, announcements). Not yet checked with a real contrast theme or a

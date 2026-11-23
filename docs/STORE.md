@@ -8,7 +8,7 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
 - **An MSIX package with everything in it.** The Windows App SDK runtime is part of the package,
   so it needs no framework packages or installer (`ui/packaging/package.ps1`).
 - **One restricted capability: `runFullTrust`**, which every desktop (Win32) app has. There's
-  no `allowElevation`: **File > Restart as Administrator** uses the standard Windows consent
+  no `allowElevation`: **Restart as Administrator** (the toolbar's More menu) uses the standard Windows consent
   prompt, as Run as administrator does, which doesn't need it (and the Store rarely approves it).
 - **Windows 11 only** (`MinVersion` 10.0.22000.0): the app is built and tested on Windows 11.
 - **Settings in the package's own data folder** (LocalState), so they survive updates and go
@@ -70,10 +70,10 @@ purchases, no location, no objectionable content), which gives the lowest rating
 **Notes for certification**:
 
 > BetterEventViewer runs as a standard user. Some logs (such as Security) and actions (clearing
-> a log, changing a log's properties) need administrator rights: File > Restart as Administrator
+> a log, changing a log's properties) need administrator rights: Restart as Administrator, in the toolbar's More (…) menu,
 > restarts it elevated through the standard Windows consent prompt. To test without an account
-> or network: start the app, open Windows Logs > System, select an event, and try View > Preview
-> Pane on the Right, Action > Filter Current Log and File > Save All Events As.
+> or network: start the app, open Windows Logs > System, select an event, and try Settings (the gear
+> on the toolbar) > Preview pane on the right, and the toolbar's Filter Current Log and Save Events As buttons.
 
 **Store listing (English)**
 

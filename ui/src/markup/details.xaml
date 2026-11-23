@@ -21,9 +21,9 @@
             <TextBlock x:Name="HighlightText" Foreground="{ThemeResource SearchHighlightTextBrush}" Visibility="Collapsed" />
         </Grid>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock x:Name="Title" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
+            <TextBlock x:Name="Title" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                        AutomationProperties.HeadingLevel="Level2" />
-            <TextBlock x:Name="Sub" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="Sub" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="2" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" VerticalAlignment="Top">
             <Button x:Name="PrevButton" Style="{StaticResource ToolButton}" Visibility="Collapsed" AutomationProperties.Name="$(details.previous)"
@@ -43,9 +43,17 @@
                     ToolTipService.ToolTip="$(details.copy.tip;key=Ctrl+C)">
                 <TextBlock Text="&#xE8C8;" Style="{StaticResource Glyph}" FontSize="13" />
             </Button>
+            <Button x:Name="FilterEventButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.filter)"
+                    ToolTipService.ToolTip="$(details.filter)">
+                <TextBlock Text="&#xE71C;" Style="{StaticResource Glyph}" FontSize="13" />
+            </Button>
             <Button x:Name="OpenButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.open)"
                     ToolTipService.ToolTip="$(details.open.tip;key=Enter)">
                 <TextBlock Text="&#xE8A7;" Style="{StaticResource Glyph}" FontSize="13" />
+            </Button>
+            <Button x:Name="MoreEventButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.more)"
+                    ToolTipService.ToolTip="$(details.more)">
+                <TextBlock Text="&#xE712;" Style="{StaticResource Glyph}" FontSize="13" />
             </Button>
         </StackPanel>
     </Grid>
@@ -61,7 +69,9 @@
                           IsTabStop="True" UseSystemFocusVisuals="True" AutomationProperties.Name="$(details.tab.general)">
                 <StackPanel Spacing="14">
                     <TextBlock x:Name="Message" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                    <Grid ColumnSpacing="12" RowSpacing="4">
+                    <!-- Two fields to a line, or one in a narrow view: DetailsView::fit_fields places
+                         the cells (a label, then its value, in this order) and makes the rows. -->
+                    <Grid x:Name="Fields" ColumnSpacing="12" RowSpacing="4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />

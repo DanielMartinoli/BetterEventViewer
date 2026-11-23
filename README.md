@@ -49,7 +49,7 @@ the same command again to update it after pulling changes; your settings are kep
 like any other app.
 
 Some logs (such as Security) and actions (clearing a log, changing its settings) need
-administrator rights: use **File > Restart as Administrator**.
+administrator rights: use **Restart as Administrator** in the toolbar's **More** (…) menu.
 
 [docs/BUILDING.md](docs/BUILDING.md) covers the other ways to build, package and sign it.
 
@@ -74,7 +74,7 @@ To work on the code, build and run it with `.\build.ps1 -Release -Run`, and chec
 
 BetterEventViewer is released under the [MIT License](LICENSE). The MSIX package also contains the
 Windows App SDK runtime, which stays under Microsoft's terms; both are detailed in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the app shows under Help > About > Licenses.
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which the app shows in Help, under About > Licenses.
 
 The app collects nothing and sends nothing on its own: see [PRIVACY.md](PRIVACY.md).
 
