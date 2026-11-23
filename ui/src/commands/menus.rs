@@ -1,4 +1,5 @@
-//! The menus: the toolbar's More menu, the preview pane's two (filter by this event, more),
+//! The menus: the toolbar's More menu, the preview pane's (filter by this event, and its
+//! command bar's "…" menu),
 //! the context menus (log tree, event list, column headers) and the search box's menu. There
 //! is no menu bar: every command is where it applies (see docs/ARCHITECTURE.md, "Where the
 //! commands are"). Menu texts are string-table keys; `&` in a text marks its access key.
@@ -16,7 +17,8 @@ use std::rc::Rc;
 use windows_collections::IVector;
 use windows_core::{HSTRING, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{
-    Button, MenuFlyout, MenuFlyoutItem, MenuFlyoutItemBase, MenuFlyoutSeparator, MenuFlyoutSubItem, ToggleMenuFlyoutItem,
+    AppBarButton, AppBarSeparator, Button, Control, ICommandBarElement, MenuFlyout, MenuFlyoutItem, MenuFlyoutItemBase,
+    MenuFlyoutSeparator, MenuFlyoutSubItem, ToggleMenuFlyoutItem,
 };
 use winui3::Microsoft::UI::Xaml::FrameworkElement;
 
@@ -127,12 +129,61 @@ impl Main {
         let _ = find::<Button>(&fe, "ClearFilterButton").SetIsEnabled(filtered);
     }
 
-    /// The preview pane's menu buttons need an event.
+    /// The preview pane's menu commands need an event: the filter button and those in the
+    /// command bar's "…" menu.
     pub fn update_event_commands(&self) {
         let any = self.table.selected_event.get().is_some();
         let v = &self.preview.view;
-        for b in [&v.filter, &v.more] {
-            let _ = b.SetIsEnabled(any);
+        let _ = v.filter.SetIsEnabled(any);
+        if let Ok(list) = v.bar.SecondaryCommands() {
+            for c in list.into_iter().filter_map(|c| c.cast::<Control>().ok()) {
+                let _ = c.SetIsEnabled(any);
+            }
+        }
+    }
+
+    /// The commands on the event shown that the preview pane has no button for, in its command
+    /// bar's "…" menu, which also takes the buttons that do not fit.
+    pub fn fill_event_bar(&self) {
+        let Ok(list) = self.preview.view.bar.SecondaryCommands() else { return };
+        let bar_item = |key: &str, action: fn()| -> Option<ICommandBarElement> {
+            let b = AppBarButton::new().ok()?;
+            let (text, access) = strings::access(key);
+            let _ = b.SetLabel(&HSTRING::from(text));
+            if let Some(a) = access {
+                let _ = b.SetAccessKey(&HSTRING::from(a));
+            }
+            rt::keep(b.Click(move |_, _| {
+                action();
+                Ok(())
+            }));
+            b.cast().ok()
+        };
+        // Copy, in the formats the Copy button does not use, as a menu of its own. (Named apart
+        // from the Copy button, which can be in this menu too.)
+        if let Some(copy) = bar_item("menu.event.copyas", || {}) {
+            let menu = MenuFlyout::new().expect("menu");
+            let items = menu.Items().expect("menu items");
+            for (label, fmt) in [
+                ("menu.event.copy.xml", CopyFormat::Xml),
+                ("menu.event.copy.json", CopyFormat::Json),
+                ("menu.event.copy.message", CopyFormat::Message),
+            ] {
+                add(&items, &item(label, true, None, move || app().copy_events(fmt)));
+            }
+            if let Ok(b) = copy.cast::<Button>() {
+                let _ = b.SetFlyout(&menu);
+            }
+            let _ = list.Append(&copy);
+        }
+        if let Some(b) = bar_item("menu.file.saveselected", || rt::spawn(async { app().save_events(true).await })) {
+            let _ = list.Append(&b);
+        }
+        if let Some(s) = AppBarSeparator::new().ok().and_then(|s| s.cast::<ICommandBarElement>().ok()) {
+            let _ = list.Append(&s);
+        }
+        if let Some(b) = bar_item("menu.event.attachtask", || rt::spawn(app().attach_task_to_event())) {
+            let _ = list.Append(&b);
         }
     }
 
@@ -172,10 +223,11 @@ impl Main {
         self.show_menu_under(&find(&fe, "MoreButton"), menu);
     }
 
-    /// The preview pane's filter button: the quick filters from the event shown.
-    pub fn build_event_filter_menu(&self) -> MenuFlyout {
-        let menu = MenuFlyout::new().expect("menu");
-        let items = menu.Items().expect("menu items");
+    /// The preview pane's filter button's menu, filled as it opens: the quick filters from the
+    /// event shown.
+    pub fn fill_event_filter_menu(&self, menu: &MenuFlyout) {
+        let Ok(items) = menu.Items() else { return };
+        let _ = items.Clear();
         if let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) {
             add(&items, &item_with("menu.event.onlyid.n", &[("id", &e.event_id)], || app().quick_filter(0)));
             add(&items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
@@ -186,7 +238,6 @@ impl Main {
             add(&around_items, &item("menu.event.around.windows", true, None, || app().events_around(true)));
             add(&items, &around);
         }
-        menu
     }
 
     pub fn build_tree_menu(&self, node: &Rc<Node>) -> MenuFlyout {
@@ -293,18 +344,13 @@ impl Main {
         menu
     }
 
-    /// The commands on the selected event. `all`: every one, for the event list's context
-    /// menu. Otherwise the preview pane's More button, which leaves out what the pane already
-    /// has: Event Properties, Ask Copilot and Copy (as text) are buttons beside it, the quick
-    /// filters are under the filter button (`build_event_filter_menu`), and searching the web
-    /// is a link in the pane.
-    pub fn build_event_menu(&self, all: bool) -> MenuFlyout {
+    /// The event list's context menu: every command on the selected events. (The preview
+    /// pane has them as buttons, its filter button's menu and its command bar's "…" menu.)
+    pub fn build_event_menu(&self) -> MenuFlyout {
         let menu = MenuFlyout::new().expect("menu");
         let items = menu.Items().expect("menu items");
         let any = self.table.selected_event.get().is_some();
-        if all {
-            add(&items, &item("menu.event.properties", any, Some("Enter"), spawn_cmd(|m| m.event_properties())));
-        }
+        add(&items, &item("menu.event.properties", any, Some("Enter"), spawn_cmd(|m| m.event_properties())));
         let (copy, copy_items) = sub("menu.event.copy");
         for (label, fmt, accel) in [
             ("menu.event.copy.text", CopyFormat::Details, Some("Ctrl+C")),
@@ -312,29 +358,23 @@ impl Main {
             ("menu.event.copy.json", CopyFormat::Json, None),
             ("menu.event.copy.message", CopyFormat::Message, None),
         ] {
-            if all || fmt != CopyFormat::Details {
-                add(&copy_items, &item(label, any, accel, move || app().copy_events(fmt)));
-            }
+            add(&copy_items, &item(label, any, accel, move || app().copy_events(fmt)));
         }
         add(&items, &copy);
         add(&items, &item("menu.file.saveselected", any, None, || rt::spawn(async { app().save_events(true).await })));
         separator(&items);
         if let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) {
-            if all {
-                add(&items, &item_with("menu.event.onlyid.n", &[("id", &e.event_id)], || app().quick_filter(0)));
-                add(&items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
-                add(&items, &item_with("menu.event.hideid.n", &[("id", &e.event_id)], || app().quick_filter(2)));
-                let (around, around_items) = sub("menu.event.around");
-                add(&around_items, &item("menu.event.around.current", true, None, || app().events_around(false)));
-                add(&around_items, &item("menu.event.around.windows", true, None, || app().events_around(true)));
-                add(&items, &around);
-            }
+            add(&items, &item_with("menu.event.onlyid.n", &[("id", &e.event_id)], || app().quick_filter(0)));
+            add(&items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
+            add(&items, &item_with("menu.event.hideid.n", &[("id", &e.event_id)], || app().quick_filter(2)));
+            let (around, around_items) = sub("menu.event.around");
+            add(&around_items, &item("menu.event.around.current", true, None, || app().events_around(false)));
+            add(&around_items, &item("menu.event.around.windows", true, None, || app().events_around(true)));
+            add(&items, &around);
             add(&items, &item("menu.event.attachtask", true, None, spawn_cmd(|m| m.attach_task_to_event())));
-            if all {
-                separator(&items);
-                add(&items, &item("menu.event.copilot", true, None, || app().ask_copilot()));
-                add(&items, &item("menu.event.web", true, None, || app().search_web()));
-            }
+            separator(&items);
+            add(&items, &item("menu.event.copilot", true, None, || app().ask_copilot()));
+            add(&items, &item("menu.event.web", true, None, || app().search_web()));
         }
         menu
     }

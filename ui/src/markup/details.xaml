@@ -9,7 +9,6 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Grid MinWidth="20" VerticalAlignment="Top" Margin="0,3,0,0">
             <TextBlock x:Name="IcRed" Text="&#xE783;" Style="{StaticResource Glyph}" FontSize="16" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed" />
@@ -25,43 +24,59 @@
                        AutomationProperties.HeadingLevel="Level2" />
             <TextBlock x:Name="Sub" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="2" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" VerticalAlignment="Top">
-            <Button x:Name="PrevButton" Style="{StaticResource ToolButton}" Visibility="Collapsed" AutomationProperties.Name="$(details.previous)"
-                    ToolTipService.ToolTip="$(details.previous)">
-                <TextBlock Text="&#xE70E;" Style="{StaticResource Glyph}" FontSize="12" />
-            </Button>
-            <Button x:Name="NextButton" Style="{StaticResource ToolButton}" Visibility="Collapsed" AutomationProperties.Name="$(details.next)"
-                    ToolTipService.ToolTip="$(details.next)">
-                <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="12" />
-            </Button>
-            <Button x:Name="CopilotButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.copilot)"
-                    ToolTipService.ToolTip="$(details.copilot.tip)">
-                <TextBlock Text="&#x2728;" FontFamily="Segoe UI Symbol" IsColorFontEnabled="False" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           AutomationProperties.AccessibilityView="Raw" />
-            </Button>
-            <Button x:Name="CopyButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.copy)"
-                    ToolTipService.ToolTip="$(details.copy.tip;key=Ctrl+C)">
-                <TextBlock Text="&#xE8C8;" Style="{StaticResource Glyph}" FontSize="13" />
-            </Button>
-            <Button x:Name="FilterEventButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.filter)"
-                    ToolTipService.ToolTip="$(details.filter)">
-                <TextBlock Text="&#xE71C;" Style="{StaticResource Glyph}" FontSize="13" />
-            </Button>
-            <Button x:Name="OpenButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.open)"
-                    ToolTipService.ToolTip="$(details.open.tip;key=Enter)">
-                <TextBlock Text="&#xE8A7;" Style="{StaticResource Glyph}" FontSize="13" />
-            </Button>
-            <Button x:Name="MoreEventButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(details.more)"
-                    ToolTipService.ToolTip="$(details.more)">
-                <TextBlock Text="&#xE712;" Style="{StaticResource Glyph}" FontSize="13" />
-            </Button>
-        </StackPanel>
     </Grid>
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="8,0,8,0" Spacing="2">
-        <RadioButton x:Name="Tab0" Style="{StaticResource Tab}" Content="$(details.tab.general)" />
-        <RadioButton x:Name="Tab1" Style="{StaticResource Tab}" Content="$(details.tab.details)" />
-        <RadioButton x:Name="Tab2" Style="{StaticResource Tab}" Content="$(details.tab.xml)" />
-    </StackPanel>
+    <!-- The tabs, and beside them the commands on the event: a CommandBar, which moves its
+         buttons into its "…" menu, from the right, when the row has no room for them (a
+         narrow pane, longer text in another language, larger text). The menu always has the
+         commands that have no button (added in code, Main::wire_preview). -->
+    <Grid Grid.Row="1" Margin="8,0,4,0" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="2">
+            <RadioButton x:Name="Tab0" Style="{StaticResource Tab}" Content="$(details.tab.general)" />
+            <RadioButton x:Name="Tab1" Style="{StaticResource Tab}" Content="$(details.tab.details)" />
+            <RadioButton x:Name="Tab2" Style="{StaticResource Tab}" Content="$(details.tab.xml)" />
+        </StackPanel>
+        <CommandBar x:Name="EventBar" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" DefaultLabelPosition="Collapsed"
+                    IsDynamicOverflowEnabled="True" Background="Transparent" AutomationProperties.Name="$(details.commands)">
+            <!-- As small as the toolbar's buttons. (An implicit style: the "…" menu gives the
+                 buttons that move into it a style of its own, which an explicit one would beat.) -->
+            <CommandBar.Resources>
+                <x:Double x:Key="AppBarExpandButtonThemeWidth">36</x:Double>
+                <!-- The "…" menu's submenu chevrons: see DetailsView::show_overflow_chevrons.
+                     The size and margin are for a menu with no icons, whose commands keep the
+                     bar's chevron (which is smaller and set higher) and not the menu's. -->
+                <Visibility x:Key="OverflowChevronVisibility">Visible</Visibility>
+                <x:Double x:Key="OverflowChevronFontSize">12</x:Double>
+                <Thickness x:Key="OverflowChevronMargin">0,9,16,0</Thickness>
+                <Style TargetType="AppBarButton" BasedOn="{StaticResource DefaultAppBarButtonStyle}">
+                    <Setter Property="Width" Value="36" />
+                </Style>
+            </CommandBar.Resources>
+            <AppBarButton x:Name="PrevButton" Visibility="Collapsed" Label="$(details.previous)">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE70E;" FontSize="12" /></AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarButton x:Name="NextButton" Visibility="Collapsed" Label="$(details.next)">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE70D;" FontSize="12" /></AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarButton x:Name="CopilotButton" Label="$(details.copilot)" ToolTipService.ToolTip="$(details.copilot.tip)">
+                <AppBarButton.Icon><FontIcon Glyph="&#x2728;" FontFamily="Segoe UI Symbol" FontSize="14" /></AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarButton x:Name="CopyButton" Label="$(details.copy)" ToolTipService.ToolTip="$(details.copy.tip;key=Ctrl+C)">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8C8;" FontSize="13" /></AppBarButton.Icon>
+            </AppBarButton>
+            <!-- Its menu is filled as it opens: it names the event's ID and source. -->
+            <AppBarButton x:Name="FilterEventButton" Label="$(details.filter)">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE71C;" FontSize="13" /></AppBarButton.Icon>
+                <AppBarButton.Flyout><MenuFlyout x:Name="FilterMenu" Placement="BottomEdgeAlignedLeft" /></AppBarButton.Flyout>
+            </AppBarButton>
+            <AppBarButton x:Name="OpenButton" Label="$(details.open)" ToolTipService.ToolTip="$(details.open.tip;key=Enter)">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8A7;" FontSize="13" /></AppBarButton.Icon>
+            </AppBarButton>
+        </CommandBar>
+    </Grid>
     <Border Grid.Row="2" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
         <Grid>
             <!-- The panes take focus so they can be scrolled with the keyboard. -->

@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use evtcore::{EventRecord, Origin};
 use windows_core::{HSTRING, Interface};
-use winui3::Microsoft::UI::Xaml::Controls::{Button, Grid, HyperlinkButton, RadioButton, TextBlock};
+use winui3::Microsoft::UI::Xaml::Controls::{Button, CommandBar, Grid, HyperlinkButton, MenuFlyout, RadioButton, TextBlock};
 use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, UIElement, Visibility};
 
 use crate::rt::{self, Local};
@@ -34,9 +34,12 @@ pub struct DetailsView {
     pub copy: Button,
     pub copilot: Button,
     pub open: Button,
-    /// The menu buttons: the quick filters from this event, and every other event command.
+    /// The quick filters from this event, and its menu (filled as it opens).
     pub filter: Button,
-    pub more: Button,
+    filter_menu: MenuFlyout,
+    /// The commands on the event: these buttons, and in its "…" menu the commands that have
+    /// none (`Main::fill_event_bar`).
+    pub bar: CommandBar,
     tabs: [RadioButton; 3],
     panes: [FrameworkElement; 3],
     highlight_back: TextBlock,
@@ -71,7 +74,8 @@ impl DetailsView {
             copilot: find(&root, "CopilotButton"),
             open: find(&root, "OpenButton"),
             filter: find(&root, "FilterEventButton"),
-            more: find(&root, "MoreEventButton"),
+            filter_menu: find(&root, "FilterMenu"),
+            bar: find(&root, "EventBar"),
             tabs: [find(&root, "Tab0"), find(&root, "Tab1"), find(&root, "Tab2")],
             panes: [find(&root, "General"), find(&root, "Details"), find(&root, "Xml")],
             highlight_back: f("HighlightBack"),
@@ -453,16 +457,16 @@ impl Main {
             app().ask_copilot();
             Ok(())
         }));
-        rt::keep(v.filter.Click(|_, _| {
+        rt::keep(v.filter_menu.Opening(|_, _| {
             let m = app();
-            m.show_menu_under(&m.preview.view.filter, m.build_event_filter_menu());
+            m.fill_event_filter_menu(&m.preview.view.filter_menu);
             Ok(())
         }));
-        rt::keep(v.more.Click(|_, _| {
-            let m = app();
-            m.show_menu_under(&m.preview.view.more, m.build_event_menu(false));
+        rt::keep(v.bar.Opening(|_, _| {
+            app().preview.view.show_overflow_chevrons();
             Ok(())
         }));
+        self.fill_event_bar();
     }
 
     pub fn detail_views(&self) -> Vec<Rc<DetailsView>> {
@@ -547,6 +551,28 @@ impl DetailsView {
     /// In the Event Properties dialog the event header is the dialog's title.
     pub fn use_as_title(&self) {
         let _ = self.title.SetFontSize(20.0);
+    }
+
+    /// Marks the "…" menu's commands that open a submenu (Copy As, and Filter when it is in
+    /// the menu) with a chevron, as a menu's submenu items are. The bar's template hides the
+    /// chevron of a button with a menu (`AppBarButtonHasFlyoutChevronVisibility`), in the bar
+    /// and in the menu. The menu's presenter is between its commands and that setting, so
+    /// showing the chevron there shows it only in the menu.
+    fn show_overflow_chevrons(&self) {
+        let bar: FrameworkElement = self.bar.cast().unwrap();
+        let named = |g: &Grid| g.cast::<FrameworkElement>().and_then(|f| f.Name()).is_ok_and(|n| n == "LayoutRoot");
+        let Some(layout) = crate::xaml::descendant::<Grid>(&bar, named) else { return };
+        let presenter = layout.FindName(&HSTRING::from("SecondaryItemsControl")).and_then(|p| p.cast::<FrameworkElement>());
+        let (Ok(res), Ok(ours)) = (presenter.and_then(|p| p.Resources()), bar.Resources()) else { return };
+        for (key, from) in [
+            ("AppBarButtonHasFlyoutChevronVisibility", "OverflowChevronVisibility"),
+            ("AppBarButtonSubItemChevronFontSize", "OverflowChevronFontSize"),
+            ("AppBarButtonSubItemChevronMargin", "OverflowChevronMargin"),
+        ] {
+            if let Ok(value) = ours.Lookup(&rt::bstr(from)) {
+                let _ = res.Insert(&rt::bstr(key), &value);
+            }
+        }
     }
 }
 

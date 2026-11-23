@@ -77,6 +77,7 @@
   <data name="menu.action.refresh" xml:space="preserve"><value>&amp;Refresh</value></data>
   <data name="menu.event.properties" xml:space="preserve"><value>Event &amp;Properties</value></data>
   <data name="menu.event.copy" xml:space="preserve"><value>&amp;Copy</value></data>
+  <data name="menu.event.copyas" xml:space="preserve"><value>Copy &amp;As</value><comment>In the preview pane's "…" menu: a menu of the other formats to copy the event in (XML, JSON, the message only).</comment></data>
   <data name="menu.event.copy.text" xml:space="preserve"><value>Details as &amp;Text</value></data>
   <data name="menu.event.copy.xml" xml:space="preserve"><value>Details as &amp;XML</value></data>
   <data name="menu.event.copy.json" xml:space="preserve"><value>As &amp;JSON</value></data>
@@ -138,7 +139,7 @@
   <data name="tree.act.open" xml:space="preserve"><value>Open a saved log ({key})</value><comment>Tooltip of a button on the Saved Logs row.</comment></data>
   <data name="tree.act.subscribe" xml:space="preserve"><value>Create a subscription</value><comment>Tooltip of a button on the Subscriptions row.</comment></data>
   <data name="details.filter" xml:space="preserve"><value>Filter by this event</value><comment>The preview pane's button with the quick filters.</comment></data>
-  <data name="details.more" xml:space="preserve"><value>More event commands</value><comment>The preview pane's button with the other commands on the event.</comment></data>
+  <data name="details.commands" xml:space="preserve"><value>Event commands</value><comment>The preview pane's command bar, beside its tabs: buttons, and a "…" menu with the other commands on the event.</comment></data>
   <data name="toolbar.refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="toolbar.refresh.tip" xml:space="preserve"><value>Refresh ({key})</value></data>
   <data name="toolbar.live.on" xml:space="preserve"><value>Live updates: on</value><comment>The button's name for screen readers, with its state.</comment></data>

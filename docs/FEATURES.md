@@ -82,8 +82,9 @@ Computer (object picker). Find is the search box in the title bar rather than a 
 - **No menu bar**: every command is where it applies. The tree's rows have buttons for what their folder is for
   (connect to another computer or go back to this one, create or import a custom view, open a saved log, create a
   subscription). The toolbar has the open log's commands, the rest of them under More (…). Help and Settings are in the title bar, beside the window's buttons.
-  The preview pane has the event's: Ask Copilot, Copy, the quick filters, Event Properties, and the rest under
-  More (copying in other formats, Save Selected Events, Attach Task). Every context menu (log, event, column header) still has its commands, for the keyboard too.
+  The preview pane has the event's beside its tabs: Ask Copilot, Copy, the quick filters, Event Properties, and in
+  the "…" menu the rest (Copy As other formats, Save Selected Events, Attach Task), along with the buttons a narrow
+  pane has no room for. Every context menu (log, event, column header) still has its commands, for the keyboard too.
 - **Settings** (the gear): theme, which panes and the status bar show, analytic and debug logs, hiding empty logs,
   milliseconds and UTC. Each applies at once. **Help** (F1) has Search and Shortcuts, Command Line and About.
 - Show milliseconds, show times in UTC, relative times in the preview; light/dark/system theme on Mica; compact
