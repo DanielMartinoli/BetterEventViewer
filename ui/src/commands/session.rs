@@ -121,15 +121,8 @@ impl Main {
         }
     }
 
+    /// Help: Search and Shortcuts, Command Line and About, in one dialog.
     pub async fn show_help(self: Rc<Self>) {
-        self.dialogs.search_help().await;
-    }
-
-    pub async fn show_command_line(self: Rc<Self>) {
-        self.dialogs.command_line(None).await;
-    }
-
-    pub(super) async fn about(self: Rc<Self>) {
-        self.dialogs.about(self.is_elevated).await;
+        self.dialogs.help(0, None, self.is_elevated).await;
     }
 }

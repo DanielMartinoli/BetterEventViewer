@@ -63,8 +63,9 @@ impl Dialogs {
         } else {
             r#"<TextBox x:Name="Logs" Visibility="Collapsed" />"#
         };
+        let width = self.room(600.0, 600.0).0;
         let panel: StackPanel = load(&format!(
-            r#"<StackPanel {{NS}} Width="600" Spacing="16">
+            r#"<StackPanel {{NS}} Width="{width}" Spacing="16">
                 {view_section}
                 <StackPanel Orientation="Horizontal" Spacing="2" Margin="-10,0,0,-8">
                     <RadioButton x:Name="TabFilter" Style="{{StaticResource Tab}}" Content="$(filter.tab.filter)" IsChecked="True" />
@@ -392,7 +393,8 @@ impl Dialogs {
                 }
             })
         };
-        // Checked rather than Click: the arrow keys move between the tabs too.
+        // Checked rather than Click: the arrow keys select the tabs too.
+        crate::xaml::wire_tabs(&tabs);
         for (tab, b) in tabs.iter().enumerate() {
             let s = Local::new(show_tab.clone());
             rt::keep(b.Checked(move |_, _| {

@@ -69,7 +69,7 @@ impl IApplicationOverrides_Impl for App_Impl {
         let compact = ResourceDictionary::new()?;
         compact.SetSource(&Uri::CreateUri(&HSTRING::from("ms-appx:///Microsoft.UI.Xaml/DensityStyles/Compact.xaml"))?)?;
         merged.Append(&compact)?;
-        let ours: ResourceDictionary = xaml::load(&window::app_resources())?;
+        let ours: ResourceDictionary = xaml::load(window::app_resources())?;
         merged.Append(&ours)?;
 
         rt::init();

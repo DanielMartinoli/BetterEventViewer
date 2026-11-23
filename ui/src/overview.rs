@@ -41,6 +41,54 @@ pub struct Overview {
     folder_version: Cell<u64>,
     summary_version: Cell<u64>,
     top: RefCell<Vec<SummaryRow>>,
+    /// What the Overview was last drawn from, and for which width (`overview_layout`): it
+    /// is drawn again when the width asks for another layout.
+    data: RefCell<Option<(Vec<SummaryRow>, Rc<crate::history::History>)>>,
+    layout: Cell<(usize, bool)>,
+}
+
+/// The Overview's widths (DIPs, at the standard text size): from `TILES_6` the six tiles
+/// are in one line, from `TILES_3` three to a line, from `TILES_2` two; and below `TABLES`
+/// the tables' rows are stacked (a table's columns no longer have room).
+const TILES_6: f64 = 950.0;
+const TILES_3: f64 = 520.0;
+const TILES_2: f64 = 300.0;
+const TABLES: f64 = 780.0;
+
+/// A row of a table in a narrow page: its icon, its main text with a short text at the end
+/// of the line, and the other cells on lines of their own under it.
+#[allow(clippy::too_many_arguments)]
+pub fn stacked_row(name: &str, say: &str, help: &str, glyph: &str, brush: &str, primary: &str, aside: &str, lines: &[&str]) -> String {
+    let lines: String = lines
+        .iter()
+        .filter(|l| !l.is_empty())
+        .map(|l| {
+            format!(
+                r#"<TextBlock Text="{l}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                              Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" ToolTipService.ToolTip="{l}" />"#,
+                l = esc(l)
+            )
+        })
+        .collect();
+    format!(
+        r#"<Button x:Name="{name}" Style="{{StaticResource HeaderButton}}" FontSize="13" Padding="10,5,8,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="{say}"{help}>
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="20" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" />
+                <TextBlock Grid.Column="1" Text="{primary}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{primary}" />
+                <TextBlock Grid.Column="2" Text="{aside}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" VerticalAlignment="Center"
+                           Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">{lines}</StackPanel>
+            </Grid>
+        </Button>"#,
+        say = esc(say),
+        help = if help.is_empty() { String::new() } else { format!(r#" AutomationProperties.HelpText="{help}""#) },
+        glyph = esc(glyph),
+        primary = esc(primary),
+        aside = esc(aside),
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -118,6 +166,8 @@ impl Overview {
             folder_version: Cell::new(0),
             summary_version: Cell::new(0),
             top: RefCell::new(Vec::new()),
+            data: RefCell::new(None),
+            layout: Cell::new((6, false)),
         }
     }
 }
@@ -221,7 +271,7 @@ impl Main {
         self.open_args(&args).await;
         // Over the logs shown meanwhile.
         if let Some(problem) = help {
-            self.dialogs.command_line(problem.as_deref()).await;
+            self.dialogs.help(1, problem.as_deref(), self.is_elevated).await;
         }
     }
 
@@ -237,7 +287,7 @@ impl Main {
     }
 
     /// The tree node of the log /c: names. An analytic or debug log is hidden until those are
-    /// shown: asked for by name, it shows them (as View > Show Analytic and Debug Logs does).
+    /// shown: asked for by name, it shows them (as Settings' Show Analytic and Debug Logs does).
     fn find_log(&self, log: &str) -> Option<Rc<Node>> {
         if let Some(n) = self.nav.find_channel(log) {
             return Some(n);
@@ -248,9 +298,6 @@ impl Main {
             return None;
         }
         self.nav.show_trace.set(true);
-        if let Some(m) = &self.menu_items.borrow().analytic {
-            let _ = m.SetIsChecked(true);
-        }
         self.build_tree();
         self.nav.find_channel(log)
     }
@@ -486,6 +533,7 @@ impl Main {
     pub async fn show_overview(&self) {
         let version = self.overview.summary_version.get() + 1;
         self.overview.summary_version.set(version);
+        *self.overview.data.borrow_mut() = None;
         self.render_overview(None, None);
         let _ = self.progress.SetVisibility(Visibility::Visible);
         let mut channels = self.nav.admin_channels();
@@ -499,11 +547,45 @@ impl Main {
             return;
         }
         let _ = self.progress.SetVisibility(Visibility::Collapsed);
+        let history = Rc::new(history);
+        *self.overview.data.borrow_mut() = Some((summary.clone(), history.clone()));
         self.render_overview(Some(summary), Some(&history));
         self.set_status_quiet(&tr!("status.summary", seconds = strings::seconds(started.elapsed())));
     }
 
+    /// How the Overview is laid out at the width it has: how many tiles to a line, and
+    /// whether the tables' rows are stacked.
+    fn overview_layout(&self) -> (usize, bool) {
+        let width = self.overview.overview_panel.ActualWidth().unwrap_or(0.0) / self.text_scale.get().max(1.0);
+        if width <= 0.0 {
+            // Not laid out yet: as it was.
+            return self.overview.layout.get();
+        }
+        let tiles = match width {
+            w if w >= TILES_6 => 6,
+            w if w >= TILES_3 => 3,
+            w if w >= TILES_2 => 2,
+            _ => 1,
+        };
+        (tiles, width < TABLES)
+    }
+
+    /// Draws the Overview again if its width now asks for another layout (after each layout
+    /// pass, from compact.rs; it does nothing unless a threshold was crossed).
+    pub fn fit_overview(&self) {
+        if self.overview.panel.get() != Panel::Overview || self.overview_layout() == self.overview.layout.get() {
+            return;
+        }
+        let data = self.overview.data.borrow().clone();
+        match data {
+            Some((summary, history)) => self.render_overview(Some(summary), Some(&history)),
+            None => self.render_overview(None, None),
+        }
+    }
+
     fn render_overview(&self, summary: Option<Vec<SummaryRow>>, history: Option<&crate::history::History>) {
+        let (tiles, stacked) = self.overview_layout();
+        self.overview.layout.set((tiles, stacked));
         let mut totals = [[0u64; 3]; 7];
         if let Some(s) = &summary {
             for r in s {
@@ -517,17 +599,20 @@ impl Main {
             let t = totals[class];
             let value = |k: usize| if summary.is_some() { thousands(t[k]) } else { "…".into() };
             cards.push_str(&format!(
-                r#"<Border Grid.Column="{i}" Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}" BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}"
+                r#"<Border Grid.Row="{row}" Grid.Column="{column}" Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}" BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}"
                            BorderThickness="1" CornerRadius="6" Padding="12,10">
                     <StackPanel Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" Foreground="{{ThemeResource {brush}}}" />
                             <TextBlock Text="{name}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="{week}" FontSize="22" FontWeight="SemiBold" /><TextBlock Text="$(overview.card.week)" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,4" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" /></StackPanel>
+                        <!-- (One text, so that it wraps in a narrow tile and is read as one.) -->
+                        <TextBlock TextWrapping="Wrap"><Run Text="{week}" FontSize="22" FontWeight="SemiBold" /><Run Text=" " /><Run Text="$(overview.card.week)" FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" /></TextBlock>
                         <TextBlock FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Text="{detail}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>"#,
+                row = i / tiles,
+                column = i % tiles,
                 glyph = esc(CLASS_GLYPHS[class]),
                 brush = CLASS_BRUSHES[class],
                 name = esc(class_name(class)),
@@ -540,13 +625,13 @@ impl Main {
             summary.clone().unwrap_or_default().into_iter().filter(|r| r.class != 4 && r.class != 5).take(40).collect();
         // Column widths at the standard text size, scaled with the system's text size.
         let scale = self.text_scale.get();
+        // (Source and log share what the fixed columns leave, and are cut short with an ellipsis.)
         let columns = format!(
-            r#"<ColumnDefinition Width="{:.0}" /><ColumnDefinition Width="{:.0}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="{:.0}" />
+            r#"<ColumnDefinition Width="{:.0}" /><ColumnDefinition Width="{:.0}" /><ColumnDefinition Width="2*" MinWidth="140" /><ColumnDefinition Width="1.4*" MinWidth="110" />
                             <ColumnDefinition Width="{w:.0}" /><ColumnDefinition Width="{w:.0}" /><ColumnDefinition Width="{w:.0}" />"#,
             20.0 * scale,
             70.0 * scale,
-            220.0 * scale,
-            w = 80.0 * scale
+            w = 72.0 * scale
         );
         for (i, r) in top.iter().enumerate() {
             let say = tr!(
@@ -559,6 +644,22 @@ impl Main {
                 day = thousands(r.counts[1]),
                 week = thousands(r.counts[2])
             );
+            if stacked {
+                top_rows.push_str(&stacked_row(
+                    &format!("Top{i}"),
+                    &say,
+                    "",
+                    CLASS_GLYPHS[r.class],
+                    CLASS_BRUSHES[r.class],
+                    &r.provider,
+                    &tr!("overview.stack.week", week = thousands(r.counts[2])),
+                    &[
+                        &tr!("overview.stack.event", id = r.event_id, log = channels::display_name(&r.channel)),
+                        &tr!("overview.card.detail", hour = thousands(r.counts[0]), day = thousands(r.counts[1])),
+                    ],
+                ));
+                continue;
+            }
             top_rows.push_str(&format!(
                 r#"<Button x:Name="Top{i}" Style="{{StaticResource HeaderButton}}" MinHeight="28" FontSize="13" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                         AutomationProperties.Name="{say}">
@@ -593,6 +694,8 @@ impl Main {
         let top_section = if summary.is_some() && top.is_empty() {
             r#"<TextBlock Text="$(overview.none)" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />"#
                 .to_string()
+        } else if stacked {
+            format!(r#"<StackPanel Spacing="2">{top_rows}</StackPanel>"#)
         } else {
             format!(
                 r#"<StackPanel Spacing="2">
@@ -611,19 +714,23 @@ impl Main {
                 </StackPanel>"#
             )
         };
-        let (shutdowns, crashes) = (self.shutdowns_section(history), self.crashes_section(history));
+        // (Stacked rows have the time at the end of their first line while there is room.)
+        let stack = stacked.then_some(tiles >= 3);
+        let (shutdowns, crashes) = (self.shutdowns_section(history, stack), self.crashes_section(history, stack));
+        let tile_columns = r#"<ColumnDefinition Width="*" />"#.repeat(tiles);
+        let tile_rows = r#"<RowDefinition Height="Auto" />"#.repeat(6usize.div_ceil(tiles));
+        // (Less padding at the sides when there is little width to give away.)
+        let side = if tiles <= 2 { 14 } else { 22 };
         let xaml = format!(
-            r#"<StackPanel {{NS}} Padding="22,18,22,24" Spacing="14" MaxWidth="1200" HorizontalAlignment="Stretch">
+            r#"<StackPanel {{NS}} Padding="{side},18,{side},24" Spacing="14" MaxWidth="1200" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="2">
                     <TextBlock Text="$(overview.title)" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
                     <TextBlock Text="{status}" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
                 </StackPanel>
                 <TextBlock Text="$(overview.summary)" Style="{{StaticResource Section}}" Margin="0,6,0,0" />
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                <Grid ColumnSpacing="8" RowSpacing="8">
+                    <Grid.ColumnDefinitions>{tile_columns}</Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>{tile_rows}</Grid.RowDefinitions>
                     {cards}
                 </Grid>
                 {shutdowns}

@@ -1,4 +1,4 @@
-<!-- Application-wide styles and theme colours. Loaded by xaml::load: {NS} stands for the XAML namespaces, a dollar sign and a key in brackets for a text from the string table (see strings.rs). {MENU_HEIGHT} is filled in by window::app_resources. -->
+<!-- Application-wide styles and theme colours. Loaded by xaml::load: {NS} stands for the XAML namespaces, a dollar sign and a key in brackets for a text from the string table (see strings.rs). -->
 <ResourceDictionary {NS}>
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
@@ -49,9 +49,6 @@
             <SolidColorBrush x:Key="XmlEntityBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
-    <x:Double x:Key="MenuBarHeight">{MENU_HEIGHT}</x:Double>
-    <Thickness x:Key="MenuBarItemButtonPadding">8,0,8,0</Thickness>
-    <Thickness x:Key="MenuBarItemMargin">1,2,1,2</Thickness>
     <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
     <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
     <!-- An icon from the symbol font. Icons are decoration: the control they sit in carries
@@ -72,6 +69,27 @@
         <Setter Property="MinWidth" Value="32" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <!-- A button on a tree row. Not a tab stop: the row's context menu has its command. -->
+    <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinWidth" Value="24" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsTabStop" Value="False" />
+    </Style>
+    <!-- A setting in Settings: its name, and its control at the end. -->
+    <Style x:Key="SettingCard" TargetType="Grid">
+        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="14,4,10,4" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="ColumnSpacing" Value="12" />
     </Style>
     <Style x:Key="Chip" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
         <Setter Property="Padding" Value="8,0,9,0" />

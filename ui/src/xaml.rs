@@ -39,6 +39,34 @@ impl windows_core::RuntimeName for VisualTreeHelper {
 }
 const GET_CHILD: usize = 10;
 const GET_CHILDREN_COUNT: usize = 11;
+const GET_PARENT: usize = 12;
+
+/// The name of the nearest of `names` that `source` is, or is inside, in the visual tree
+/// (a few levels up): which named part of a list row an event came from, such as a button
+/// in the row's template.
+pub fn ancestor_name(source: &IInspectable, names: &[&str]) -> Option<String> {
+    use std::ffi::c_void;
+    use windows_core::HRESULT;
+    use winui3::Microsoft::UI::Xaml::DependencyObject;
+    type Parent = unsafe extern "system" fn(*mut c_void, *mut c_void, *mut *mut c_void) -> HRESULT;
+    let statics = windows_core::factory::<VisualTreeHelper, IVisualTreeHelperStatics>().ok()?;
+    let parent =
+        unsafe { std::mem::transmute::<*const c_void, Parent>(*(*(statics.as_raw() as *const *const *const c_void)).add(GET_PARENT)) };
+    let mut node: DependencyObject = source.cast().ok()?;
+    for _ in 0..8 {
+        if let Ok(name) = node.cast::<FrameworkElement>().and_then(|f| f.Name())
+            && names.iter().any(|n| name == *n)
+        {
+            return Some(name.to_string_lossy());
+        }
+        let mut raw = std::ptr::null_mut();
+        if unsafe { parent(statics.as_raw(), node.as_raw(), &mut raw) }.is_err() || raw.is_null() {
+            return None;
+        }
+        node = unsafe { DependencyObject::from_raw(raw) };
+    }
+    None
+}
 
 /// The first element of type `T` under `root` in the visual tree (breadth first) that
 /// `accept` takes, such as a scroll bar in a control's template. None until the template
@@ -74,6 +102,42 @@ pub fn descendant<T: Interface>(root: &impl Interface, accept: impl Fn(&T) -> bo
         }
     }
     None
+}
+
+/// Makes radio buttons drawn as tabs (the `Tab` style) work as a tab list does: the Tab key
+/// stops at the selected tab only, and Left and Right select the tab beside it. (By
+/// themselves, radio buttons are a tab stop each, and the arrow keys move focus between
+/// them without selecting.) Selecting raises `Checked`, where callers show the tab's pane.
+pub fn wire_tabs(tabs: &[winui3::Microsoft::UI::Xaml::Controls::RadioButton]) {
+    use crate::rt::{self, Local};
+    use windows::System::VirtualKey;
+    use winui3::Microsoft::UI::Xaml::FocusState;
+    for (i, tab) in tabs.iter().enumerate() {
+        let all = Local::new(tabs.to_vec());
+        rt::keep(tab.Checked(move |_, _| {
+            for (n, t) in all.get().iter().enumerate() {
+                let _ = t.SetIsTabStop(n == i);
+            }
+            Ok(())
+        }));
+        let all = Local::new(tabs.to_vec());
+        rt::keep(tab.PreviewKeyDown(move |_, args| {
+            let Some(a) = args.as_ref() else { return Ok(()) };
+            let forward = match a.Key()? {
+                VirtualKey::Right => !crate::strings::rtl(),
+                VirtualKey::Left => crate::strings::rtl(),
+                _ => return Ok(()),
+            };
+            let next = if forward { i + 1 } else { i.wrapping_sub(1) };
+            if let Some(t) = all.get().get(next) {
+                let _ = t.SetIsTabStop(true);
+                let _ = t.SetIsChecked(Some(true));
+                let _ = t.Focus(FocusState::Keyboard);
+            }
+            a.SetHandled(true)?;
+            Ok(())
+        }));
+    }
 }
 
 /// Escapes text for an attribute value: XML's special characters, line breaks (which an
@@ -114,11 +178,6 @@ pub fn set(row: &Row, key: &str, value: &IInspectable) {
 
 pub fn get(row: &Row, key: &str) -> Option<IInspectable> {
     row.Lookup(&HSTRING::from(key)).ok()
-}
-
-/// The x:Name of the element an event came from.
-pub fn element_name(source: &IInspectable) -> String {
-    source.cast::<FrameworkElement>().and_then(|f| f.Name()).map(|n| n.to_string_lossy()).unwrap_or_default()
 }
 
 /// The integer `key` of the bound row an element (from a list row template) belongs to.

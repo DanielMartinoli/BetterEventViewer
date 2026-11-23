@@ -51,6 +51,17 @@ pub enum NodeKind {
     Subscriptions,
 }
 
+/// A command shown as a button on a tree row (and in the row's context menu).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NodeAction {
+    Connect,
+    Local,
+    CreateView,
+    ImportView,
+    OpenLog,
+    Subscribe,
+}
+
 pub struct Node {
     pub id: i64,
     pub kind: NodeKind,
@@ -188,6 +199,28 @@ impl Node {
         }
     }
 
+    /// The commands that are buttons on the row (two at most): what the folder is for.
+    /// Each has its icon and its tooltip.
+    pub fn actions(&self) -> Vec<(NodeAction, &'static str, String)> {
+        match &self.kind {
+            NodeKind::Overview => {
+                let mut a = vec![(NodeAction::Connect, "\u{E703}", tr!("tree.act.connect").to_string())];
+                // (Only the local root has a fixed key: the other computer's is its name.)
+                if self.key_name.get().is_none() {
+                    a.push((NodeAction::Local, "\u{E80F}", tr!("tree.act.local").to_string()));
+                }
+                a
+            }
+            NodeKind::CustomViews => vec![
+                (NodeAction::CreateView, "\u{E710}", tr!("tree.act.createview").to_string()),
+                (NodeAction::ImportView, "\u{E8B5}", tr!("tree.act.importview").to_string()),
+            ],
+            NodeKind::SavedLogs => vec![(NodeAction::OpenLog, "\u{E8E5}", tr!("tree.act.open", key = strings::keys("Ctrl+O")))],
+            NodeKind::Subscriptions => vec![(NodeAction::Subscribe, "\u{E710}", tr!("tree.act.subscribe").to_string())],
+            _ => Vec::new(),
+        }
+    }
+
     fn tip(&self) -> String {
         match &self.kind {
             NodeKind::Channel(c) => {
@@ -247,7 +280,15 @@ impl Node {
 
     pub fn row(&self) -> &Row {
         self.row.get_or_init(|| {
+            let actions = self.actions();
+            let act = |i: usize| actions.get(i).map(|(_, glyph, tip)| (*glyph, tip.as_str()));
             xaml::row(&[
+                ("Act1", bstr(act(0).map_or("", |a| a.0))),
+                ("Act1Tip", bstr(act(0).map_or("", |a| a.1))),
+                ("Act1Vis", vis(act(0).is_some())),
+                ("Act2", bstr(act(1).map_or("", |a| a.0))),
+                ("Act2Tip", bstr(act(1).map_or("", |a| a.1))),
+                ("Act2Vis", vis(act(1).is_some())),
                 ("Id", bbox(self.id)),
                 ("Name", bstr(&self.name())),
                 ("Indent", bbox(Thickness { Left: self.depth as f64 * 14.0, Top: 0.0, Right: 0.0, Bottom: 0.0 })),
@@ -377,6 +418,21 @@ impl Nav {
 }
 
 impl Main {
+    /// Runs a tree row's button.
+    pub fn node_action(&self, action: NodeAction) {
+        rt::spawn(async move {
+            let m = app();
+            match action {
+                NodeAction::Connect => m.connect().await,
+                NodeAction::Local => m.connect_local().await,
+                NodeAction::CreateView => m.create_custom_view().await,
+                NodeAction::ImportView => m.import_view().await,
+                NodeAction::OpenLog => m.open_saved_log().await,
+                NodeAction::Subscribe => m.create_subscription().await,
+            }
+        });
+    }
+
     pub fn wire_tree(&self) -> windows_core::Result<()> {
         let nav = &self.nav;
         nav.list.SetItemsSource(&nav.items)?;
@@ -403,10 +459,18 @@ impl Main {
                 let Some(a) = args.as_ref() else { return Ok(()) };
                 let src = a.OriginalSource()?;
                 let m = app();
-                if crate::xaml::element_name(&src) == "Chevron"
+                // The parts of a row that do something of their own: its arrow and its buttons.
+                if let Some(part) = crate::xaml::ancestor_name(&src, &["Chevron", "Act1", "Act2"])
                     && let Some(node) = m.nav.node_from(&src)
                 {
-                    m.toggle_node(&node);
+                    match part.as_str() {
+                        "Chevron" => m.toggle_node(&node),
+                        part => {
+                            if let Some((action, ..)) = node.actions().get(if part == "Act1" { 0 } else { 1 }) {
+                                m.node_action(*action);
+                            }
+                        }
+                    }
                     a.SetHandled(true)?;
                 }
                 Ok(())

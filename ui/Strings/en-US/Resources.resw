@@ -59,8 +59,7 @@
   <data name="button.browse" xml:space="preserve"><value>Browse…</value></data>
   <data name="button.choose" xml:space="preserve"><value>Choose…</value></data>
 
-  <!-- Menu bar -->
-  <data name="menu.file" xml:space="preserve"><value>&amp;File</value></data>
+  <!-- Menus: the toolbar's More menu, the preview pane's, the context menus -->
   <data name="menu.file.open" xml:space="preserve"><value>&amp;Open Saved Log…</value></data>
   <data name="menu.file.saveall" xml:space="preserve"><value>Save &amp;All Events As…</value></data>
   <data name="menu.file.saveselected" xml:space="preserve"><value>Save &amp;Selected Events…</value></data>
@@ -68,10 +67,7 @@
   <data name="menu.file.local" xml:space="preserve"><value>Connect to &amp;Local Computer</value></data>
   <data name="menu.file.import" xml:space="preserve"><value>&amp;Import Custom View…</value></data>
   <data name="menu.file.elevate" xml:space="preserve"><value>&amp;Restart as Administrator</value></data>
-  <data name="menu.file.exit" xml:space="preserve"><value>E&amp;xit</value></data>
-  <data name="menu.action" xml:space="preserve"><value>&amp;Action</value></data>
   <data name="menu.action.filter" xml:space="preserve"><value>&amp;Filter Current Log…</value></data>
-  <data name="menu.action.clearfilter" xml:space="preserve"><value>&amp;Clear Filter</value></data>
   <data name="menu.action.createview" xml:space="preserve"><value>Create Custom &amp;View…</value></data>
   <data name="menu.action.editview" xml:space="preserve"><value>&amp;Edit Custom View…</value></data>
   <data name="menu.action.deleteview" xml:space="preserve"><value>&amp;Delete Custom View</value></data>
@@ -79,17 +75,12 @@
   <data name="menu.action.clearlog" xml:space="preserve"><value>Clear &amp;Log…</value></data>
   <data name="menu.action.properties" xml:space="preserve"><value>&amp;Properties</value></data>
   <data name="menu.action.refresh" xml:space="preserve"><value>&amp;Refresh</value></data>
-  <data name="menu.action.live" xml:space="preserve"><value>Live &amp;Updates</value></data>
-  <data name="menu.event" xml:space="preserve"><value>&amp;Event</value></data>
   <data name="menu.event.properties" xml:space="preserve"><value>Event &amp;Properties</value></data>
   <data name="menu.event.copy" xml:space="preserve"><value>&amp;Copy</value></data>
   <data name="menu.event.copy.text" xml:space="preserve"><value>Details as &amp;Text</value></data>
   <data name="menu.event.copy.xml" xml:space="preserve"><value>Details as &amp;XML</value></data>
   <data name="menu.event.copy.json" xml:space="preserve"><value>As &amp;JSON</value></data>
   <data name="menu.event.copy.message" xml:space="preserve"><value>&amp;Message Only</value></data>
-  <data name="menu.event.onlyid" xml:space="preserve"><value>Show &amp;Only This Event ID</value></data>
-  <data name="menu.event.onlysource" xml:space="preserve"><value>Show Only This &amp;Source</value></data>
-  <data name="menu.event.hideid" xml:space="preserve"><value>&amp;Hide This Event ID</value></data>
   <data name="menu.event.onlyid.n" xml:space="preserve"><value>Show &amp;Only Event ID {id}</value></data>
   <data name="menu.event.onlysource.n" xml:space="preserve"><value>Show Only Sou&amp;rce “{source}”</value></data>
   <data name="menu.event.hideid.n" xml:space="preserve"><value>&amp;Hide Event ID {id}</value></data>
@@ -98,25 +89,7 @@
   <data name="menu.event.around.windows" xml:space="preserve"><value>&amp;Windows Logs</value><comment>Under "Events Around This Time": opens a view of all the Windows Logs (the folder of that name in the tree), searched for the time.</comment></data>
   <data name="menu.event.copilot" xml:space="preserve"><value>Ask Copilot A&amp;bout This Event</value></data>
   <data name="menu.event.web" xml:space="preserve"><value>Search the &amp;Web for This Event</value></data>
-  <data name="menu.view" xml:space="preserve"><value>&amp;View</value></data>
-  <data name="menu.view.tree" xml:space="preserve"><value>Log &amp;Tree</value></data>
-  <data name="menu.view.preview" xml:space="preserve"><value>&amp;Preview Pane</value></data>
-  <data name="menu.view.previewright" xml:space="preserve"><value>Preview Pane on the &amp;Right</value></data>
-  <data name="menu.view.statusbar" xml:space="preserve"><value>&amp;Status Bar</value></data>
-  <data name="menu.view.analytic" xml:space="preserve"><value>Show &amp;Analytic and Debug Logs</value></data>
-  <data name="menu.view.hideempty" xml:space="preserve"><value>Hide &amp;Empty Logs</value></data>
   <data name="menu.view.columns" xml:space="preserve"><value>Add/Remove &amp;Columns…</value></data>
-  <data name="menu.view.sort" xml:space="preserve"><value>Sort &amp;By</value></data>
-  <data name="menu.view.ms" xml:space="preserve"><value>Show &amp;Milliseconds</value></data>
-  <data name="menu.view.utc" xml:space="preserve"><value>Show Times in &amp;UTC</value></data>
-  <data name="menu.view.theme" xml:space="preserve"><value>T&amp;heme</value></data>
-  <data name="menu.view.theme.system" xml:space="preserve"><value>Use &amp;system setting</value></data>
-  <data name="menu.view.theme.light" xml:space="preserve"><value>&amp;Light</value></data>
-  <data name="menu.view.theme.dark" xml:space="preserve"><value>&amp;Dark</value></data>
-  <data name="menu.help" xml:space="preserve"><value>&amp;Help</value></data>
-  <data name="menu.help.search" xml:space="preserve"><value>&amp;Search and Shortcuts</value></data>
-  <data name="menu.help.cmdline" xml:space="preserve"><value>&amp;Command Line</value></data>
-  <data name="menu.help.about" xml:space="preserve"><value>&amp;About BetterEventViewer</value></data>
 
   <!-- Context menus -->
   <data name="menu.tree.expand" xml:space="preserve"><value>E&amp;xpand</value></data>
@@ -137,6 +110,35 @@
   <!-- Toolbar -->
   <data name="toolbar.tree" xml:space="preserve"><value>Show or hide the log tree</value></data>
   <data name="toolbar.tree.tip" xml:space="preserve"><value>Show or hide the log tree ({key})</value></data>
+  <data name="toolbar.more" xml:space="preserve"><value>More commands</value><comment>The toolbar button with the commands on the open log or view that have no button of their own.</comment></data>
+  <data name="toolbar.help" xml:space="preserve"><value>Help</value><comment>The toolbar button, and the title of the dialog it opens.</comment></data>
+  <data name="toolbar.help.tip" xml:space="preserve"><value>Help ({key})</value></data>
+  <data name="toolbar.settings" xml:space="preserve"><value>Settings</value><comment>The toolbar button, and the title of the dialog it opens.</comment></data>
+  <data name="settings.appearance" xml:space="preserve"><value>Appearance</value><comment>A heading in Settings.</comment></data>
+  <data name="settings.layout" xml:space="preserve"><value>Layout</value><comment>A heading in Settings: which panes show.</comment></data>
+  <data name="settings.theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="settings.theme.system" xml:space="preserve"><value>Use system setting</value><comment>A theme: light or dark as Windows is set.</comment></data>
+  <data name="settings.theme.light" xml:space="preserve"><value>Light</value></data>
+  <data name="settings.theme.dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="settings.show.tree" xml:space="preserve"><value>Log tree</value><comment>A switch in Settings: show the pane with the tree of logs.</comment></data>
+  <data name="settings.show.preview" xml:space="preserve"><value>Preview pane</value><comment>A switch in Settings: show the pane with the selected event's details.</comment></data>
+  <data name="settings.show.previewright" xml:space="preserve"><value>Preview pane on the right</value><comment>A switch in Settings: the preview pane beside the event list rather than below it.</comment></data>
+  <data name="settings.show.previewright.narrow" xml:space="preserve"><value>The window is too narrow for the pane beside the list, so it is below.</value><comment>Under "Preview pane on the right" while that switch is greyed out.</comment></data>
+  <data name="settings.show.statusbar" xml:space="preserve"><value>Status bar</value></data>
+  <data name="settings.logs" xml:space="preserve"><value>Logs in the tree</value><comment>A heading in Settings: which logs the tree lists.</comment></data>
+  <data name="settings.logs.analytic" xml:space="preserve"><value>Show analytic and debug logs</value></data>
+  <data name="settings.logs.hideempty" xml:space="preserve"><value>Hide empty logs</value></data>
+  <data name="settings.times.ms" xml:space="preserve"><value>Show milliseconds</value></data>
+  <data name="settings.times.utc" xml:space="preserve"><value>Show times in UTC</value></data>
+  <data name="settings.times" xml:space="preserve"><value>Times</value><comment>A heading in Settings: how event times are written.</comment></data>
+  <data name="tree.act.connect" xml:space="preserve"><value>Connect to another computer</value><comment>Tooltip of a button on the tree's top row.</comment></data>
+  <data name="tree.act.local" xml:space="preserve"><value>Go back to this computer</value><comment>Tooltip of a button on the tree's top row, when another computer's logs are shown.</comment></data>
+  <data name="tree.act.createview" xml:space="preserve"><value>Create a custom view</value><comment>Tooltip of a button on the Custom Views row.</comment></data>
+  <data name="tree.act.importview" xml:space="preserve"><value>Import a custom view</value><comment>Tooltip of a button on the Custom Views row.</comment></data>
+  <data name="tree.act.open" xml:space="preserve"><value>Open a saved log ({key})</value><comment>Tooltip of a button on the Saved Logs row.</comment></data>
+  <data name="tree.act.subscribe" xml:space="preserve"><value>Create a subscription</value><comment>Tooltip of a button on the Subscriptions row.</comment></data>
+  <data name="details.filter" xml:space="preserve"><value>Filter by this event</value><comment>The preview pane's button with the quick filters.</comment></data>
+  <data name="details.more" xml:space="preserve"><value>More event commands</value><comment>The preview pane's button with the other commands on the event.</comment></data>
   <data name="toolbar.refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="toolbar.refresh.tip" xml:space="preserve"><value>Refresh ({key})</value></data>
   <data name="toolbar.live.on" xml:space="preserve"><value>Live updates: on</value><comment>The button's name for screen readers, with its state.</comment></data>
@@ -370,6 +372,8 @@
   <data name="overview.problems" xml:space="preserve"><value>Most frequent problems</value></data>
   <data name="overview.problems.hint" xml:space="preserve"><value>Select a row to see those events.</value></data>
   <data name="overview.none" xml:space="preserve"><value>No critical events, errors or warnings in the last 7 days.</value></data>
+  <data name="overview.stack.week" xml:space="preserve"><value>{week} in 7 days</value><comment>At the end of a row of Most frequent problems in a narrow window: how often the event was logged.</comment></data>
+  <data name="overview.stack.event" xml:space="preserve"><value>Event ID {id} · {log}</value><comment>Under a row of Most frequent problems in a narrow window: the event's ID and its log.</comment></data>
   <data name="overview.hour" xml:space="preserve"><value>Last hour</value></data>
   <data name="overview.day" xml:space="preserve"><value>24 hours</value></data>
   <data name="overview.week" xml:space="preserve"><value>7 days</value></data>
@@ -687,7 +691,6 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="help.key.copy" xml:space="preserve"><value>Copy the selected events</value></data>
   <data name="help.key.menu" xml:space="preserve"><value>Open the context menu of the selected log, event or column</value></data>
   <data name="help.key.column" xml:space="preserve"><value>Make the focused column narrower or wider</value></data>
-  <data name="help.key.alt" xml:space="preserve"><value>Show the access keys of the menus</value></data>
   <data name="help.key.files" xml:space="preserve"><value>Save Events As / Open Saved Log</value></data>
 
   <!-- About -->

@@ -114,14 +114,14 @@ impl Main {
         if (new.preview, new.preview_below) != (old.preview, old.preview_below) || height_changed {
             self.apply_preview_layout();
         }
-        // While the pane does not fit beside the list, the View menu's Preview Pane on the
-        // Right changes nothing (the pane is below either way, or hidden), so it is greyed out
-        // until it counts again. It keeps its tick: what a wider window will do.
-        if let Some(item) = &self.menu_items.borrow().preview_right
-            && item.IsEnabled().unwrap_or(true) != fits_right
-        {
-            let _ = item.SetIsEnabled(fits_right);
+        // While the pane does not fit beside the list, Settings' Preview Pane on the Right
+        // changes nothing (the pane is below either way, or hidden), so it is greyed out
+        // there. It keeps its state: what a wider window will do.
+        if self.view.fits_right.replace(fits_right) != fits_right {
+            self.sync_settings_row();
         }
+        // The Overview has layouts of its own for the width it is given.
+        self.fit_overview();
     }
 
     /// Where the preview pane is now: on the right if it is set to be and fits there.

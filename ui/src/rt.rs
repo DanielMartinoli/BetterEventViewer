@@ -270,6 +270,10 @@ where
     IReference::<T>::from(v).into()
 }
 
+pub fn unbox_bool(v: &IInspectable) -> Option<bool> {
+    v.cast::<IReference<bool>>().and_then(|r| r.Value()).ok()
+}
+
 pub fn unbox_i64(v: &IInspectable) -> Option<i64> {
     v.cast::<IReference<i64>>().and_then(|r| r.Value()).ok()
 }

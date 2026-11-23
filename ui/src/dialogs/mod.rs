@@ -104,6 +104,16 @@ impl Dialogs {
         dialog
     }
 
+    /// The size a dialog's content can have in the window as it is now: `width` and `height`
+    /// at most, less in a small window (content wider than the window is cut off at both
+    /// sides, and a dialog scrolls content that is too tall only with the mouse).
+    pub fn room(&self, width: f64, height: f64) -> (f64, f64) {
+        let w = self.root.ActualWidth().unwrap_or(1000.0);
+        let h = self.root.ActualHeight().unwrap_or(800.0);
+        // (Less the dialog's own padding, title and buttons.)
+        ((w - 72.0).max(260.0).min(width), (h - 250.0).max(140.0).min(height))
+    }
+
     pub async fn show(&self, dialog: &ContentDialog) -> ContentDialogResult {
         if self.open.replace(true) {
             return ContentDialogResult::None;

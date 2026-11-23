@@ -25,10 +25,18 @@ impl Main {
         let Ok(view) = DetailsView::new() else { return };
         let _ = view.prev.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Visible);
         let _ = view.next.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Visible);
-        let _ = view.open.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Collapsed);
+        // (The dialog is over the list: the commands that change the list, or open another
+        // dialog, stay with the preview pane.)
+        for b in [&view.open, &view.filter, &view.more] {
+            let _ = b.SetVisibility(winui3::Microsoft::UI::Xaml::Visibility::Collapsed);
+        }
         if let Ok(fe) = view.root.cast::<FrameworkElement>() {
-            let _ = fe.SetWidth(820.0);
-            let _ = fe.SetHeight(540.0);
+            // As large as the window has room for (this dialog has no title of its own above
+            // the view, so it can be taller than `room` allows for).
+            let (width, _) = self.dialogs.room(820.0, 540.0);
+            let height = (self.root.ActualHeight().unwrap_or(800.0) - 170.0).clamp(200.0, 540.0);
+            let _ = fe.SetWidth(width);
+            let _ = fe.SetHeight(height);
         }
         let me = app();
         view.show(&e, cur.origin(&e), &|t| me.format_time(t));

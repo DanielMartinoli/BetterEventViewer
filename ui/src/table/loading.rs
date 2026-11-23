@@ -417,9 +417,6 @@ impl Main {
         let _ = winui3::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(&self.live_button, &bstr(tip));
         // The icon changes between pause and play: the name says the state.
         a11y::set_name(&self.live_button, if on { tr!("toolbar.live.on") } else { tr!("toolbar.live.off") });
-        if let Some(t) = &self.menu_items.borrow().live {
-            let _ = t.SetIsChecked(on);
-        }
     }
 
     pub fn refresh(&self) {

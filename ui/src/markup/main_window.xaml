@@ -11,15 +11,18 @@
     <!-- The title bar: WinUI's TitleBar control, which keeps the caption buttons clear and lets
          the search box in it take clicks. Its pane button shows and hides the log tree (wired in
          window.rs, to the button in the control's template). The window's own title, the one
-         Windows shows on the taskbar, also names the open log (Main::update_title). -->
-    <TitleBar x:Name="AppTitleBar" Title="{Binding [Title]}" Subtitle="{Binding [Subtitle]}" IsPaneToggleButtonVisible="True">
+         Windows shows on the taskbar, also names the open log (Main::update_title).
+         AutoRefreshDragRegions: the search box comes and goes (a view without one, a narrow
+         window); without it the bar would go on leaving the box's place out of what drags. -->
+    <TitleBar x:Name="AppTitleBar" Title="{Binding [Title]}" Subtitle="{Binding [Subtitle]}" IsPaneToggleButtonVisible="True" AutoRefreshDragRegions="True">
         <TitleBar.Resources>
             <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>
         </TitleBar.Resources>
-        <TitleBar.IconSource>
-            <FontIconSource Glyph="&#xE9D9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-        </TitleBar.IconSource>
+        <!-- The app's icon (window::icon_image, set once loaded). In the left header, which is
+             where the bar's own icon would be: the projection cannot give the bar an icon source. -->
+        <TitleBar.LeftHeader>
+            <Image x:Name="AppIcon" Width="16" Height="16" Margin="4,0,12,0" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+        </TitleBar.LeftHeader>
         <TitleBar.Content>
             <Grid>
             <!-- In a narrow window the search box is this button, beside the icon, until it is
@@ -53,12 +56,11 @@
         </TitleBar.Content>
     </TitleBar>
 
-    <MenuBar x:Name="Menu" Grid.Row="1" Margin="2,0,0,0" />
-
     <Grid x:Name="ToolBar" Grid.Row="2" Padding="6,0,8,6" ColumnSpacing="8">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
@@ -85,7 +87,12 @@
             </Button>
             <Button x:Name="PropertiesButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.properties)"
                     ToolTipService.ToolTip="$(toolbar.properties.tip)">
-                <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" />
+                <TextBlock Text="&#xE9E9;" Style="{StaticResource Glyph}" />
+            </Button>
+            <!-- The commands on the open log or view that have no button (menus.rs). -->
+            <Button x:Name="MoreButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.more)"
+                    ToolTipService.ToolTip="$(toolbar.more)">
+                <TextBlock Text="&#xE712;" Style="{StaticResource Glyph}" />
             </Button>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="6,0,0,0">
@@ -126,6 +133,18 @@
                 </StackPanel>
             </ToggleButton>
         </StackPanel>
+        <!-- The app's own: Help and Settings. -->
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+            <Border Width="1" Margin="3,7,5,7" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            <Button x:Name="HelpButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.help)"
+                    ToolTipService.ToolTip="$(toolbar.help.tip;key=F1)">
+                <TextBlock Text="&#xE897;" Style="{StaticResource Glyph}" />
+            </Button>
+            <Button x:Name="SettingsButton" Style="{StaticResource ToolButton}" AutomationProperties.Name="$(toolbar.settings)"
+                    ToolTipService.ToolTip="$(toolbar.settings)">
+                <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" />
+            </Button>
+        </StackPanel>
     </Grid>
 
     <Grid Grid.Row="3" Margin="6,0,6,0">
@@ -161,6 +180,7 @@
                                     <ColumnDefinition Width="Auto" MinWidth="16" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Border x:Name="Chevron" Background="Transparent" Visibility="{Binding [ChevronVis]}">
                                     <TextBlock Text="{Binding [Chevron]}" Style="{StaticResource Glyph}" FontSize="9"
@@ -171,6 +191,20 @@
                                 <TextBlock Grid.Column="2" Text="{Binding [Name]}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" />
                                 <TextBlock Grid.Column="3" Text="{Binding [Count]}" VerticalAlignment="Center" FontSize="11" Margin="0,0,2,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <!-- What a folder is for, as buttons on its row (Node::actions). They are for
+                                     the mouse: the tree hears their taps, which a screen reader's Invoke does
+                                     not make, so they are left out of the accessibility tree; the row's
+                                     context menu has the same commands for the keyboard. -->
+                                <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="0,0,-4,0">
+                                    <Button x:Name="Act1" Style="{StaticResource RowButton}" Visibility="{Binding [Act1Vis]}"
+                                            ToolTipService.ToolTip="{Binding [Act1Tip]}" AutomationProperties.AccessibilityView="Raw">
+                                        <TextBlock Text="{Binding [Act1]}" Style="{StaticResource Glyph}" FontSize="12" />
+                                    </Button>
+                                    <Button x:Name="Act2" Style="{StaticResource RowButton}" Visibility="{Binding [Act2Vis]}"
+                                            ToolTipService.ToolTip="{Binding [Act2Tip]}" AutomationProperties.AccessibilityView="Raw">
+                                        <TextBlock Text="{Binding [Act2]}" Style="{StaticResource Glyph}" FontSize="12" />
+                                    </Button>
+                                </StackPanel>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
