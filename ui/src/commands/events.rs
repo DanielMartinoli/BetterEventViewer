@@ -235,8 +235,7 @@ impl Main {
 
     pub fn search_web(&self) {
         let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) else { return };
-        let q = format!("\"Event ID {}\" \"{}\"", e.event_id, e.provider);
-        platform::open_url(&format!("https://www.bing.com/search?q={}", crate::details::url_encode(&q)));
+        platform::open_url(&crate::details::web_search_url(e.event_id, &e.provider));
     }
 }
 

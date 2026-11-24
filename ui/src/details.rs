@@ -146,8 +146,7 @@ impl DetailsView {
                 if let Some(v) = me.get().upgrade()
                     && let Some((e, _, _)) = v.shown.borrow().as_ref()
                 {
-                    let q = format!("\"Event ID {}\" \"{}\"", e.event_id, e.provider);
-                    crate::platform::open_url(&format!("https://www.bing.com/search?q={}", url_encode(&q)));
+                    crate::platform::open_url(&web_search_url(e.event_id, &e.provider));
                 }
                 Ok(())
             }));
@@ -417,16 +416,10 @@ fn set(t: &TextBlock, s: &str) {
     let _ = t.SetText(&HSTRING::from(s));
 }
 
-pub fn url_encode(s: &str) -> String {
-    let mut out = String::new();
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
-            b' ' => out.push('+'),
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
+/// The web search for an event: its ID and source, as a form-encoded query at Bing.
+pub fn web_search_url(event_id: u16, provider: &str) -> String {
+    let q = format!("\"Event ID {event_id}\" \"{provider}\"");
+    format!("https://www.bing.com/search?q={}", percent_encode(&q).replace("%20", "+"))
 }
 
 /// The preview pane.
@@ -578,11 +571,11 @@ impl DetailsView {
 
 #[cfg(test)]
 mod tests {
-    use super::{percent_encode, url_encode};
+    use super::{percent_encode, web_search_url};
 
     #[test]
     fn query_encoding() {
-        assert_eq!(url_encode("\"Event ID 7\" a&b"), "%22Event+ID+7%22+a%26b");
+        assert_eq!(web_search_url(7, "a&b"), "https://www.bing.com/search?q=%22Event+ID+7%22+%22a%26b%22");
         assert_eq!(percent_encode("a b/é"), "a%20b%2F%C3%A9");
     }
 }
