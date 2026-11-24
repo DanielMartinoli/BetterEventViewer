@@ -8,7 +8,6 @@ use evtcore::channels::{ChannelConfig, FullPolicy, LogInfo};
 use std::rc::Rc;
 use windows_core::{HSTRING, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{Button, CheckBox, ContentDialogResult, NumberBox, RadioButton, StackPanel, TextBlock};
-use winui3::Microsoft::UI::Xaml::FrameworkElement;
 
 impl Dialogs {
     /// Log details and settings. `editable` is false without administrator rights; the
@@ -86,17 +85,16 @@ impl Dialogs {
             </StackPanel>"#
         ))
         .ok()?;
-        let fe: FrameworkElement = panel.cast().ok()?;
         let title = tr!("props.title", name = display);
         let Some(c) = config else {
             let d = self.create(&title, &panel.cast().unwrap(), None, tr!("button.close"), Some(640.0));
             self.show(&d).await;
             return None;
         };
-        let enabled: CheckBox = find(&fe, "Enabled");
-        let max: NumberBox = find(&fe, "MaxSize");
-        let radios: [RadioButton; 3] = [find(&fe, "Overwrite"), find(&fe, "Archive"), find(&fe, "Keep")];
-        let note: TextBlock = find(&fe, "Note");
+        let enabled: CheckBox = find(&panel, "Enabled");
+        let max: NumberBox = find(&panel, "MaxSize");
+        let radios: [RadioButton; 3] = [find(&panel, "Overwrite"), find(&panel, "Archive"), find(&panel, "Keep")];
+        let note: TextBlock = find(&panel, "Note");
         set_checked(&enabled, c.enabled);
         let _ = max.SetValue((c.max_size / 1024) as f64);
         let idx = match c.full_policy() {
@@ -121,7 +119,7 @@ impl Dialogs {
             self.create(&title, &panel.cast().unwrap(), None, tr!("button.close"), Some(640.0))
         };
         if let (false, Some(elevate)) = (editable, elevate) {
-            let b: Button = find(&fe, "Elevate");
+            let b: Button = find(&panel, "Elevate");
             let f = Local::new(elevate);
             rt::keep(b.Click(move |_, _| {
                 (f.get())();

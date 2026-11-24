@@ -115,9 +115,8 @@ impl Main {
     /// Enables the toolbar's buttons for what is open.
     pub fn update_log_commands(&self) {
         let table = self.overview.panel.get() == Panel::Table && self.current().is_some();
-        let fe: FrameworkElement = self.root.cast().unwrap();
         for name in ["FilterButton", "SaveButton", "PropertiesButton", "LiveButton"] {
-            let _ = find::<Button>(&fe, name).SetIsEnabled(table);
+            let _ = find::<Button>(&self.root, name).SetIsEnabled(table);
         }
         self.update_filter_commands();
         self.update_event_commands();
@@ -125,8 +124,7 @@ impl Main {
 
     pub fn update_filter_commands(&self) {
         let filtered = self.current().is_some_and(|c| c.is_filtered());
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        let _ = find::<Button>(&fe, "ClearFilterButton").SetIsEnabled(filtered);
+        let _ = find::<Button>(&self.root, "ClearFilterButton").SetIsEnabled(filtered);
     }
 
     /// The preview pane's menu commands need an event: the filter button and those in the
@@ -219,8 +217,7 @@ impl Main {
             separator(&items);
             add(&items, &item("menu.file.elevate", true, None, || app().elevate()));
         }
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        self.show_menu_under(&find(&fe, "MoreButton"), menu);
+        self.show_menu_under(&find(&self.root, "MoreButton"), menu);
     }
 
     /// The preview pane's filter button's menu, filled as it opens: the quick filters from the
@@ -462,15 +459,13 @@ impl Main {
         }
         separator(&items);
         add(&items, &item("menu.search.syntax", true, None, spawn_cmd(|m| m.show_help())));
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        self.show_menu_under(&find(&fe, "SearchOptions"), menu);
+        self.show_menu_under(&find(&self.root, "SearchOptions"), menu);
     }
 
     /// The dot on the search options button shows when an option is on.
     pub fn update_search_button(&self) {
         let o = self.table.search_options.get();
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        let dot: FrameworkElement = find(&fe, "SearchOptionsDot");
+        let dot: FrameworkElement = find(&self.root, "SearchOptionsDot");
         let on = o.match_case || o.whole_word;
         let _ = dot.SetVisibility(crate::xaml::visibility(on));
         // The dot is only visual: the tooltip and the button's name say which options are on.
@@ -480,7 +475,7 @@ impl Main {
             (false, true) => "search.options.tip.word",
             (true, true) => "search.options.tip.both",
         });
-        let button: Button = find(&fe, "SearchOptions");
+        let button: Button = find(&self.root, "SearchOptions");
         let _ = winui3::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(&button, &crate::rt::bstr(tip));
         crate::a11y::set_name(&button, if on { tip } else { tr!("search.options") });
     }

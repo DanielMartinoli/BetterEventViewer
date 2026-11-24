@@ -140,29 +140,28 @@ impl Dialogs {
             </StackPanel>"#
         ))
         .ok()?;
-        let fe: FrameworkElement = panel.cast().ok()?;
-        let name_box: TextBox = find(&fe, "Name");
-        let desc_box: TextBox = find(&fe, "Desc");
-        let logged: ComboBox = find(&fe, "Logged");
-        let from: TextBox = find(&fe, "From");
-        let to: TextBox = find(&fe, "To");
-        let lv: Vec<CheckBox> = (1..=5).map(|i| find(&fe, &format!("Lv{i}"))).collect();
-        let logs_box: TextBox = find(&fe, "Logs");
-        let src: TextBox = find(&fe, "Sources");
-        let ids: TextBox = find(&fe, "Ids");
-        let tasks: TextBox = find(&fe, "Tasks");
-        let kws: Vec<CheckBox> = (0..keyword_masks.len()).map(|i| find(&fe, &format!("Kw{i}"))).collect();
-        let users: TextBox = find(&fe, "Users");
-        let computers: TextBox = find(&fe, "Computers");
-        let error: TextBlock = find(&fe, "Error");
-        let error_row: FrameworkElement = find(&fe, "ErrorRow");
-        let xml: TextBox = find(&fe, "Xml");
-        let manual: CheckBox = find(&fe, "Manual");
-        let filter_pane: FrameworkElement = find(&fe, "FilterPane");
-        let xml_pane: FrameworkElement = find(&fe, "XmlPane");
+        let name_box: TextBox = find(&panel, "Name");
+        let desc_box: TextBox = find(&panel, "Desc");
+        let logged: ComboBox = find(&panel, "Logged");
+        let from: TextBox = find(&panel, "From");
+        let to: TextBox = find(&panel, "To");
+        let lv: Vec<CheckBox> = (1..=5).map(|i| find(&panel, &format!("Lv{i}"))).collect();
+        let logs_box: TextBox = find(&panel, "Logs");
+        let src: TextBox = find(&panel, "Sources");
+        let ids: TextBox = find(&panel, "Ids");
+        let tasks: TextBox = find(&panel, "Tasks");
+        let kws: Vec<CheckBox> = (0..keyword_masks.len()).map(|i| find(&panel, &format!("Kw{i}"))).collect();
+        let users: TextBox = find(&panel, "Users");
+        let computers: TextBox = find(&panel, "Computers");
+        let error: TextBlock = find(&panel, "Error");
+        let error_row: FrameworkElement = find(&panel, "ErrorRow");
+        let xml: TextBox = find(&panel, "Xml");
+        let manual: CheckBox = find(&panel, "Manual");
+        let filter_pane: FrameworkElement = find(&panel, "FilterPane");
+        let xml_pane: FrameworkElement = find(&panel, "XmlPane");
         // The highlighted view of the query, over the TextBox, which shows when the query is
         // edited by hand (or if the view cannot be made).
-        let xml_frame: FrameworkElement = find(&fe, "XmlFrame");
+        let xml_frame: FrameworkElement = find(&panel, "XmlFrame");
         let xml_view = crate::xml_view::XmlView::new(tr!("filter.xml.name")).ok();
         match &xml_view {
             Some(v) => {
@@ -173,7 +172,7 @@ impl Dialogs {
                 let _ = xml_frame.SetVisibility(Visibility::Collapsed);
             }
         }
-        let tabs: [RadioButton; 2] = [find(&fe, "TabFilter"), find(&fe, "TabXml")];
+        let tabs: [RadioButton; 2] = [find(&panel, "TabFilter"), find(&panel, "TabXml")];
 
         if let Some((meta, l)) = view {
             if let Some((n, d)) = meta {
@@ -314,7 +313,7 @@ impl Dialogs {
         {
             let src_l = Local::new(src.clone());
             let sources = Local::new(sources);
-            let b: Button = find(&fe, "PickSources");
+            let b: Button = find(&panel, "PickSources");
             let b2 = Local::new(b.clone());
             rt::keep(b.Click(move |_, _| {
                 let menu = MenuFlyout::new()?;

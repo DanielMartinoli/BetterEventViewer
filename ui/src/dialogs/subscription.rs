@@ -164,24 +164,23 @@ impl Dialogs {
             advanced = if advanced { "True" } else { "False" },
         ))
         .ok()?;
-        let fe: FrameworkElement = panel.cast().ok()?;
-        let name: TextBox = find(&fe, "Name");
-        let log: ComboBox = find(&fe, "Log");
-        let description: TextBox = find(&fe, "Description");
-        let collector: RadioButton = find(&fe, "Collector");
-        let source: RadioButton = find(&fe, "Source");
-        let collector_pane: FrameworkElement = find(&fe, "CollectorPane");
-        let source_pane: FrameworkElement = find(&fe, "SourcePane");
-        let account_pane: FrameworkElement = find(&fe, "AccountPane");
-        let computers: TextBox = find(&fe, "Computers");
-        let sddl: TextBox = find(&fe, "Sddl");
-        let existing: CheckBox = find(&fe, "Existing");
-        let delivery: ComboBox = find(&fe, "Delivery");
-        let protocol: ComboBox = find(&fe, "Protocol");
-        let port: TextBox = find(&fe, "Port");
-        let machine: RadioButton = find(&fe, "Machine");
-        let specific: RadioButton = find(&fe, "SpecificUser");
-        let user: TextBox = find(&fe, "User");
+        let name: TextBox = find(&panel, "Name");
+        let log: ComboBox = find(&panel, "Log");
+        let description: TextBox = find(&panel, "Description");
+        let collector: RadioButton = find(&panel, "Collector");
+        let source: RadioButton = find(&panel, "Source");
+        let collector_pane: FrameworkElement = find(&panel, "CollectorPane");
+        let source_pane: FrameworkElement = find(&panel, "SourcePane");
+        let account_pane: FrameworkElement = find(&panel, "AccountPane");
+        let computers: TextBox = find(&panel, "Computers");
+        let sddl: TextBox = find(&panel, "Sddl");
+        let existing: CheckBox = find(&panel, "Existing");
+        let delivery: ComboBox = find(&panel, "Delivery");
+        let protocol: ComboBox = find(&panel, "Protocol");
+        let port: TextBox = find(&panel, "Port");
+        let machine: RadioButton = find(&panel, "Machine");
+        let specific: RadioButton = find(&panel, "SpecificUser");
+        let user: TextBox = find(&panel, "User");
 
         set_text(&name, &s.name);
         let _ = name.SetIsReadOnly(!new);
@@ -207,8 +206,8 @@ impl Dialogs {
         set_checked(&specific, s.user.is_some());
         set_text(&user, s.user.as_deref().unwrap_or(""));
         if let Some(e) = error {
-            let _ = find::<TextBlock>(&fe, "Error").SetText(&HSTRING::from(e));
-            let _ = find::<FrameworkElement>(&fe, "ErrorRow").SetVisibility(Visibility::Visible);
+            let _ = find::<TextBlock>(&panel, "Error").SetText(&HSTRING::from(e));
+            let _ = find::<FrameworkElement>(&panel, "ErrorRow").SetVisibility(Visibility::Visible);
         }
 
         // The settings of the other type, and the user name of the computer account, are hidden.
@@ -233,7 +232,7 @@ impl Dialogs {
         }
         {
             let c = Local::new(computers.clone());
-            let b: Button = find(&fe, "AddComputer");
+            let b: Button = find(&panel, "AddComputer");
             rt::keep(b.Click(move |_, _| {
                 let c = c.get().clone();
                 rt::spawn(async move {
@@ -253,7 +252,7 @@ impl Dialogs {
         let select = Rc::new(Cell::new(false));
         {
             let (select, d) = (Local::new(select.clone()), Local::new(d.clone()));
-            let b: Button = find(&fe, "SelectEvents");
+            let b: Button = find(&panel, "SelectEvents");
             rt::keep(b.Click(move |_, _| {
                 select.get().set(true);
                 let _ = d.get().Hide();

@@ -482,8 +482,7 @@ impl Main {
             }));
         }
         if let Ok(icon) = icon_image(16.0 * platform::dpi_scale(self.hwnd)).await {
-            let fe: FrameworkElement = self.root.cast().unwrap();
-            let _ = find::<winui3::Microsoft::UI::Xaml::Controls::Image>(&fe, "AppIcon").SetSource(&icon);
+            let _ = find::<winui3::Microsoft::UI::Xaml::Controls::Image>(&self.root, "AppIcon").SetSource(&icon);
         }
         if self.is_elevated {
             self.set_text(&self.status_right, tr!("app.admin"));
@@ -563,7 +562,7 @@ impl Main {
     /// is text, and to the placeholder in a narrow window.
     pub fn update_search_glyph(&self) {
         let empty = self.search.Text().map(|t| t.is_empty()).unwrap_or(true);
-        let glyph: FrameworkElement = find(&self.root.cast().unwrap(), "SearchGlyph");
+        let glyph: FrameworkElement = find(&self.root, "SearchGlyph");
         let show = empty && !self.compact.get().chips;
         let _ = glyph.SetVisibility(visibility(show));
     }
@@ -571,8 +570,7 @@ impl Main {
     /// The title bar's pane button (part of the control's template, so found once it is
     /// loaded) shows and hides the log tree.
     fn wire_pane_button(&self) {
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        let bar: FrameworkElement = find(&fe, "AppTitleBar");
+        let bar: FrameworkElement = find(&self.root, "AppTitleBar");
         let named = |b: &Button| b.cast::<FrameworkElement>().and_then(|f| f.Name()).is_ok_and(|n| n == "PART_PaneToggleButton");
         let Some(button) = xaml::descendant::<Button>(&bar, named) else {
             crate::log("title bar: no pane button");
@@ -592,8 +590,7 @@ impl Main {
     /// well short of the buttons. It sets them only when its template is applied or the
     /// reading direction changes, so setting them here, in DIPs, lasts.
     fn fit_caption_padding(&self) {
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        let bar: FrameworkElement = find(&fe, "AppTitleBar");
+        let bar: FrameworkElement = find(&self.root, "AppTitleBar");
         let named = |g: &Grid| g.cast::<FrameworkElement>().and_then(|f| f.Name()).is_ok_and(|n| n == "PART_LayoutRoot");
         let (Some(layout), Ok(insets)) = (xaml::descendant::<Grid>(&bar, named), self.app_window.TitleBar()) else {
             return;
@@ -659,8 +656,7 @@ impl Main {
         }
         set_resize_cursor(&self.preview_splitter, !right);
         // Its grip lies along it.
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        let grip: FrameworkElement = find(&fe, "PreviewGrip");
+        let grip: FrameworkElement = find(&self.root, "PreviewGrip");
         let (gw, gh) = if right { (2.0, 24.0) } else { (24.0, 2.0) };
         let _ = grip.SetWidth(gw);
         let _ = grip.SetHeight(gh);
@@ -705,9 +701,7 @@ impl Main {
     pub fn apply_text_scale(&self) {
         let scale = a11y::text_scale();
         self.text_scale.set(scale);
-        if let Ok(fe) = self.root.cast::<FrameworkElement>() {
-            let _ = find::<FrameworkElement>(&fe, "TreeRowHeight").SetHeight((ROW_HEIGHT * scale).round());
-        }
+        let _ = find::<FrameworkElement>(&self.root, "TreeRowHeight").SetHeight((ROW_HEIGHT * scale).round());
         self.apply_table_row_height();
     }
 

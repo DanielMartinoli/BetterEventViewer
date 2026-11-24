@@ -146,13 +146,12 @@ impl Main {
     /// chips: there for an event list only. The box stays open while it has text, so a
     /// search in force is never hidden.
     pub fn apply_search_layout(&self) {
-        let fe: FrameworkElement = self.root.cast().unwrap();
         let table = self.overview.panel.get() == Panel::Table;
         let has_text = self.search.Text().map(|t| !t.is_empty()).unwrap_or(false);
         let open = !self.compact.get().chips || self.search_open.get() || has_text;
-        let _ = find::<FrameworkElement>(&fe, "SearchArea").SetVisibility(visibility(table && open));
-        let _ = find::<FrameworkElement>(&fe, "SearchToggle").SetVisibility(visibility(table && !open));
-        let _ = find::<FrameworkElement>(&fe, "Chips").SetVisibility(visibility(table));
+        let _ = find::<FrameworkElement>(&self.root, "SearchArea").SetVisibility(visibility(table && open));
+        let _ = find::<FrameworkElement>(&self.root, "SearchToggle").SetVisibility(visibility(table && !open));
+        let _ = find::<FrameworkElement>(&self.root, "Chips").SetVisibility(visibility(table));
     }
 
     /// Opens the search box if it is folded into its button.
@@ -168,8 +167,7 @@ impl Main {
         if !self.search_open.get() {
             return;
         }
-        let fe: FrameworkElement = self.root.cast().unwrap();
-        let options: Button = find(&fe, "SearchOptions");
+        let options: Button = find(&self.root, "SearchOptions");
         let focused = |s: windows_core::Result<FocusState>| s.is_ok_and(|s| s != FocusState::Unfocused);
         let menu_open = self.context_menu.borrow().as_ref().is_some_and(|m| m.IsOpen().unwrap_or(false));
         if focused(self.search.FocusState()) || focused(options.FocusState()) || menu_open {
