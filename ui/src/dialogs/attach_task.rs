@@ -58,24 +58,23 @@ impl Dialogs {
             what = esc(&what)
         ))
         .ok()?;
-        let fe: FrameworkElement = panel.cast().ok()?;
-        let name: TextBox = find(&fe, "Name");
-        let description: TextBox = find(&fe, "Description");
-        let program: TextBox = find(&fe, "Program");
-        let arguments: TextBox = find(&fe, "Arguments");
-        let start_in: TextBox = find(&fe, "StartIn");
+        let name: TextBox = find(&panel, "Name");
+        let description: TextBox = find(&panel, "Description");
+        let program: TextBox = find(&panel, "Program");
+        let arguments: TextBox = find(&panel, "Arguments");
+        let start_in: TextBox = find(&panel, "StartIn");
         set_text(&name, &form.name);
         set_text(&description, &form.description);
         set_text(&program, &form.action.program);
         set_text(&arguments, &form.action.arguments);
         set_text(&start_in, &form.action.start_in);
         if let Some(e) = error {
-            let _ = find::<TextBlock>(&fe, "Error").SetText(&windows_core::HSTRING::from(e));
-            let _ = find::<FrameworkElement>(&fe, "ErrorRow").SetVisibility(Visibility::Visible);
+            let _ = find::<TextBlock>(&panel, "Error").SetText(&windows_core::HSTRING::from(e));
+            let _ = find::<FrameworkElement>(&panel, "ErrorRow").SetVisibility(Visibility::Visible);
         }
         {
             let p = Local::new(program.clone());
-            let b: Button = find(&fe, "Browse");
+            let b: Button = find(&panel, "Browse");
             rt::keep(b.Click(move |_, _| {
                 let p = p.get().clone();
                 rt::spawn(async move {

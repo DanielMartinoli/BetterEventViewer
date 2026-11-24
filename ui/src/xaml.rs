@@ -31,8 +31,11 @@ pub fn visibility(on: bool) -> Visibility {
 }
 
 /// Finds a named element in `root`'s name scope.
-pub fn find<T: Interface>(root: &FrameworkElement, name: &str) -> T {
-    root.FindName(&HSTRING::from(name)).and_then(|e| e.cast()).unwrap_or_else(|e| panic!("element {name} not found: {e:?}"))
+pub fn find<T: Interface>(root: &impl Interface, name: &str) -> T {
+    root.cast::<FrameworkElement>()
+        .and_then(|r| r.FindName(&HSTRING::from(name)))
+        .and_then(|e| e.cast())
+        .unwrap_or_else(|e| panic!("element {name} not found: {e:?}"))
 }
 
 /// The text in a text box.

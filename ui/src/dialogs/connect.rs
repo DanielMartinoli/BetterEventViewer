@@ -5,7 +5,6 @@ use crate::rt::{self, Local};
 use crate::xaml::{checked, find, load, set_text, text_of};
 use windows_core::Interface;
 use winui3::Microsoft::UI::Xaml::Controls::{Button, CheckBox, ContentDialogResult, StackPanel, TextBox};
-use winui3::Microsoft::UI::Xaml::FrameworkElement;
 
 impl Dialogs {
     /// The computer to connect to, and whether to connect as another user (the credentials
@@ -32,12 +31,11 @@ impl Dialogs {
             </StackPanel>"#,
         )
         .ok()?;
-        let fe: FrameworkElement = panel.cast().ok()?;
-        let computer: TextBox = find(&fe, "Computer");
-        let other: CheckBox = find(&fe, "Other");
+        let computer: TextBox = find(&panel, "Computer");
+        let other: CheckBox = find(&panel, "Other");
         {
             let c = Local::new(computer.clone());
-            let b: Button = find(&fe, "Browse");
+            let b: Button = find(&panel, "Browse");
             rt::keep(b.Click(move |_, _| {
                 let c = c.get().clone();
                 rt::spawn(async move {

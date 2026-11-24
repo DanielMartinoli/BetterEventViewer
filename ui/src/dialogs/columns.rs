@@ -8,7 +8,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 use windows_core::Interface;
 use winui3::Microsoft::UI::Xaml::Controls::{CheckBox, ContentDialogResult, StackPanel};
-use winui3::Microsoft::UI::Xaml::FrameworkElement;
 
 impl Dialogs {
     /// Add/Remove Columns. Returns the new columns; an empty list means the defaults
@@ -38,8 +37,7 @@ impl Dialogs {
             </StackPanel>"#
         ))
         .ok()?;
-        let fe: FrameworkElement = panel.cast().ok()?;
-        let checks: Vec<CheckBox> = (0..Col::ALL.len()).map(|i| find(&fe, &format!("C{i}"))).collect();
+        let checks: Vec<CheckBox> = (0..Col::ALL.len()).map(|i| find(&panel, &format!("C{i}"))).collect();
         for (c, b) in Col::ALL.iter().zip(&checks) {
             set_checked(b, current.iter().any(|s| s.col == *c));
         }
@@ -47,7 +45,7 @@ impl Dialogs {
         let restored = Rc::new(Cell::new(false));
         {
             let (checks, restored) = (Local::new(checks.clone()), Local::new(restored.clone()));
-            let b: winui3::Microsoft::UI::Xaml::Controls::HyperlinkButton = find(&fe, "Defaults");
+            let b: winui3::Microsoft::UI::Xaml::Controls::HyperlinkButton = find(&panel, "Defaults");
             rt::keep(b.Click(move |_, _| {
                 for (c, b) in Col::ALL.iter().zip(checks.get()) {
                     set_checked(b, crate::table::DEFAULT_COLUMNS.contains(c));
