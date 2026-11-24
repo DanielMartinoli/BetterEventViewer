@@ -16,8 +16,8 @@
 param([switch]$Release, [switch]$Run, [switch]$Check)
 
 $ErrorActionPreference = 'Stop'
-$env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH
 . (Join-Path $PSScriptRoot 'tools\build\msvc.ps1')
+Add-CargoToPath
 Assert-Msvc
 
 function Invoke-Cargo {

@@ -36,7 +36,8 @@ if (-not $Bundle) {
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
     if (-not $Bundle) { throw 'No bundle in dist: run ui\packaging\package.ps1 first.' }
 }
-$hostArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+. (Join-Path $repo 'tools\build\msvc.ps1')
+$hostArch = Get-HostArch
 $signtool = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.windows.sdk.buildtools\*\bin\*\$hostArch\signtool.exe" -ErrorAction SilentlyContinue |
     Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 if (-not $signtool) { throw 'signtool not found: package.ps1 downloads it with the SDK build tools.' }
