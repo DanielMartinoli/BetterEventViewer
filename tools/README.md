@@ -17,7 +17,7 @@ instance it started (or `-ProcessId`), never on another running copy.
 | `Get-UiValue -Id id`, `Set-UiValue -Id id -Value text` | Read or set the text of a text box. |
 | `Invoke-UiElement -Id id` | Press a button. The ID is the element's `x:Name`. |
 | `Select-UiItem -Under id -NameStartsWith text` | Select a list item or tab. |
-| `Open-AppMenu -Menu n -Item n` | Choose a menu-bar item by position. |
+| `Invoke-UiMenuItem -Id id -NameStartsWith text` (or `-Item n`) | Press a button that opens a menu (`MoreButton`) and choose an item. |
 | `Close-AppDialog [-Button Close\|Primary\|Secondary]` | Press a dialog's button. |
 | `Send-AppKey -Vk code [-Times]` | Post a key to the app (0x0D Enter, 0x1B Esc, 0x75 F6, 0x5D Menu). |
 | `Send-AppText -Text text` | Type into whatever has focus inside the app. |

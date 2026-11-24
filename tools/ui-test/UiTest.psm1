@@ -219,25 +219,32 @@ function Select-UiItem {
 
 <#
 .SYNOPSIS
-    Opens a menu-bar menu and chooses one of its items, by position, so it works in every
-    language: -Menu 4 -Item 1 is Help > About. Separators are not counted.
+    Presses a button that opens a menu (MoreButton on the toolbar, a subscription's More0, …)
+    and chooses one of the menu's items: by the start of its name, or by position (-Item 0 is
+    the first; separators are not counted), which works in every language. Returns the item's
+    name.
 #>
-function Open-AppMenu {
-    param([Parameter(Mandatory)][int]$Menu, [Parameter(Mandatory)][int]$Item, [int]$ProcessId, [int]$WaitMilliseconds = 1500)
+function Invoke-UiMenuItem {
+    param([Parameter(Mandatory)][string]$Id,
+        [Parameter(Mandatory, ParameterSetName = 'Name')][string]$NameStartsWith,
+        [Parameter(Mandatory, ParameterSetName = 'Position')][int]$Item,
+        [int]$ProcessId, [int]$WaitMilliseconds = 1500)
     $root = Get-TestAppRoot $ProcessId
-    $bar = Find-UiElement $ProcessId 'Menu'
     $isItem = New-Object System.Windows.Automation.PropertyCondition($script:A::ControlTypeProperty, $script:Type::MenuItem)
-    $top = $bar.FindAll($script:Scope::Children, $isItem)
-    $top[$Menu].GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
-    $below = $bar.Current.BoundingRectangle.Bottom - 2
-    $items = @()
-    for ($try = 0; $try -lt 15 -and $items.Count -le $Item; $try++) {
+    Invoke-UiElement -Id $Id -ProcessId $ProcessId
+    $found = $null
+    for ($try = 0; $try -lt 20 -and -not $found; $try++) {
         Start-Sleep -Milliseconds 100
-        $items = @($root.FindAll($script:Scope::Descendants, $isItem) | Where-Object { $_.Current.BoundingRectangle.Top -gt $below })
+        $items = @($root.FindAll($script:Scope::Descendants, $isItem))
+        if ($NameStartsWith) { $found = $items | Where-Object { $_.Current.Name.StartsWith($NameStartsWith) } | Select-Object -First 1 }
+        elseif ($items.Count -gt $Item) { $found = $items[$Item] }
     }
-    if ($items.Count -le $Item) { throw "Menu $Menu has no item $Item." }
-    $name = $items[$Item].Current.Name
-    $items[$Item].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    if (-not $found) {
+        $which = if ($NameStartsWith) { "starting with '$NameStartsWith'" } else { "at position $Item" }
+        throw "The menu $Id opens has no item $which."
+    }
+    $name = $found.Current.Name
+    $found.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Milliseconds $WaitMilliseconds
     $name
 }
@@ -301,4 +308,4 @@ function Get-InputWindow([int]$ProcessId) {
     $targets[$targets.Count - 1]
 }
 
-Export-ModuleMember -Function Start-TestApp, Stop-TestApp, Get-AppScreenshot, Get-UiTree, Invoke-UiElement, Get-UiValue, Set-UiValue, Select-UiItem, Open-AppMenu, Close-AppDialog, Send-AppKey, Send-AppText
+Export-ModuleMember -Function Start-TestApp, Stop-TestApp, Get-AppScreenshot, Get-UiTree, Invoke-UiElement, Get-UiValue, Set-UiValue, Select-UiItem, Invoke-UiMenuItem, Close-AppDialog, Send-AppKey, Send-AppText
