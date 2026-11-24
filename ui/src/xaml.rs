@@ -58,7 +58,7 @@ pub fn set_checked(c: &impl Interface, v: bool) {
     }
 }
 
-use crate::a11y::Slots;
+use crate::rt::{Slots, slot};
 
 // The projection has no VisualTreeHelper, so its statics are called through the vtable
 // (IID and slots from Microsoft.UI.Xaml.winmd, `tools/winmd-interface.ps1`).
@@ -80,8 +80,7 @@ pub fn ancestor_name(source: &IInspectable, names: &[&str]) -> Option<String> {
     use winui3::Microsoft::UI::Xaml::DependencyObject;
     type Parent = unsafe extern "system" fn(*mut c_void, *mut c_void, *mut *mut c_void) -> HRESULT;
     let statics = windows_core::factory::<VisualTreeHelper, IVisualTreeHelperStatics>().ok()?;
-    let parent =
-        unsafe { std::mem::transmute::<*const c_void, Parent>(*(*(statics.as_raw() as *const *const *const c_void)).add(GET_PARENT)) };
+    let parent = unsafe { std::mem::transmute::<*const c_void, Parent>(slot(statics.as_raw(), GET_PARENT)) };
     let mut node: DependencyObject = source.cast().ok()?;
     for _ in 0..8 {
         if let Ok(name) = node.cast::<FrameworkElement>().and_then(|f| f.Name())
@@ -108,9 +107,8 @@ pub fn descendant<T: Interface>(root: &impl Interface, accept: impl Fn(&T) -> bo
     type Count = unsafe extern "system" fn(*mut c_void, *mut c_void, *mut i32) -> HRESULT;
     type Child = unsafe extern "system" fn(*mut c_void, *mut c_void, i32, *mut *mut c_void) -> HRESULT;
     let statics = windows_core::factory::<VisualTreeHelper, IVisualTreeHelperStatics>().ok()?;
-    let vt = |i: usize| unsafe { *(*(statics.as_raw() as *const *const *const c_void)).add(i) };
-    let count = unsafe { std::mem::transmute::<*const c_void, Count>(vt(GET_CHILDREN_COUNT)) };
-    let child = unsafe { std::mem::transmute::<*const c_void, Child>(vt(GET_CHILD)) };
+    let count = unsafe { std::mem::transmute::<*const c_void, Count>(slot(statics.as_raw(), GET_CHILDREN_COUNT)) };
+    let child = unsafe { std::mem::transmute::<*const c_void, Child>(slot(statics.as_raw(), GET_CHILD)) };
     let mut queue = std::collections::VecDeque::from([root.cast::<DependencyObject>().ok()?]);
     while let Some(node) = queue.pop_front() {
         let mut n = 0;

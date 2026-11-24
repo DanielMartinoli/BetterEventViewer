@@ -12,14 +12,9 @@
 use std::cell::RefCell;
 use std::ffi::c_void;
 
-use windows_core::{HRESULT, HSTRING, IInspectable_Vtbl, Interface, RuntimeName};
+use crate::rt::{Slots, slot};
+use windows_core::{HRESULT, HSTRING, Interface, RuntimeName};
 use winui3::Microsoft::UI::Xaml::{DependencyObject, UIElement};
-
-/// A WinRT interface known only by its IID: methods are called by slot.
-#[repr(C)]
-pub struct Slots {
-    base: IInspectable_Vtbl,
-}
 
 windows_core::imp::define_interface!(IAutomationPropertiesStatics, Slots, 0xb1e3e0f3_112f_5966_87dc_7862d4ad50e5);
 windows_core::imp::define_interface!(IFrameworkElementAutomationPeerStatics, Slots, 0x081f6fbe_6500_528a_a506_f5a4d41ddf6c);
@@ -43,10 +38,6 @@ const RAISE_NOTIFICATION_EVENT: usize = 57;
 thread_local! {
     static PROPERTIES: RefCell<Option<Option<IAutomationPropertiesStatics>>> = const { RefCell::new(None) };
     static PEERS: RefCell<Option<Option<IFrameworkElementAutomationPeerStatics>>> = const { RefCell::new(None) };
-}
-
-unsafe fn slot(this: *mut c_void, index: usize) -> *const c_void {
-    unsafe { *(*(this as *const *const *const c_void)).add(index) }
 }
 
 fn properties() -> Option<IAutomationPropertiesStatics> {
