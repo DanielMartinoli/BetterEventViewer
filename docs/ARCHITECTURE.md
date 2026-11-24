@@ -24,11 +24,11 @@ commands, conventions and the traps. This file explains how the code is put toge
 
 | Module | What it owns |
 | --- | --- |
-| `wevt` | The raw Windows Event Log API: handles closed on drop, `Error`, rendering variant values, string helpers (`wz`, `from_wide`). |
+| `wevt` | The raw Windows Event Log API: handles closed on drop, `Error`, rendering variant values, string helpers (`wz`, `from_wide`, `from_wide_ptr`), `buffer_call` (the call-twice-for-the-size pattern), `utf16_file` (text as a UTF-16 file with a BOM). |
 | `session` | A connection to this computer or a remote one, with caches of publisher metadata and of level/task/opcode/keyword names; `event_fields` reads an event's field names from its publisher's template. `Session::fork` gives a thread its own metadata handles. |
 | `channels` | Listing logs, their type and state, log properties and settings, clearing, exporting to .evtx, where each log goes in the tree (under the publisher that declares it, as in Event Viewer; the publishers are read on several threads). |
 | `query` | `EventRecord`, `Target` (what to read) and `Origin` (where one event can be read again). `load` streams events in batches with the columns only; `scan` gives each event in brief, for counting (the Overview); `fill_messages` reads the events once more and formats their messages on several threads, each provider on as few threads as keep up. |
-| `filter` | `Filter` (the Filter Current Log fields) to XPath and QueryList XML, event ID lists, the Administrative Events query. |
+| `filter` | `Filter` (the Filter Current Log fields) to XPath and QueryList XML, event ID lists and other comma lists (`list`), the Administrative Events query. |
 | `subscribe` | A pull subscription for live updates. |
 | `subscriptions` | Event forwarding subscriptions over the Windows Event Collector API (wecapi): list, read, save, enable, retry, delete, runtime status, the collector service's state. |
 | `history` | Restarts, shutdowns and their reasons, and app crashes and hangs, pieced together from the System and Application logs (the Overview's history). Fields are read by their template names; restart or power off comes from Kernel-Power 109's `POWER_ACTION`. |
@@ -116,7 +116,9 @@ The projection (`winio-winui3`) is a subset of WinUI and there is no markup comp
   `ui/src/markup/*.xaml`; markup that depends on data is built with `format!` next to the
   code that uses it. In markup, `{NS}` stands for the namespace declarations, `$(key)` for a
   text from the string table, and `{FLOW}` for the reading direction.
-- Elements are found by `x:Name` with `xaml::find` and events are attached in code.
+- Elements are found by `x:Name` with `xaml::find` (from the window's root or a dialog's
+  panel) and events are attached in code. `xaml` also has the small helpers every page uses:
+  `visibility`, `text_of`/`set_text` and `checked`/`set_checked`.
 - List rows are `IObservableMap`s (`xaml::Row`); templates bind to them with
   `{Binding [Key]}`, and updating an entry updates the row.
 - The event list is virtual: `vlist::Virtual` implements `IObservableVector` and asks `Main`
@@ -128,8 +130,9 @@ The projection (`winio-winui3`) is a subset of WinUI and there is no markup comp
   part of its template is found with `xaml::descendant` (the title bar's pane button).
 - Where a WinUI type or interface is missing from the projection but its factory or IID is
   known, it is called through the vtable: see `window::set_resize_cursor`, `a11y` and
-  `xaml::descendant` (VisualTreeHelper, for parts of a control's template). The
-  slots come from the WinUI metadata (`tools/winmd-interface.ps1`), never from memory.
+  `xaml::descendant` (VisualTreeHelper, for parts of a control's template), all with
+  `rt::slot`. The slots come from the WinUI metadata (`tools/winmd-interface.ps1`), never
+  from memory.
 
 ### Where the commands are
 
@@ -148,12 +151,16 @@ There is no menu bar. A command is offered where it applies, and its context men
 The tree's row buttons are in the row template, where code cannot attach a Click handler: the
 tree's Tapped handler finds which part of a row was tapped (`xaml::ancestor_name`).
 
+Menus are built with the helpers in `commands::menus` (`menu`, `add`, `text_item`,
+`text_toggle`, `show_under`), which the Filter dialog's Sources menu uses too.
+
 ### Text
 
 No user-visible text is written in code or markup. `ui/Strings/en-US/Resources.resw` is the
 source; `tr!("key")`, `tr!("key", name = value)` and `trn!("key", count)` read it, and the
 build embeds every language folder. `strings.rs` documents the rules (named values, plural
-forms, no sentences built from fragments). Tests check that every key used exists.
+forms, no sentences built from fragments). Tests check that every key used exists. Numbers
+and sizes are written with `strings::number` and `strings::size`.
 
 ### Accessibility
 
