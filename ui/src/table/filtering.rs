@@ -6,7 +6,7 @@ use super::{Col, Search, SearchOptions, level_class};
 use crate::a11y;
 use crate::rt::{self};
 use crate::settings;
-use crate::strings::{self, number as thousands};
+use crate::strings;
 use crate::window::{Main, app};
 use crate::xaml::{text_of, visibility};
 use evtcore::EventRecord;
@@ -241,7 +241,7 @@ impl Main {
         let counts = self.table.level_counts.get();
         let compact = self.compact.get().chips;
         for (i, t) in self.table.chip_counts.iter().enumerate() {
-            let _ = t.SetText(&HSTRING::from(thousands(counts[i + 1])));
+            let _ = t.SetText(&HSTRING::from(strings::number(counts[i + 1])));
             let _ = t.SetVisibility(visibility(!compact));
         }
         for (i, chip) in self.table.chips.iter().enumerate() {
@@ -265,7 +265,7 @@ impl Main {
     fn count_text(&self) -> String {
         let total = self.table.events.borrow().len() as u64;
         let shown = self.table.view.borrow().len() as u64;
-        if shown == total { trn!("status.events", total) } else { trn!("status.shown", total, shown = thousands(shown)) }
+        if shown == total { trn!("status.events", total) } else { trn!("status.shown", total, shown = strings::number(shown)) }
     }
 
     pub fn update_view_info(&self) {
@@ -400,7 +400,7 @@ impl Main {
             (true, true) => "status.result.wrapped.end",
             (true, false) => "status.result.wrapped.start",
         };
-        let status = tr!(key, n = thousands(target as u64 + 1), total = thousands(len as u64));
+        let status = tr!(key, n = strings::number(target as u64 + 1), total = strings::number(len as u64));
         self.set_status_quiet(&status);
         // Focus stays in the search box, so say which event is now selected.
         let row = self.table.event(idx).map(|e| row_name(&e, &self.format_time(e.time))).unwrap_or_default();

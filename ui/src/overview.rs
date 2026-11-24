@@ -14,7 +14,7 @@ use windows_core::{IInspectable, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{Grid, ListBox, ScrollViewer};
 use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
 
-use crate::nav::{Node, NodeKind, thousands};
+use crate::nav::{Node, NodeKind};
 use crate::rt::{self, bbox, bstr};
 use crate::settings;
 use crate::strings;
@@ -112,11 +112,6 @@ fn is_old_log_file(path: &str) -> bool {
 /// A file's name without its folder, for dialog titles.
 fn file_name(path: &str) -> String {
     std::path::Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().into_owned())
-}
-
-/// A file size as Windows writes it.
-pub fn size_text(bytes: u64) -> String {
-    strings::size(bytes)
 }
 
 /// The name of a summary class: the levels 1 to 4, then 5 Audit Success and 6 Audit Failure.
@@ -463,7 +458,7 @@ impl Main {
                 NodeKind::View(_) | NodeKind::AdminEvents => (tr!("logtype.view").to_string(), "\u{E71C}"),
                 _ => (tr!("logtype.folder").to_string(), "\u{E8B7}"),
             };
-            let count = c.count.get().map(thousands).unwrap_or_default();
+            let count = c.count.get().map(strings::number).unwrap_or_default();
             let row = xaml::row(&[
                 ("Id", bbox(c.id)),
                 ("Glyph", bstr(glyph)),
@@ -509,7 +504,7 @@ impl Main {
             for (id, i) in info {
                 let Some((node, row)) = rows.iter().find(|(n, _)| n.id == id) else { continue };
                 if let Some(i) = i {
-                    let (count, size) = (thousands(i.records), size_text(i.file_size));
+                    let (count, size) = (strings::number(i.records), strings::size(i.file_size));
                     let modified = if i.written > 0 { m.format_time(i.written) } else { String::new() };
                     xaml::set(row, "Count", &bstr(&count));
                     xaml::set(row, "Size", &bstr(&size));
@@ -596,7 +591,7 @@ impl Main {
         let mut cards = String::new();
         for (i, class) in (1..=6).enumerate() {
             let t = totals[class];
-            let value = |k: usize| if summary.is_some() { thousands(t[k]) } else { "…".into() };
+            let value = |k: usize| if summary.is_some() { strings::number(t[k]) } else { "…".into() };
             cards.push_str(&format!(
                 r#"<Border Grid.Row="{row}" Grid.Column="{column}" Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}" BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}"
                            BorderThickness="1" CornerRadius="6" Padding="12,10">
@@ -639,9 +634,9 @@ impl Main {
                 id = r.event_id,
                 source = r.provider,
                 log = channels::display_name(&r.channel),
-                hour = thousands(r.counts[0]),
-                day = thousands(r.counts[1]),
-                week = thousands(r.counts[2])
+                hour = strings::number(r.counts[0]),
+                day = strings::number(r.counts[1]),
+                week = strings::number(r.counts[2])
             );
             if stacked {
                 top_rows.push_str(&stacked_row(
@@ -651,10 +646,10 @@ impl Main {
                     CLASS_GLYPHS[r.class],
                     CLASS_BRUSHES[r.class],
                     &r.provider,
-                    &tr!("overview.stack.week", week = thousands(r.counts[2])),
+                    &tr!("overview.stack.week", week = strings::number(r.counts[2])),
                     &[
                         &tr!("overview.stack.event", id = r.event_id, log = channels::display_name(&r.channel)),
-                        &tr!("overview.card.detail", hour = thousands(r.counts[0]), day = thousands(r.counts[1])),
+                        &tr!("overview.card.detail", hour = strings::number(r.counts[0]), day = strings::number(r.counts[1])),
                     ],
                 ));
                 continue;
@@ -681,9 +676,9 @@ impl Main {
                 id = r.event_id,
                 src = esc(&r.provider),
                 log = esc(&channels::display_name(&r.channel)),
-                h = thousands(r.counts[0]),
-                d = thousands(r.counts[1]),
-                w = thousands(r.counts[2]),
+                h = strings::number(r.counts[0]),
+                d = strings::number(r.counts[1]),
+                w = strings::number(r.counts[2]),
             ));
         }
         let status = match &summary {

@@ -1,7 +1,6 @@
 //! Log Properties: a log's details and, for administrators, its settings.
 
 use super::{Dialogs, PropsAction};
-use crate::overview::size_text;
 use crate::rt::{self, Local};
 use crate::xaml::{checked, esc, find, load, set_checked, visibility};
 use evtcore::channels::{ChannelConfig, FullPolicy, LogInfo};
@@ -25,9 +24,9 @@ impl Dialogs {
     ) -> Option<PropsAction> {
         let t = |ft: u64| if ft == 0 { "—".to_string() } else { format_time(ft) };
         let size = info
-            .map(|i| tr!("props.size.value", size = size_text(i.file_size), bytes = crate::nav::thousands(i.file_size)))
+            .map(|i| tr!("props.size.value", size = crate::strings::size(i.file_size), bytes = crate::strings::number(i.file_size)))
             .unwrap_or_else(|| "—".into());
-        let records = info.map(|i| crate::nav::thousands(i.records)).unwrap_or_else(|| "—".into());
+        let records = info.map(|i| crate::strings::number(i.records)).unwrap_or_else(|| "—".into());
         let path = config.map(|c| c.log_path.clone()).filter(|p| !p.is_empty()).unwrap_or_else(|| full_name.to_string());
         let kind = config.map(|c| c.kind.name()).unwrap_or(tr!("logtype.saved"));
         let notice = if config.is_some() && !editable {
