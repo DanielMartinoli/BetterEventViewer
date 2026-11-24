@@ -341,22 +341,28 @@ impl VariantBuf {
     }
 }
 
-/// Calls `f(size, buffer, used)` twice: once to learn the size, once to fill the buffer.
-pub fn property(mut f: impl FnMut(u32, *mut Variant, *mut u32) -> i32) -> Result<VariantBuf> {
+/// Calls `f(size, buffer, used)` with an 8-byte-aligned buffer of `T` (size in bytes): once,
+/// and again with a buffer of the size it asked for when the first was too small.
+pub fn buffer_call<T>(mut f: impl FnMut(u32, *mut T, *mut u32) -> i32) -> Result<Vec<u64>> {
     let mut used = 0u32;
     let mut buf: Vec<u64> = vec![0; 32];
-    if f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut Variant, &mut used) != 0 {
-        return Ok(VariantBuf(buf));
+    if f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut T, &mut used) != 0 {
+        return Ok(buf);
     }
     let e = Error::last();
     if e.0 != ERROR_INSUFFICIENT_BUFFER {
         return Err(e);
     }
     buf = vec![0; (used as usize).div_ceil(8) + 1];
-    if f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut Variant, &mut used) == 0 {
+    if f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut T, &mut used) == 0 {
         return Err(Error::last());
     }
-    Ok(VariantBuf(buf))
+    Ok(buf)
+}
+
+/// Reads a property of variants (an Evt*Property function) with `buffer_call`.
+pub fn property(f: impl FnMut(u32, *mut Variant, *mut u32) -> i32) -> Result<VariantBuf> {
+    buffer_call(f).map(VariantBuf)
 }
 
 /// Calls a string-returning function (buffer in UTF-16 units) with a growing buffer.

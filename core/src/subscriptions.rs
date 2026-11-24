@@ -201,20 +201,9 @@ impl Value {
     }
 }
 
-/// Calls an Ec*Property function twice: once for the size, once for the value.
-fn value(mut f: impl FnMut(u32, *mut EC_VARIANT, *mut u32) -> i32) -> Result<Value> {
-    let mut buf = vec![0u64; 32];
-    let mut used = 0u32;
-    if f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut EC_VARIANT, &mut used) != 0 {
-        return Ok(Value(buf));
-    }
-    let e = Error::last();
-    if e.0 != ERROR_INSUFFICIENT_BUFFER {
-        return Err(e);
-    }
-    buf = vec![0u64; (used as usize).div_ceil(8) + 1];
-    ok(f((buf.len() * 8) as u32, buf.as_mut_ptr() as *mut EC_VARIANT, &mut used))?;
-    Ok(Value(buf))
+/// Reads an Ec*Property value (`wevt::buffer_call`).
+fn value(f: impl FnMut(u32, *mut EC_VARIANT, *mut u32) -> i32) -> Result<Value> {
+    crate::wevt::buffer_call(f).map(Value)
 }
 
 fn property(h: &EcHandle, id: EC_SUBSCRIPTION_PROPERTY_ID) -> Result<Value> {
