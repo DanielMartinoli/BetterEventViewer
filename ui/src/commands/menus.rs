@@ -10,7 +10,7 @@ use crate::overview::Panel;
 use crate::platform::{self};
 use crate::rt::{self, Local};
 use crate::strings;
-use crate::table::{Base, Col, ColState};
+use crate::table::{Base, Col, add_column};
 use crate::window::{Main, app};
 use crate::xaml::find;
 use std::rc::Rc;
@@ -398,10 +398,7 @@ impl Main {
     fn toggle_column(&self, c: Col, show: bool) {
         let mut cols = self.table.columns.borrow().clone();
         if show {
-            if !cols.iter().any(|s| s.col == c) {
-                let at = if c == Col::Message { cols.len() } else { cols.iter().position(|s| s.col == Col::Message).unwrap_or(cols.len()) };
-                cols.insert(at, ColState { col: c, width: c.default_width() });
-            }
+            add_column(&mut cols, c);
         } else if cols.len() > 1 {
             cols.retain(|s| s.col != c);
         }

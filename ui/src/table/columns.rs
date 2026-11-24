@@ -122,6 +122,15 @@ pub struct ColState {
     pub width: f64,
 }
 
+/// Adds column `c` at its default width, unless it is there: before Message, which stays the
+/// last column.
+pub fn add_column(cols: &mut Vec<ColState>, c: Col) {
+    if !cols.iter().any(|s| s.col == c) {
+        let at = if c == Col::Message { cols.len() } else { cols.iter().position(|s| s.col == Col::Message).unwrap_or(cols.len()) };
+        cols.insert(at, ColState { col: c, width: c.default_width() });
+    }
+}
+
 pub(super) fn load_columns() -> Vec<ColState> {
     let saved = settings::get(settings::key::COLUMNS).unwrap_or_default();
     let mut cols: Vec<ColState> = saved
