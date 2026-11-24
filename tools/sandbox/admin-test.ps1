@@ -34,6 +34,12 @@ function RowCount {
     }
     $n
 }
+# Opens the open log's properties with the toolbar's button; returns the button's name.
+function Properties {
+    $name = (Find 'PropertiesButton').Current.Name
+    Invoke-UiElement -Id PropertiesButton; Start-Sleep -Milliseconds 1500
+    $name
+}
 function Title { (Get-Process -Id (Get-Content $pidFile)).MainWindowTitle }
 function Status { (Get-UiTree -Depth 40 -MaxItems 4000 | Out-String) }
 function Shot([string]$Name) { Get-AppScreenshot -Out (Join-Path $out "$Name.png") | Out-Null }
@@ -59,7 +65,7 @@ Check 'security' {
 
 Check 'properties' {
     Start-TestApp -Exe $alias -AppArgs '/c:Application' -WaitSeconds 4 | Out-Null
-    $name = Open-AppMenu -Menu 1 -Item 8
+    $name = Properties
     Shot 'properties-dialog'
     (Find 'MaxSize').GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).SetValue(32768)
     Pick 'Keep'
@@ -67,10 +73,10 @@ Check 'properties' {
     Close-AppDialog -Button Primary
     Start-Sleep 1
     $gl = LogConfig Application
-    if ($gl -notmatch 'maxSize: 33554432') { throw "menu '$name'; after Apply: $gl" }
+    if ($gl -notmatch 'maxSize: 33554432') { throw "button '$name'; after Apply: $gl" }
     if ($gl -notmatch 'retention: true' -or $gl -notmatch 'autoBackup: false') { throw "policy not Keep: $gl" }
     Shot 'properties-after'
-    "menu '$name'; maxSize 33554432, retention true, autoBackup false"
+    "button '$name'; maxSize 33554432, retention true, autoBackup false"
 }
 
 Check 'enable' {
@@ -78,7 +84,7 @@ Check 'enable' {
     $before = LogConfig $log
     if ($before -notmatch 'enabled: false') { wevtutil sl $log /e:false }
     Start-TestApp -Exe $alias -AppArgs "/c:$log" -WaitSeconds 4 | Out-Null
-    Open-AppMenu -Menu 1 -Item 8 | Out-Null
+    Properties | Out-Null
     Toggle 'Enabled'
     Close-AppDialog -Button Primary
     Start-Sleep 1
@@ -91,7 +97,7 @@ Check 'clear' {
     1..3 | ForEach-Object { eventcreate /L APPLICATION /T INFORMATION /SO BevAdminTest /ID 101 /D "admin test $_" | Out-Null }
     $before = (Get-WinEvent -ListLog Application).RecordCount
     Start-TestApp -Exe $alias -AppArgs '/c:Application' -WaitSeconds 4 | Out-Null
-    $name = Open-AppMenu -Menu 1 -Item 6
+    $name = Invoke-UiMenuItem -Id MoreButton -NameStartsWith 'Clear Log'
     Shot 'clear-dialog'
     Close-AppDialog -Button Secondary
     Start-Sleep 3
@@ -108,7 +114,7 @@ Check 'task' {
     $flag = Join-Path (Resolve-Path $out) 'task-ran.txt'
     Remove-Item $flag -ErrorAction SilentlyContinue
     Start-TestApp -Exe $alias -AppArgs '/c:Application' -WaitSeconds 4 | Out-Null
-    $name = Open-AppMenu -Menu 1 -Item 7
+    $name = Invoke-UiMenuItem -Id MoreButton -NameStartsWith 'Attach a Task'
     Shot 'task-dialog'
     $taskName = Get-UiValue -Id Name
     Set-UiValue -Id Program -Value 'C:\Windows\System32\cmd.exe'
@@ -123,17 +129,6 @@ Check 'task' {
     while (-not (Test-Path $flag) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
     if (-not (Test-Path $flag)) { throw "task '$taskName' created but did not run: $q" }
     "menu '$name'; task '$taskName' created and ran on a new event"
-}
-
-function MenuItem([string]$StartsWith) {
-    $root = & $ui { Get-TestAppRoot 0 }
-    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)
-    for ($i = 0; $i -lt 20; $i++) {
-        $m = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond) | Where-Object { $_.Current.Name.StartsWith($StartsWith) } | Select-Object -First 1
-        if ($m) { $m.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1; return }
-        Start-Sleep -Milliseconds 200
-    }
-    throw "no menu item '$StartsWith'"
 }
 
 Check 'subscriptions' {
@@ -176,11 +171,11 @@ Check 'subscriptions' {
     if ($LASTEXITCODE -ne 0) { throw "not created: $gs" }
     if ($gs -notmatch 'SubscriptionType: SourceInitiated' -or $gs -notmatch 'Enabled: true' -or $gs -notmatch 'EventID=101') { throw "settings: $gs" }
     $notes += 'created (source initiated, Application ID 101)'
-    Invoke-UiElement -Id More0; MenuItem 'Disable'; Start-Sleep 2
+    Invoke-UiMenuItem -Id More0 -NameStartsWith 'Disable' | Out-Null; Start-Sleep 1
     $gs = (wecutil gs BevTest) -join "`n"
     if ($gs -notmatch 'Enabled: false') { throw "not disabled: $gs" }
     $notes += 'disabled'
-    Invoke-UiElement -Id More0; MenuItem 'Delete'; Start-Sleep 1
+    Invoke-UiMenuItem -Id More0 -NameStartsWith 'Delete' -WaitMilliseconds 1000 | Out-Null
     Close-AppDialog -Button Primary; Start-Sleep 2
     Shot 'subs-deleted'
     if ((wecutil es) -contains 'BevTest') { throw 'not deleted' }
