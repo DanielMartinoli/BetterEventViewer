@@ -121,11 +121,7 @@ pub fn to_xml(view: &CustomView) -> String {
 }
 
 fn write_utf16(path: &Path, text: &str) -> std::io::Result<()> {
-    let mut bytes = vec![0xFF, 0xFE];
-    for u in text.encode_utf16() {
-        bytes.extend_from_slice(&u.to_le_bytes());
-    }
-    std::fs::write(path, bytes)
+    std::fs::write(path, crate::wevt::utf16_file(text))
 }
 
 /// Saves a view. A view with no file yet gets a new "View_N.xml" in the shared folder when

@@ -8,7 +8,7 @@ use std::ptr;
 
 use windows_sys::Win32::System::EventCollector::*;
 
-use crate::wevt::{ERROR_INSUFFICIENT_BUFFER, ERROR_NO_MORE_ITEMS, Error, Result, from_wide, wz};
+use crate::wevt::{ERROR_INSUFFICIENT_BUFFER, ERROR_NO_MORE_ITEMS, Error, Result, from_wide, from_wide_ptr, wz};
 
 /// The resource URI of event log subscriptions.
 pub const EVENT_LOG_URI: &str = "http://schemas.microsoft.com/wbem/wsman/1/windows/EventLog";
@@ -169,8 +169,7 @@ impl Value {
         if p.is_null() {
             return None;
         }
-        let len = (0..).take_while(|&i| unsafe { *p.add(i) } != 0).count();
-        Some(String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(p, len) }))
+        Some(unsafe { from_wide_ptr(p) })
     }
     fn strings(&self) -> Vec<String> {
         let v = self.get();
@@ -184,8 +183,7 @@ impl Value {
                 if p.is_null() {
                     return None;
                 }
-                let len = (0..).take_while(|&j| unsafe { *p.add(j) } != 0).count();
-                Some(String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(p, len) }))
+                Some(unsafe { from_wide_ptr(p) })
             })
             .collect()
     }

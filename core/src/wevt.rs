@@ -107,6 +107,14 @@ pub unsafe fn from_wide_ptr(p: *const u16) -> String {
     }
 }
 
+/// Text as the bytes of a UTF-16 (little-endian) file with a byte order mark, as Event Viewer
+/// writes custom views and schtasks reads task definitions.
+pub fn utf16_file(text: &str) -> Vec<u8> {
+    let mut bytes = vec![0xFF, 0xFE];
+    bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+    bytes
+}
+
 /// Text from a UTF-16 buffer, stopping at the first NUL.
 pub fn from_wide(buf: &[u16]) -> String {
     let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
