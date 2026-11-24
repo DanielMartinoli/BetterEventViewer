@@ -1,9 +1,9 @@
 //! Add/Remove Columns.
 
-use super::{Dialogs, checked, set_checked};
+use super::Dialogs;
 use crate::rt::{self, Local};
 use crate::table::{Col, ColState};
-use crate::xaml::{esc, find, load};
+use crate::xaml::{checked, esc, find, load, set_checked};
 use std::cell::Cell;
 use std::rc::Rc;
 use windows_core::Interface;

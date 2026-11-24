@@ -142,7 +142,7 @@ impl Main {
     pub fn quick_filter(&self, which: u8) {
         let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) else { return };
         let source = if e.provider.contains(' ') { format!("source:\"{}\"", e.provider) } else { format!("source:{}", e.provider) };
-        let current = self.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default();
+        let current = crate::xaml::text_of(&self.search);
         let text = match which {
             0 => format!("id:{}", e.event_id),
             1 => source,

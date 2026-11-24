@@ -1,14 +1,14 @@
 //! Log Properties: a log's details and, for administrators, its settings.
 
-use super::{Dialogs, PropsAction, checked, set_checked};
+use super::{Dialogs, PropsAction};
 use crate::overview::size_text;
 use crate::rt::{self, Local};
-use crate::xaml::{esc, find, load};
+use crate::xaml::{checked, esc, find, load, set_checked, visibility};
 use evtcore::channels::{ChannelConfig, FullPolicy, LogInfo};
 use std::rc::Rc;
 use windows_core::{HSTRING, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{Button, CheckBox, ContentDialogResult, NumberBox, RadioButton, StackPanel, TextBlock};
-use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
+use winui3::Microsoft::UI::Xaml::FrameworkElement;
 
 impl Dialogs {
     /// Log details and settings. `editable` is false without administrator rights; the
@@ -107,7 +107,7 @@ impl Dialogs {
         set_checked(&radios[idx], true);
         let note_text = if editable && c.kind.is_trace() { tr!("props.trace.note") } else { "" };
         let _ = note.SetText(&HSTRING::from(note_text));
-        let _ = note.SetVisibility(if note_text.is_empty() { Visibility::Collapsed } else { Visibility::Visible });
+        let _ = note.SetVisibility(visibility(!note_text.is_empty()));
         let controls: Vec<winui3::Microsoft::UI::Xaml::Controls::Control> =
             [enabled.cast(), max.cast()].into_iter().chain(radios.iter().map(|r| r.cast())).filter_map(Result::ok).collect();
         for e in &controls {

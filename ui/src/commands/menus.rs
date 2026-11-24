@@ -472,11 +472,7 @@ impl Main {
         let fe: FrameworkElement = self.root.cast().unwrap();
         let dot: FrameworkElement = find(&fe, "SearchOptionsDot");
         let on = o.match_case || o.whole_word;
-        let _ = dot.SetVisibility(if on {
-            winui3::Microsoft::UI::Xaml::Visibility::Visible
-        } else {
-            winui3::Microsoft::UI::Xaml::Visibility::Collapsed
-        });
+        let _ = dot.SetVisibility(crate::xaml::visibility(on));
         // The dot is only visual: the tooltip and the button's name say which options are on.
         let tip = tr!(match (o.match_case, o.whole_word) {
             (false, false) => "search.options.tip",

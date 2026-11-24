@@ -16,7 +16,7 @@ use winui3::Microsoft::UI::Xaml::Controls::{
 };
 use winui3::Microsoft::UI::Xaml::Input::{FocusManager, KeyboardAccelerator, KeyboardAcceleratorPlacementMode};
 use winui3::Microsoft::UI::Xaml::Media::MicaBackdrop;
-use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, GridLength, GridUnitType, UIElement, Visibility, Window};
+use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, GridLength, GridUnitType, UIElement, Window};
 
 use crate::a11y;
 use crate::details::Preview;
@@ -27,7 +27,7 @@ use crate::rt::{self, bbox, bstr};
 use crate::settings;
 use crate::strings;
 use crate::table::Table;
-use crate::xaml::{self, ElementTheme, Row, find, load};
+use crate::xaml::{self, ElementTheme, Row, find, load, visibility};
 
 thread_local! {
     static MAIN: OnceCell<Rc<Main>> = const { OnceCell::new() };
@@ -440,7 +440,7 @@ impl Main {
             .KeyDown(|_, args| {
                 if let Some(a) = args.as_ref() {
                     let m = app();
-                    let text = m.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default();
+                    let text = xaml::text_of(&m.search);
                     match a.Key().unwrap_or_default() {
                         // Esc clears the search; a second Esc goes back to the list.
                         VirtualKey::Escape => {
@@ -565,7 +565,7 @@ impl Main {
         let empty = self.search.Text().map(|t| t.is_empty()).unwrap_or(true);
         let glyph: FrameworkElement = find(&self.root.cast().unwrap(), "SearchGlyph");
         let show = empty && !self.compact.get().chips;
-        let _ = glyph.SetVisibility(if show { Visibility::Visible } else { Visibility::Collapsed });
+        let _ = glyph.SetVisibility(visibility(show));
     }
 
     /// The title bar's pane button (part of the control's template, so found once it is
@@ -664,17 +664,16 @@ impl Main {
         let (gw, gh) = if right { (2.0, 24.0) } else { (24.0, 2.0) };
         let _ = grip.SetWidth(gw);
         let _ = grip.SetHeight(gh);
-        let v = if visible { Visibility::Visible } else { Visibility::Collapsed };
+        let v = visibility(visible);
         let _ = self.preview_card.SetVisibility(v);
         let _ = self.preview_splitter.SetVisibility(v);
     }
 
     pub fn apply_view_toggles(&self) {
-        let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
-        let _ = self.status_bar.SetVisibility(v(self.view.status_bar.get()));
+        let _ = self.status_bar.SetVisibility(visibility(self.view.status_bar.get()));
         let tree = self.view.tree_pane.get();
-        let _ = self.tree_card.SetVisibility(v(tree));
-        let _ = self.tree_splitter.SetVisibility(v(tree));
+        let _ = self.tree_card.SetVisibility(visibility(tree));
+        let _ = self.tree_splitter.SetVisibility(visibility(tree));
         if !tree {
             let _ = self.tree_column.SetWidth(px(0.0));
         } else if self.tree_column.Width().map(|w| w.Value).unwrap_or(0.0) < 140.0 {

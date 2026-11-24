@@ -9,12 +9,12 @@ use std::time::Duration;
 
 use windows_core::Interface;
 use winui3::Microsoft::UI::Xaml::Controls::Button;
-use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, Visibility};
+use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement};
 
 use crate::overview::Panel;
 use crate::rt;
 use crate::window::{Main, app};
-use crate::xaml::find;
+use crate::xaml::{find, visibility};
 
 /// The smallest window, in DIPs: the log tree beside a list that still shows a few columns.
 pub const MIN_WIDTH: f64 = 640.0;
@@ -150,10 +150,9 @@ impl Main {
         let table = self.overview.panel.get() == Panel::Table;
         let has_text = self.search.Text().map(|t| !t.is_empty()).unwrap_or(false);
         let open = !self.compact.get().chips || self.search_open.get() || has_text;
-        let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
-        let _ = find::<FrameworkElement>(&fe, "SearchArea").SetVisibility(v(table && open));
-        let _ = find::<FrameworkElement>(&fe, "SearchToggle").SetVisibility(v(table && !open));
-        let _ = find::<FrameworkElement>(&fe, "Chips").SetVisibility(v(table));
+        let _ = find::<FrameworkElement>(&fe, "SearchArea").SetVisibility(visibility(table && open));
+        let _ = find::<FrameworkElement>(&fe, "SearchToggle").SetVisibility(visibility(table && !open));
+        let _ = find::<FrameworkElement>(&fe, "Chips").SetVisibility(visibility(table));
     }
 
     /// Opens the search box if it is folded into its button.

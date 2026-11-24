@@ -5,10 +5,10 @@ use windows_core::Interface;
 use winui3::Microsoft::UI::Xaml::Controls::{Button, ContentDialogResult, StackPanel, TextBlock, TextBox};
 use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
 
-use super::{Dialogs, focus_select, set_text, text_of};
+use super::{Dialogs, focus_select};
 use crate::platform::tasks::{Action, EventTrigger};
 use crate::rt::{self, Local};
-use crate::xaml::{esc, find, load};
+use crate::xaml::{esc, find, load, set_text, text_of};
 
 /// What the dialog asks for.
 #[derive(Clone, Debug, Default)]

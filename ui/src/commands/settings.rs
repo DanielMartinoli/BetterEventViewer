@@ -4,7 +4,7 @@
 use crate::rt::{self, Local, bbox, unbox_bool};
 use crate::settings;
 use crate::window::{Main, app};
-use crate::xaml::{self, find, load};
+use crate::xaml::{self, find, load, visibility};
 use std::rc::Rc;
 use windows_core::Interface;
 use winui3::Microsoft::UI::Xaml::Controls::ComboBox;
@@ -140,7 +140,7 @@ impl Main {
         if let Some(row) = self.view.settings_row.borrow().as_ref() {
             let fits = self.view.fits_right.get();
             xaml::set(row, "FitsRight", &bbox(fits));
-            xaml::set(row, "RightHint", &bbox(if fits { Visibility::Collapsed } else { Visibility::Visible }));
+            xaml::set(row, "RightHint", &bbox(visibility(!fits)));
         }
     }
 

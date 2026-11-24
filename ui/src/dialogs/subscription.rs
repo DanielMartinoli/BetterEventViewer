@@ -11,9 +11,9 @@ use windows_core::{HSTRING, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{Button, CheckBox, ComboBox, ContentDialogResult, RadioButton, StackPanel, TextBlock, TextBox};
 use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
 
-use super::{Dialogs, checked, focus_select, set_checked, set_text, text_of};
+use super::{Dialogs, focus_select};
 use crate::rt::{self, Local};
-use crate::xaml::{esc, find, load};
+use crate::xaml::{checked, esc, find, load, set_checked, set_text, text_of, visibility};
 
 /// What the Properties dialog was closed with.
 pub enum SubscriptionChoice {
@@ -216,11 +216,10 @@ impl Dialogs {
             let (collector, collector_pane, source_pane, account_pane, specific, user) =
                 (collector.clone(), collector_pane.clone(), source_pane.clone(), account_pane.clone(), specific.clone(), user.clone());
             Rc::new(move || {
-                let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
                 let c = checked(&collector);
-                let _ = collector_pane.SetVisibility(v(c));
-                let _ = source_pane.SetVisibility(v(!c));
-                let _ = account_pane.SetVisibility(v(c));
+                let _ = collector_pane.SetVisibility(visibility(c));
+                let _ = source_pane.SetVisibility(visibility(!c));
+                let _ = account_pane.SetVisibility(visibility(c));
                 let _ = user.SetIsEnabled(checked(&specific));
             })
         };
