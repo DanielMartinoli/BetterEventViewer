@@ -147,9 +147,7 @@ pub fn pick_computer(owner: isize) -> Result<Option<String>, String> {
             if !list.is_null() {
                 let first = &(*list).aDsSelection[0];
                 if (*list).cItems > 0 && !first.pwzName.is_null() {
-                    let p = first.pwzName;
-                    let n = (0..).take_while(|&i| *p.add(i) != 0).count();
-                    result = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)));
+                    result = Some(evtcore::wevt::from_wide_ptr(first.pwzName));
                 }
                 GlobalUnlock(medium.u.hGlobal);
             }

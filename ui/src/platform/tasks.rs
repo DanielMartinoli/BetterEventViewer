@@ -161,9 +161,7 @@ pub fn create(name: &str, description: &str, trigger: &EventTrigger, action: &Ac
     }
     // schtasks reads the definition from a file, in UTF-16 with a byte order mark.
     let file = std::env::temp_dir().join(format!("BetterEventViewer-task-{}.xml", std::process::id()));
-    let mut bytes = vec![0xFF, 0xFE];
-    bytes.extend(task_xml(name, description, trigger, action).encode_utf16().flat_map(|u| u.to_le_bytes()));
-    std::fs::write(&file, bytes).map_err(|e| e.to_string())?;
+    std::fs::write(&file, evtcore::wevt::utf16_file(&task_xml(name, description, trigger, action))).map_err(|e| e.to_string())?;
     let tn = format!(r"{FOLDER}\{name}");
     let result = run(&["/Create".as_ref(), "/TN".as_ref(), tn.as_ref(), "/XML".as_ref(), file.as_os_str()]);
     let _ = std::fs::remove_file(&file);
