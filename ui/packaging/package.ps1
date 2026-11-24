@@ -101,6 +101,7 @@ $repo = Split-Path $ui -Parent
 if (-not $OutDir) { $OutDir = Join-Path $repo 'dist' }
 $work = Join-Path $repo 'target\msix'
 $started = Get-Date
+. (Join-Path $repo 'tools\build\msvc.ps1')
 
 function Step([string]$text) { Write-Host "==> $text" -ForegroundColor Cyan }
 
@@ -135,18 +136,11 @@ function Get-NuGetPackage([string]$id, [string]$version) {
 }
 
 function Find-Tool([string]$name) {
-    $hostArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+    $hostArch = Get-HostArch
     $dir = Get-NuGetPackage $BuildTools.Id $BuildTools.Version
     $tool = Get-ChildItem (Join-Path $dir 'bin') -Recurse -Filter $name | Where-Object { $_.Directory.Name -eq $hostArch } | Select-Object -First 1
     if (-not $tool) { throw "$name not found in $dir" }
     $tool.FullName
-}
-
-# Puts cargo on PATH and checks the MSVC build tools (tools\build\msvc.ps1) for the architectures to build.
-function Initialize-Toolchain([string[]]$archs) {
-    $env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH
-    . (Join-Path $repo 'tools\build\msvc.ps1')
-    Assert-Msvc $archs
 }
 
 # Runs a script block in the repository, where rustup reads rust-toolchain.toml.
@@ -161,6 +155,12 @@ function Invoke-Cargo([string]$dir, [string[]]$arguments) {
         & cargo @arguments
         if ($LASTEXITCODE -ne 0) { throw "cargo $($arguments -join ' ') failed in $dir" }
     } finally { Pop-Location }
+}
+
+# Empties a folder, creating it if needed.
+function Reset-Directory([string]$path) {
+    if (Test-Path $path) { Remove-Item $path -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $path | Out-Null
 }
 
 # Copies a folder's files into $to, keeping subfolders, except the excluded file names.
@@ -219,7 +219,8 @@ if (-not (Test-Path (Join-Path $packaging 'Assets\Square44x44Logo.scale-100.png'
 # Build
 # ---------------------------------------------------------------------------------------------
 
-Initialize-Toolchain $archList
+Add-CargoToPath
+Assert-Msvc $archList
 if (-not $SkipTests) {
     Step 'Tests'
     Invoke-Cargo $repo @('test', '--workspace', '--quiet')
@@ -244,8 +245,7 @@ foreach ($arch in $archList) {
 $languages = @(Get-ChildItem (Join-Path $ui 'Strings') -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Resources.resw') } |
     ForEach-Object { $_.Name } | Sort-Object { if ($_ -eq 'en-US') { 0 } else { 1 } }, { $_ })
 $msixDir = Join-Path $work 'packages'
-if (Test-Path $msixDir) { Remove-Item $msixDir -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $msixDir | Out-Null
+Reset-Directory $msixDir
 $ns = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10'
 
 # A copy installed with -Register runs from the package folder this build replaces: it is
@@ -266,8 +266,7 @@ if ($registered) {
 foreach ($arch in $archList) {
     Step "Layout ($arch)"
     $layout = Join-Path $work "$arch\layout"
-    if (Test-Path $layout) { Remove-Item $layout -Recurse -Force }
-    New-Item -ItemType Directory -Force -Path $layout | Out-Null
+    Reset-Directory $layout
 
     Copy-Item $exes[$arch] $layout
     Copy-Payload (Join-Path $packaging 'Assets') (Join-Path $layout 'Assets')
@@ -333,8 +332,7 @@ foreach ($arch in $archList) {
     # Indexed from a separate folder, so only these become resources: the logos, the strings
     # (for the manifest's ms-resource: texts) and the runtime's own resource files, merged.
     $priRoot = Join-Path $work "$arch\pri"
-    if (Test-Path $priRoot) { Remove-Item $priRoot -Recurse -Force }
-    New-Item -ItemType Directory -Force -Path $priRoot | Out-Null
+    Reset-Directory $priRoot
     Copy-Payload (Join-Path $packaging 'Assets') (Join-Path $priRoot 'Assets')
     foreach ($lang in $languages) {
         $to = Join-Path $priRoot "Strings\$lang"
@@ -388,7 +386,7 @@ if ($Register) {
         }
     }
     # This PC's own architecture; x64 also runs on an Arm PC (emulated), arm64 not on an x64 one.
-    $hostArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -and $archList -contains 'arm64') { 'arm64' }
+    $hostArch = if ((Get-HostArch) -eq 'arm64' -and $archList -contains 'arm64') { 'arm64' }
     elseif ($archList -contains 'x64') { 'x64' }
     else { throw 'This PC cannot run the arm64 package: build x64 too to register it.' }
     Add-AppxPackage -Register (Join-Path $work "$hostArch\layout\AppxManifest.xml")

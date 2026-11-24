@@ -1,11 +1,18 @@
-# Checks that Visual Studio's C++ build tools are installed for the MSVC Rust toolchain, with a
-# clear message when they aren't. Rust finds the linker itself (through the Visual Studio
-# installer's records), and ui/build.rs finds the Windows SDK's rc.exe. Dot-source it, then run
-# Assert-Msvc (build.ps1, package.ps1).
+# The toolchain for the scripts that build (build.ps1, package.ps1, vs-cargo.ps1) and the
+# sandbox test: dot-source it. Add-CargoToPath puts rustup's cargo on PATH; Get-HostArch is
+# this PC's architecture; Assert-Msvc checks that Visual Studio's C++ build tools are installed
+# for the MSVC Rust toolchain, with a clear message when they aren't. Rust finds the linker
+# itself (through the Visual Studio installer's records), and ui/build.rs finds the Windows
+# SDK's rc.exe.
+
+function Add-CargoToPath { $env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH }
+
+# arm64 or x64.
+function Get-HostArch { if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' } }
 
 # Architectures: what will be built. Default: this PC's own, which plain `cargo build` targets.
 function Assert-Msvc([string[]]$Architectures) {
-    if (-not $Architectures) { $Architectures = @(if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }) }
+    if (-not $Architectures) { $Architectures = @(Get-HostArch) }
     if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'cargo not found. Install Rust with rustup (https://rustup.rs).' }
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $components = @{

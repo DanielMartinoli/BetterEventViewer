@@ -21,7 +21,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH
+. (Join-Path $PSScriptRoot 'msvc.ps1')
+Add-CargoToPath
 # Visual Studio shows cargo's progress as it comes, without colour codes.
 $env:CARGO_TERM_COLOR = 'never'
 $env:CARGO_TERM_PROGRESS_WHEN = 'never'
