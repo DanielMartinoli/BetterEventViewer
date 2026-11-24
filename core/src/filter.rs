@@ -133,7 +133,8 @@ pub fn parse_ids(text: &str) -> Result<IdSet, String> {
     Ok(set)
 }
 
-fn list(text: &str) -> Vec<String> {
+/// The entries of a comma-separated list (sources, logs), trimmed, without empty ones.
+pub fn list(text: &str) -> Vec<String> {
     text.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
 }
 
