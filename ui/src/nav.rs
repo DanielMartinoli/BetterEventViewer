@@ -95,11 +95,6 @@ fn vis(v: bool) -> IInspectable {
     bbox(visibility(v))
 }
 
-/// A count with the user's digit grouping.
-pub fn thousands(n: u64) -> String {
-    strings::number(n)
-}
-
 impl Node {
     pub fn new(name: &str, parent: Option<&Rc<Node>>, kind: NodeKind) -> Rc<Node> {
         let id = NEXT_ID.with(|n| {
@@ -246,7 +241,7 @@ impl Node {
     }
 
     fn count_text(&self) -> String {
-        self.count.get().map(thousands).unwrap_or_default()
+        self.count.get().map(strings::number).unwrap_or_default()
     }
 
     /// What a screen reader says for the row: the list has no tree semantics of its own, so
