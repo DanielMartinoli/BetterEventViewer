@@ -32,7 +32,7 @@ mod search;
 mod view;
 
 use columns::load_columns;
-pub use columns::{Col, ColState, DEFAULT_COLUMNS};
+pub use columns::{Col, ColState, DEFAULT_COLUMNS, add_column};
 pub use search::{Search, SearchOptions};
 
 /// What the list shows: a log, a saved file or a structured query, with a filter on top.

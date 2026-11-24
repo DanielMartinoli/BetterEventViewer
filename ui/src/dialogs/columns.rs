@@ -65,10 +65,7 @@ impl Dialogs {
         // Keep the current order and widths; add new columns before Message.
         let mut out: Vec<ColState> = current.iter().filter(|s| wanted.contains(&s.col)).copied().collect();
         for c in wanted {
-            if !out.iter().any(|s| s.col == c) {
-                let at = out.iter().position(|s| s.col == Col::Message).unwrap_or(out.len());
-                out.insert(at, ColState { col: c, width: c.default_width() });
-            }
+            crate::table::add_column(&mut out, c);
         }
         Some(out)
     }
