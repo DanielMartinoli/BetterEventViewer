@@ -14,7 +14,7 @@
 mod events;
 mod files;
 mod logs;
-mod menus;
+pub(crate) mod menus;
 mod session;
 mod settings;
 mod subscriptions;

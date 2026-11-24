@@ -13,6 +13,7 @@ use crate::strings;
 use crate::table::{Base, Col, add_column};
 use crate::window::{Main, app};
 use crate::xaml::find;
+use evtcore::EventRecord;
 use std::rc::Rc;
 use windows_collections::IVector;
 use windows_core::{HSTRING, Interface};
@@ -20,16 +21,35 @@ use winui3::Microsoft::UI::Xaml::Controls::{
     AppBarButton, AppBarSeparator, Button, Control, ICommandBarElement, MenuFlyout, MenuFlyoutItem, MenuFlyoutItemBase,
     MenuFlyoutSeparator, MenuFlyoutSubItem, ToggleMenuFlyoutItem,
 };
-use winui3::Microsoft::UI::Xaml::FrameworkElement;
+use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement};
+
+/// A new menu and its list of items.
+pub(crate) fn menu() -> (MenuFlyout, IVector<MenuFlyoutItemBase>) {
+    let menu = MenuFlyout::new().expect("menu");
+    let items = menu.Items().expect("menu items");
+    (menu, items)
+}
+
+/// Opens a menu under the button it belongs to.
+pub(crate) fn show_under(button: &Button, menu: &MenuFlyout) {
+    let target: UIElement = button.cast().unwrap();
+    let h = button.ActualHeight().unwrap_or(30.0) as f32;
+    let _ = menu.ShowAt2(&target, windows::Foundation::Point { X: 0.0, Y: h });
+}
+
+/// Gives a menu item, sub menu or button the access key that `strings::access` found.
+fn set_access(e: &impl Interface, access: Option<String>) {
+    if let (Some(a), Ok(e)) = (access, e.cast::<UIElement>()) {
+        let _ = e.SetAccessKey(&HSTRING::from(a));
+    }
+}
 
 /// A menu item whose text is the string `key`. In the string, `&` comes before the access
 /// key: the letter that chooses the item while its menu is open. `accelerator` is the shortcut shown beside it, named as the language names keys.
 fn item(key: &str, enabled: bool, accelerator: Option<&str>, action: impl Fn() + 'static) -> MenuFlyoutItem {
     let (text, access) = strings::access(key);
     let i = text_item(&text, enabled, accelerator, action);
-    if let Some(a) = access {
-        let _ = i.SetAccessKey(&HSTRING::from(a));
-    }
+    set_access(&i, access);
     i
 }
 
@@ -37,14 +57,12 @@ fn item(key: &str, enabled: bool, accelerator: Option<&str>, action: impl Fn() +
 fn item_with(key: &str, args: &[(&str, &dyn std::fmt::Display)], action: impl Fn() + 'static) -> MenuFlyoutItem {
     let (text, access) = strings::access_with(key, args);
     let i = text_item(&text, true, None, action);
-    if let Some(a) = access {
-        let _ = i.SetAccessKey(&HSTRING::from(a));
-    }
+    set_access(&i, access);
     i
 }
 
 /// A menu item with text that is not from the string table (a column, a recent search).
-fn text_item(text: &str, enabled: bool, accelerator: Option<&str>, action: impl Fn() + 'static) -> MenuFlyoutItem {
+pub(crate) fn text_item(text: &str, enabled: bool, accelerator: Option<&str>, action: impl Fn() + 'static) -> MenuFlyoutItem {
     let i = MenuFlyoutItem::new().expect("menu item");
     let _ = i.SetText(&HSTRING::from(text));
     let _ = i.SetIsEnabled(enabled);
@@ -62,13 +80,11 @@ fn text_item(text: &str, enabled: bool, accelerator: Option<&str>, action: impl 
 fn toggle(key: &str, on: bool, action: impl Fn(bool) + 'static) -> ToggleMenuFlyoutItem {
     let (text, access) = strings::access(key);
     let t = text_toggle(&text, on, action);
-    if let Some(a) = access {
-        let _ = t.SetAccessKey(&HSTRING::from(a));
-    }
+    set_access(&t, access);
     t
 }
 
-fn text_toggle(text: &str, on: bool, action: impl Fn(bool) + 'static) -> ToggleMenuFlyoutItem {
+pub(crate) fn text_toggle(text: &str, on: bool, action: impl Fn(bool) + 'static) -> ToggleMenuFlyoutItem {
     let t = ToggleMenuFlyoutItem::new().expect("toggle item");
     let _ = t.SetText(&HSTRING::from(text));
     let _ = t.SetIsChecked(on);
@@ -81,7 +97,7 @@ fn text_toggle(text: &str, on: bool, action: impl Fn(bool) + 'static) -> ToggleM
     t
 }
 
-fn add(items: &IVector<MenuFlyoutItemBase>, i: &impl Interface) {
+pub(crate) fn add(items: &IVector<MenuFlyoutItemBase>, i: &impl Interface) {
     if let Ok(b) = i.cast::<MenuFlyoutItemBase>() {
         let _ = items.Append(&b);
     }
@@ -97,11 +113,24 @@ fn sub(key: &str) -> (MenuFlyoutSubItem, IVector<MenuFlyoutItemBase>) {
     let (text, access) = strings::access(key);
     let s = MenuFlyoutSubItem::new().expect("sub menu");
     let _ = s.SetText(&HSTRING::from(text));
-    if let Some(a) = access {
-        let _ = s.SetAccessKey(&HSTRING::from(a));
-    }
+    set_access(&s, access);
     let items = s.Items().expect("sub items");
     (s, items)
+}
+
+/// The quick filters from an event: show only its ID, only its source, hide its ID.
+fn add_quick_filters(items: &IVector<MenuFlyoutItemBase>, e: &EventRecord) {
+    add(items, &item_with("menu.event.onlyid.n", &[("id", &e.event_id)], || app().quick_filter(0)));
+    add(items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
+    add(items, &item_with("menu.event.hideid.n", &[("id", &e.event_id)], || app().quick_filter(2)));
+}
+
+/// Events Around This Time: in the open log or view, or in the Windows Logs.
+fn around_menu() -> MenuFlyoutSubItem {
+    let (around, items) = sub("menu.event.around");
+    add(&items, &item("menu.event.around.current", true, None, || app().events_around(false)));
+    add(&items, &item("menu.event.around.windows", true, None, || app().events_around(true)));
+    around
 }
 
 fn spawn_cmd<F: std::future::Future<Output = ()> + 'static>(f: fn(Rc<Main>) -> F) -> impl Fn() + 'static {
@@ -148,9 +177,7 @@ impl Main {
             let b = AppBarButton::new().ok()?;
             let (text, access) = strings::access(key);
             let _ = b.SetLabel(&HSTRING::from(text));
-            if let Some(a) = access {
-                let _ = b.SetAccessKey(&HSTRING::from(a));
-            }
+            set_access(&b, access);
             rt::keep(b.Click(move |_, _| {
                 action();
                 Ok(())
@@ -160,8 +187,7 @@ impl Main {
         // Copy, in the formats the Copy button does not use, as a menu of its own. (Named apart
         // from the Copy button, which can be in this menu too.)
         if let Some(copy) = bar_item("menu.event.copyas", || {}) {
-            let menu = MenuFlyout::new().expect("menu");
-            let items = menu.Items().expect("menu items");
+            let (menu, items) = menu();
             for (label, fmt) in [
                 ("menu.event.copy.xml", CopyFormat::Xml),
                 ("menu.event.copy.json", CopyFormat::Json),
@@ -187,17 +213,14 @@ impl Main {
 
     /// Opens a menu under the button it belongs to.
     pub fn show_menu_under(&self, button: &Button, menu: MenuFlyout) {
-        let target: winui3::Microsoft::UI::Xaml::UIElement = button.cast().unwrap();
-        let h = button.ActualHeight().unwrap_or(30.0) as f32;
-        let _ = menu.ShowAt2(&target, windows::Foundation::Point { X: 0.0, Y: h });
+        show_under(button, &menu);
         *self.context_menu.borrow_mut() = Some(menu);
     }
 
     /// The toolbar's More button: the commands on the open log or view that have no button
     /// of their own. (Those on the selected event are the preview pane's.)
     pub fn show_more_menu(&self) {
-        let menu = MenuFlyout::new().expect("menu");
-        let items = menu.Items().expect("menu items");
+        let (menu, items) = menu();
         let cur = self.current();
         let table = self.overview.panel.get() == Panel::Table && cur.is_some();
         let channel = cur.as_ref().is_some_and(|c| matches!(c.base, Base::Channel(_)));
@@ -226,20 +249,14 @@ impl Main {
         let Ok(items) = menu.Items() else { return };
         let _ = items.Clear();
         if let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) {
-            add(&items, &item_with("menu.event.onlyid.n", &[("id", &e.event_id)], || app().quick_filter(0)));
-            add(&items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
-            add(&items, &item_with("menu.event.hideid.n", &[("id", &e.event_id)], || app().quick_filter(2)));
+            add_quick_filters(&items, &e);
             separator(&items);
-            let (around, around_items) = sub("menu.event.around");
-            add(&around_items, &item("menu.event.around.current", true, None, || app().events_around(false)));
-            add(&around_items, &item("menu.event.around.windows", true, None, || app().events_around(true)));
-            add(&items, &around);
+            add(&items, &around_menu());
         }
     }
 
     pub fn build_tree_menu(&self, node: &Rc<Node>) -> MenuFlyout {
-        let menu = MenuFlyout::new().expect("menu");
-        let items = menu.Items().expect("menu items");
+        let (menu, items) = menu();
         if node.has_children() {
             let n = Local::new(node.clone());
             add(
@@ -253,7 +270,7 @@ impl Main {
             NodeKind::Channel(c) => {
                 add(&items, &item("menu.action.filter", true, None, spawn_cmd(|m| m.filter_current())));
                 add(&items, &item("menu.action.createview", true, None, spawn_cmd(|m| m.create_custom_view())));
-                add(&items, &item("menu.file.saveall", true, None, || rt::spawn(async { app().save_events(false).await })));
+                add(&items, &item("menu.file.saveall", true, None, spawn_cmd(|m| m.save_events(false))));
                 separator(&items);
                 add(&items, &item("menu.action.clearlog", true, None, spawn_cmd(|m| m.clear_log())));
                 add(&items, &item("menu.action.attachtask", true, None, spawn_cmd(|m| m.attach_task_to_log())));
@@ -273,7 +290,7 @@ impl Main {
             }
             NodeKind::SavedLog(p) => {
                 add(&items, &item("menu.action.filter", true, None, spawn_cmd(|m| m.filter_current())));
-                add(&items, &item("menu.file.saveall", true, None, || rt::spawn(async { app().save_events(false).await })));
+                add(&items, &item("menu.file.saveall", true, None, spawn_cmd(|m| m.save_events(false))));
                 add(&items, &item("menu.action.properties", true, None, spawn_cmd(|m| m.log_properties())));
                 separator(&items);
                 let p2 = p.clone();
@@ -291,7 +308,7 @@ impl Main {
             NodeKind::View(_) => {
                 add(&items, &item("menu.action.editview", true, None, spawn_cmd(|m| m.edit_view())));
                 add(&items, &item("menu.action.exportview", true, None, spawn_cmd(|m| m.export_view())));
-                add(&items, &item("menu.file.saveall", true, None, || rt::spawn(async { app().save_events(false).await })));
+                add(&items, &item("menu.file.saveall", true, None, spawn_cmd(|m| m.save_events(false))));
                 separator(&items);
                 add(&items, &item("menu.tree.delete", true, None, spawn_cmd(|m| m.delete_view())));
             }
@@ -310,12 +327,7 @@ impl Main {
                 }
             }
             NodeKind::Subscriptions => {
-                add(
-                    &items,
-                    &item("menu.subs.create", NodeAction::Subscribe.enabled(), None, || {
-                        rt::spawn(async { app().create_subscription().await })
-                    }),
-                );
+                add(&items, &item("menu.subs.create", NodeAction::Subscribe.enabled(), None, spawn_cmd(|m| m.create_subscription())));
             }
             NodeKind::Folder => {}
         }
@@ -326,8 +338,7 @@ impl Main {
 
     /// The commands on one subscription: the row's context menu and its More button.
     pub fn subscription_menu(&self, name: &str, enabled: bool) -> MenuFlyout {
-        let menu = MenuFlyout::new().expect("menu");
-        let items = menu.Items().expect("menu items");
+        let (menu, items) = menu();
         let cmd = |key: &str, f: fn(Rc<Main>, String) -> Command| {
             let n = name.to_string();
             item(key, true, None, move || rt::spawn(f(app(), n.clone())))
@@ -349,8 +360,7 @@ impl Main {
     /// The event list's context menu: every command on the selected events. (The preview
     /// pane has them as buttons, its filter button's menu and its command bar's "…" menu.)
     pub fn build_event_menu(&self) -> MenuFlyout {
-        let menu = MenuFlyout::new().expect("menu");
-        let items = menu.Items().expect("menu items");
+        let (menu, items) = menu();
         let any = self.table.selected_event.get().is_some();
         add(&items, &item("menu.event.properties", any, Some("Enter"), spawn_cmd(|m| m.event_properties())));
         let (copy, copy_items) = sub("menu.event.copy");
@@ -363,16 +373,11 @@ impl Main {
             add(&copy_items, &item(label, any, accel, move || app().copy_events(fmt)));
         }
         add(&items, &copy);
-        add(&items, &item("menu.file.saveselected", any, None, || rt::spawn(async { app().save_events(true).await })));
+        add(&items, &item("menu.file.saveselected", any, None, spawn_cmd(|m| m.save_events(true))));
         separator(&items);
         if let Some(e) = self.table.selected_event.get().and_then(|i| self.table.event(i)) {
-            add(&items, &item_with("menu.event.onlyid.n", &[("id", &e.event_id)], || app().quick_filter(0)));
-            add(&items, &item_with("menu.event.onlysource.n", &[("source", &e.provider)], || app().quick_filter(1)));
-            add(&items, &item_with("menu.event.hideid.n", &[("id", &e.event_id)], || app().quick_filter(2)));
-            let (around, around_items) = sub("menu.event.around");
-            add(&around_items, &item("menu.event.around.current", true, None, || app().events_around(false)));
-            add(&around_items, &item("menu.event.around.windows", true, None, || app().events_around(true)));
-            add(&items, &around);
+            add_quick_filters(&items, &e);
+            add(&items, &around_menu());
             add(&items, &item("menu.event.attachtask", true, None, spawn_cmd(|m| m.attach_task_to_event())));
             separator(&items);
             add(&items, &item("menu.event.copilot", true, None, || app().ask_copilot()));
@@ -382,8 +387,7 @@ impl Main {
     }
 
     pub fn build_columns_menu(&self) -> MenuFlyout {
-        let menu = MenuFlyout::new().expect("menu");
-        let items = menu.Items().expect("menu items");
+        let (menu, items) = menu();
         let current: Vec<Col> = self.table.columns.borrow().iter().map(|c| c.col).collect();
         for c in Col::ALL {
             let on = current.contains(&c);
@@ -415,8 +419,7 @@ impl Main {
 
 impl Main {
     pub fn show_search_menu(&self) {
-        let menu = MenuFlyout::new().expect("menu");
-        let items = menu.Items().expect("menu items");
+        let (menu, items) = menu();
         let o = self.table.search_options.get();
         add(
             &items,

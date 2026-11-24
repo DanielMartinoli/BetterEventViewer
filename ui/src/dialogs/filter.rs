@@ -2,16 +2,15 @@
 //! (the fields of `evtcore::filter::Filter`) and an XML tab (the query, editable by hand).
 
 use super::{Dialogs, FilterResult, focus_select};
+use crate::commands::menus;
 use crate::rt::{self, Local};
 use crate::strings;
 use crate::xaml::{checked, esc, find, load, set_checked, set_text, text_of, visibility};
-use evtcore::filter::{Filter, Logged, level};
+use evtcore::filter::{Filter, Logged, level, list};
 use std::rc::Rc;
 use windows_core::{HSTRING, Interface};
-use winui3::Microsoft::UI::Xaml::Controls::{
-    Button, CheckBox, ComboBox, ContentDialogResult, MenuFlyout, RadioButton, StackPanel, TextBlock, TextBox, ToggleMenuFlyoutItem,
-};
-use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement, Visibility};
+use winui3::Microsoft::UI::Xaml::Controls::{Button, CheckBox, ComboBox, ContentDialogResult, RadioButton, StackPanel, TextBlock, TextBox};
+use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
 
 impl Dialogs {
     /// The filter dialog. With `view` (name, description, logs) it edits a custom view and
@@ -288,7 +287,7 @@ impl Dialogs {
                 let f = Filter {
                     logged: logged_v,
                     levels,
-                    sources: text_of(&src).split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect(),
+                    sources: list(&text_of(&src)),
                     ids: text_of(&ids).trim().to_string(),
                     tasks: text_of(&tasks).trim().to_string(),
                     keywords,
@@ -296,8 +295,7 @@ impl Dialogs {
                     computers: text_of(&computers).trim().to_string(),
                 };
                 evtcore::filter::parse_ids(&f.ids)?;
-                let logs: Vec<String> =
-                    text_of(&logs_box).split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
+                let logs = list(&text_of(&logs_box));
                 Ok((f, logs))
             })
         };
@@ -316,37 +314,26 @@ impl Dialogs {
             let b: Button = find(&panel, "PickSources");
             let b2 = Local::new(b.clone());
             rt::keep(b.Click(move |_, _| {
-                let menu = MenuFlyout::new()?;
-                let items = menu.Items()?;
+                let (menu, items) = menus::menu();
                 let current: Vec<String> = text_of(src_l.get()).split(',').map(|s| s.trim().to_lowercase()).collect();
                 if sources.get().is_empty() {
-                    let i = winui3::Microsoft::UI::Xaml::Controls::MenuFlyoutItem::new()?;
-                    i.SetText(&HSTRING::from(tr!("filter.sources.none")))?;
-                    i.SetIsEnabled(false)?;
-                    items.Append(&i.cast::<winui3::Microsoft::UI::Xaml::Controls::MenuFlyoutItemBase>()?)?;
+                    menus::add(&items, &menus::text_item(tr!("filter.sources.none"), false, None, || {}));
                 }
                 for s in sources.get().iter().take(300) {
-                    let t = ToggleMenuFlyoutItem::new()?;
-                    t.SetText(&HSTRING::from(s.as_str()))?;
-                    t.SetIsChecked(current.contains(&s.to_lowercase()))?;
                     let (name, src_box) = (s.clone(), Local::new(src_l.get().clone()));
-                    rt::keep(t.Click(move |_, _| {
+                    let toggle = menus::text_toggle(s, current.contains(&s.to_lowercase()), move |_| {
                         let b = src_box.get();
-                        let mut list: Vec<String> =
-                            text_of(b).split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
-                        if let Some(p) = list.iter().position(|x| x.eq_ignore_ascii_case(&name)) {
-                            list.remove(p);
+                        let mut names = list(&text_of(b));
+                        if let Some(p) = names.iter().position(|x| x.eq_ignore_ascii_case(&name)) {
+                            names.remove(p);
                         } else {
-                            list.push(name.clone());
+                            names.push(name.clone());
                         }
-                        set_text(b, &list.join(", "));
-                        Ok(())
-                    }));
-                    items.Append(&t.cast::<winui3::Microsoft::UI::Xaml::Controls::MenuFlyoutItemBase>()?)?;
+                        set_text(b, &names.join(", "));
+                    });
+                    menus::add(&items, &toggle);
                 }
-                let target: UIElement = b2.get().cast()?;
-                let h = b2.get().ActualHeight().unwrap_or(32.0) as f32;
-                menu.ShowAt2(&target, windows::Foundation::Point { X: 0.0, Y: h })?;
+                menus::show_under(b2.get(), &menu);
                 std::mem::forget(menu);
                 Ok(())
             }));
