@@ -35,14 +35,31 @@ pub enum Page {
 thread_local! {
     /// Bumped each time the page is shown, so that an older read does not replace a newer one.
     static VERSION: Cell<u64> = const { Cell::new(0) };
+    /// Whether a subscription can be created: the page's Create button shows it, and the tree
+    /// row's button and context menu follow it (`can_create`). Set each time the page is
+    /// read, and at start-up (`Main::check_subscriptions`).
+    static CAN_CREATE: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Reads the page (on a background thread).
-fn read_page() -> Page {
-    match subscriptions::service_state() {
-        ServiceState::Running | ServiceState::Unknown => {}
-        s => return Page::Service(s),
+/// Whether a subscription can be created, as the Subscriptions page last found.
+pub fn can_create() -> bool {
+    CAN_CREATE.with(Cell::get)
+}
+
+/// What stops subscriptions being shown or created, found without reading them: administrator
+/// rights and the Windows Event Collector service. (Quick: it asks the service manager.)
+fn blocker() -> Option<Page> {
+    if !crate::platform::is_elevated() {
+        return Some(Page::NotElevated);
     }
+    match subscriptions::service_state() {
+        ServiceState::Running | ServiceState::Unknown => None,
+        s => Some(Page::Service(s)),
+    }
+}
+
+/// Reads the page (on a background thread), once `blocker` has found nothing in the way.
+fn read_page() -> Page {
     match subscriptions::list() {
         Err(e) if e.is_access_denied() => Page::NotElevated,
         Err(e) => Page::Error(e.to_string()),
@@ -73,8 +90,8 @@ impl Main {
             v.set(v.get() + 1);
             v.get()
         });
-        if !crate::platform::is_elevated() {
-            self.render_subscriptions(&Page::NotElevated);
+        if let Some(page) = blocker() {
+            self.render_subscriptions(&page);
             return;
         }
         self.render_subscriptions(&Page::Reading);
@@ -84,39 +101,42 @@ impl Main {
         }
     }
 
+    /// Finds whether a subscription can be created before the page is first shown, for the
+    /// tree row's button.
+    pub fn check_subscriptions(&self) {
+        self.set_can_create_subscription(blocker().is_none());
+    }
+
+    fn set_can_create_subscription(&self, can: bool) {
+        if CAN_CREATE.replace(can) != can
+            && let Some(node) = self.nav.find_key("subscriptions")
+        {
+            node.refresh_row();
+        }
+    }
+
     fn render_subscriptions(&self, page: &Page) {
-        let message = |glyph: &str, brush: &str, text: &str, button: Option<(&str, &str)>| {
+        // InfoBars, as a log that can't be read shows (main_window.xaml), with the button beside
+        // the message.
+        let message = |severity: &str, text: &str, button: Option<(&str, &str)>| {
             let button = button.map_or(String::new(), |(name, label)| {
-                format!(
-                    r#"<Button x:Name="{name}" Content="{}" Margin="0,8,0,0" Style="{{StaticResource AccentButtonStyle}}" />"#,
-                    esc(label)
-                )
+                format!(r#"<InfoBar.ActionButton><Button x:Name="{name}" Content="{}" /></InfoBar.ActionButton>"#, esc(label))
             });
             format!(
-                r#"<Grid ColumnSpacing="10" Padding="14,12" CornerRadius="6" Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}"
-                        BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}" BorderThickness="1">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" Margin="0,3,0,0" VerticalAlignment="Top" Foreground="{{ThemeResource {brush}}}" />
-                    <StackPanel Grid.Column="1" HorizontalAlignment="Left">
-                        <TextBlock Text="{}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                        {button}
-                    </StackPanel>
-                </Grid>"#,
+                r#"<InfoBar Severity="{severity}" IsOpen="True" IsClosable="False" HorizontalAlignment="Left" Message="{}">{button}</InfoBar>"#,
                 esc(text)
             )
         };
-        let info = ("\u{E946}", "InfoBrush");
-        let warn = ("\u{E7BA}", "SystemFillColorCautionBrush");
         let mut names = Vec::new();
         let body = match page {
             Page::Reading => format!(
                 r#"<TextBlock Text="{}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
                 esc(tr!("overview.reading"))
             ),
-            Page::NotElevated => message(warn.0, warn.1, tr!("subs.admin"), Some(("Elevate", tr!("props.elevate")))),
-            Page::Service(ServiceState::NotInstalled) => message(warn.0, warn.1, tr!("subs.service.missing"), None),
-            Page::Service(_) => message(info.0, info.1, tr!("subs.service.stopped"), Some(("SetUp", tr!("subs.service.setup")))),
-            Page::Error(e) => message("\u{E783}", "SystemFillColorCriticalBrush", &tr!("subs.error", error = e), None),
+            Page::NotElevated => message("Warning", tr!("subs.admin"), Some(("Elevate", tr!("props.elevate")))),
+            Page::Service(ServiceState::NotInstalled) => message("Warning", tr!("subs.service.missing"), None),
+            Page::Service(_) => message("Informational", tr!("subs.service.stopped"), Some(("SetUp", tr!("subs.service.setup")))),
+            Page::Error(e) => message("Error", &tr!("subs.error", error = e), None),
             Page::List(list) if list.is_empty() => {
                 format!(
                     r#"<TextBlock Text="{}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
@@ -221,6 +241,9 @@ impl Main {
             }
         };
         let can_create = matches!(page, Page::List(_));
+        if !matches!(page, Page::Reading) {
+            self.set_can_create_subscription(can_create);
+        }
         let xaml = format!(
             r#"<StackPanel {{NS}} Padding="22,18,22,24" Spacing="14" MaxWidth="1200" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="2">

@@ -197,11 +197,11 @@
                                      not make, so they are left out of the accessibility tree; the row's
                                      context menu has the same commands for the keyboard. -->
                                 <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="0,0,-4,0">
-                                    <Button x:Name="Act1" Style="{StaticResource RowButton}" Visibility="{Binding [Act1Vis]}"
+                                    <Button x:Name="Act1" Style="{StaticResource RowButton}" Visibility="{Binding [Act1Vis]}" IsEnabled="{Binding [Act1On]}"
                                             ToolTipService.ToolTip="{Binding [Act1Tip]}" AutomationProperties.AccessibilityView="Raw">
                                         <TextBlock Text="{Binding [Act1]}" Style="{StaticResource Glyph}" FontSize="12" />
                                     </Button>
-                                    <Button x:Name="Act2" Style="{StaticResource RowButton}" Visibility="{Binding [Act2Vis]}"
+                                    <Button x:Name="Act2" Style="{StaticResource RowButton}" Visibility="{Binding [Act2Vis]}" IsEnabled="{Binding [Act2On]}"
                                             ToolTipService.ToolTip="{Binding [Act2Tip]}" AutomationProperties.AccessibilityView="Raw">
                                         <TextBlock Text="{Binding [Act2]}" Style="{StaticResource Glyph}" FontSize="12" />
                                     </Button>

@@ -62,6 +62,14 @@ pub enum NodeAction {
     Subscribe,
 }
 
+impl NodeAction {
+    /// Whether the command can be used now: a subscription can be created only when the
+    /// Subscriptions page's Create button is enabled.
+    pub fn enabled(self) -> bool {
+        self != NodeAction::Subscribe || crate::subscriptions::can_create()
+    }
+}
+
 pub struct Node {
     pub id: i64,
     pub kind: NodeKind,
@@ -270,6 +278,12 @@ impl Node {
         self.update("Opacity", bbox(if self.enabled.get() { 1.0f64 } else { 0.55 }));
         self.update("ChevronVis", vis(self.has_children()));
         self.update("Say", bstr(&self.say()));
+        self.update("Act1On", bbox(self.action_enabled(0)));
+        self.update("Act2On", bbox(self.action_enabled(1)));
+    }
+
+    fn action_enabled(&self, i: usize) -> bool {
+        self.actions().get(i).is_some_and(|(a, ..)| a.enabled())
     }
 
     fn update(&self, key: &str, value: IInspectable) {
@@ -286,9 +300,11 @@ impl Node {
                 ("Act1", bstr(act(0).map_or("", |a| a.0))),
                 ("Act1Tip", bstr(act(0).map_or("", |a| a.1))),
                 ("Act1Vis", vis(act(0).is_some())),
+                ("Act1On", bbox(self.action_enabled(0))),
                 ("Act2", bstr(act(1).map_or("", |a| a.0))),
                 ("Act2Tip", bstr(act(1).map_or("", |a| a.1))),
                 ("Act2Vis", vis(act(1).is_some())),
+                ("Act2On", bbox(self.action_enabled(1))),
                 ("Id", bbox(self.id)),
                 ("Name", bstr(&self.name())),
                 ("Indent", bbox(Thickness { Left: self.depth as f64 * 14.0, Top: 0.0, Right: 0.0, Bottom: 0.0 })),
@@ -466,7 +482,9 @@ impl Main {
                     match part.as_str() {
                         "Chevron" => m.toggle_node(&node),
                         part => {
-                            if let Some((action, ..)) = node.actions().get(if part == "Act1" { 0 } else { 1 }) {
+                            if let Some((action, ..)) = node.actions().get(if part == "Act1" { 0 } else { 1 })
+                                && action.enabled()
+                            {
                                 m.node_action(*action);
                             }
                         }
