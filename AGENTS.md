@@ -96,12 +96,19 @@ whole markup, so check the log.
 `platform/`, never inline in UI code. New settings get a constant in `settings::key`.
 The engine (`core/`) never depends on the app.
 
+**Reuse.** Look for a helper before writing one: `xaml` (`find` from any element,
+`visibility`, `text_of`/`set_text`, `checked`/`set_checked`), `strings` (`number`, `size`),
+`commands::menus` (`menu`, `add`, `text_item`, `text_toggle`, `show_under`), `rt::slot` for
+vtable calls, `evtcore::wevt` (`wz`, `from_wide`, `from_wide_ptr`, `buffer_call`,
+`utf16_file`). Scripts dot-source `tools/build/msvc.ps1` (`Add-CargoToPath`, `Get-HostArch`,
+`Assert-Msvc`).
+
 **Errors.** `unwrap`/`expect` only for our own static markup and names (a failure is a bug in
 this repository, found on first run). Anything that depends on the system, a file or the user
 returns a `Result` and ends in a dialog or the status bar.
 
 **Unsafe.** Only for Win32 and WinRT calls, kept in `platform/`, `a11y`, `rt`, `settings`,
-`strings` and the engine (two more: `main` initialises WinRT, `window` sets the resize cursor). Calls through a vtable need the IID and slot from the metadata
+`strings` and the engine (two more: `main` initialises WinRT, `window` sets the resize cursor). Calls through a vtable (`rt::slot`) need the IID and slot from the metadata
 (`tools\winmd-interface.ps1`), in a comment.
 
 **Windows' own values and names.** Constants, structures, flags and error codes come from
