@@ -12,7 +12,7 @@ use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, UIElement, Visib
 use crate::rt::{self, Local};
 use crate::strings;
 use crate::window::{Main, app};
-use crate::xaml::{find, load};
+use crate::xaml::{checked, find, load, visibility};
 
 const DETAILS: &str = include_str!("markup/details.xaml");
 
@@ -212,10 +212,10 @@ impl DetailsView {
         self.tab.set(i);
         let has = self.shown.borrow().is_some();
         for (n, (tab, pane)) in self.tabs.iter().zip(&self.panes).enumerate() {
-            if tab.IsChecked().unwrap_or(false) != (n == i) {
+            if checked(tab) != (n == i) {
                 let _ = tab.SetIsChecked(Some(n == i));
             }
-            let _ = pane.SetVisibility(if n == i && has { Visibility::Visible } else { Visibility::Collapsed });
+            let _ = pane.SetVisibility(visibility(n == i && has));
         }
         if i > 0 {
             self.ensure_xml();
@@ -256,7 +256,7 @@ impl DetailsView {
                 2 => class == 4,
                 _ => class == 5,
             };
-            let _ = i.SetVisibility(if on { Visibility::Visible } else { Visibility::Collapsed });
+            let _ = i.SetVisibility(visibility(on));
         }
         let _ = self.icons[0].SetText(&HSTRING::from(if class == 1 { "\u{EB90}" } else { "\u{E783}" }));
         set(&self.title, &tr!("details.title", id = e.event_id, source = e.provider));
@@ -287,7 +287,7 @@ impl DetailsView {
         for (t, v) in self.fields.iter().zip(fields.iter()) {
             set(t, v);
         }
-        let corr = if e.activity.is_some() { Visibility::Visible } else { Visibility::Collapsed };
+        let corr = visibility(e.activity.is_some());
         let _ = self.correlation_label.SetVisibility(corr);
         let _ = self.fields[12].SetVisibility(corr);
         for b in [&self.copy, &self.open, &self.copilot] {

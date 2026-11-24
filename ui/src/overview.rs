@@ -20,7 +20,7 @@ use crate::settings;
 use crate::strings;
 use crate::table::{Base, Current};
 use crate::window::{Main, app};
-use crate::xaml::{self, Row, esc, find, load};
+use crate::xaml::{self, Row, esc, find, load, visibility};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Panel {
@@ -182,10 +182,9 @@ impl Main {
         }
         self.overview.panel.set(panel);
         self.apply_preview_layout();
-        let v = |b: bool| if b { Visibility::Visible } else { Visibility::Collapsed };
-        let _ = self.table.scroller.SetVisibility(v(panel == Panel::Table));
-        let _ = self.overview.folder_panel.SetVisibility(v(panel == Panel::Folder));
-        let _ = self.overview.overview_panel.SetVisibility(v(matches!(panel, Panel::Overview | Panel::Subscriptions)));
+        let _ = self.table.scroller.SetVisibility(visibility(panel == Panel::Table));
+        let _ = self.overview.folder_panel.SetVisibility(visibility(panel == Panel::Folder));
+        let _ = self.overview.overview_panel.SetVisibility(visibility(matches!(panel, Panel::Overview | Panel::Subscriptions)));
         let _ = self.content_message.SetVisibility(Visibility::Collapsed);
         self.show_notice(None);
         if panel != Panel::Table {

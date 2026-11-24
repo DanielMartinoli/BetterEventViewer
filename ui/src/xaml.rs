@@ -8,8 +8,10 @@ use std::collections::BTreeMap;
 
 use windows_collections::IObservableMap;
 use windows_core::{HSTRING, IInspectable, Interface, Result};
-use winui3::Microsoft::UI::Xaml::FrameworkElement;
+use winui3::Microsoft::UI::Xaml::Controls::Primitives::ToggleButton;
+use winui3::Microsoft::UI::Xaml::Controls::TextBox;
 use winui3::Microsoft::UI::Xaml::Markup::XamlReader;
+use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
 
 pub const NS: &str =
     r#"xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml""#;
@@ -23,9 +25,34 @@ pub fn load<T: Interface>(xaml: &str) -> Result<T> {
     XamlReader::Load(&HSTRING::from(markup.as_str())).inspect_err(|e| crate::log(&format!("XAML: {e:?}\n{markup}")))?.cast()
 }
 
+/// Visible when `on`, otherwise collapsed.
+pub fn visibility(on: bool) -> Visibility {
+    if on { Visibility::Visible } else { Visibility::Collapsed }
+}
+
 /// Finds a named element in `root`'s name scope.
 pub fn find<T: Interface>(root: &FrameworkElement, name: &str) -> T {
     root.FindName(&HSTRING::from(name)).and_then(|e| e.cast()).unwrap_or_else(|e| panic!("element {name} not found: {e:?}"))
+}
+
+/// The text in a text box.
+pub fn text_of(b: &TextBox) -> String {
+    b.Text().map(|s| s.to_string_lossy()).unwrap_or_default()
+}
+
+pub fn set_text(b: &TextBox, s: &str) {
+    let _ = b.SetText(&HSTRING::from(s));
+}
+
+/// Whether a check box, radio button or other toggle is on.
+pub fn checked(c: &impl Interface) -> bool {
+    c.cast::<ToggleButton>().and_then(|t| t.IsChecked()).unwrap_or(false)
+}
+
+pub fn set_checked(c: &impl Interface, v: bool) {
+    if let Ok(t) = c.cast::<ToggleButton>() {
+        let _ = t.SetIsChecked(Some(v));
+    }
 }
 
 use crate::a11y::Slots;

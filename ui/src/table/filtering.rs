@@ -8,6 +8,7 @@ use crate::rt::{self};
 use crate::settings;
 use crate::strings::{self, number as thousands};
 use crate::window::{Main, app};
+use crate::xaml::{text_of, visibility};
 use evtcore::EventRecord;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -181,7 +182,7 @@ impl Main {
             if m.table.search_version.get() != v {
                 return;
             }
-            let text = m.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default();
+            let text = text_of(&m.search);
             *m.table.search.borrow_mut() = Search::parse_with(&text, m.table.search_options.get());
             *m.table.applied_text.borrow_mut() = text.clone();
             m.apply_filter(false);
@@ -241,7 +242,7 @@ impl Main {
         let compact = self.compact.get().chips;
         for (i, t) in self.table.chip_counts.iter().enumerate() {
             let _ = t.SetText(&HSTRING::from(thousands(counts[i + 1])));
-            let _ = t.SetVisibility(if compact { Visibility::Collapsed } else { Visibility::Visible });
+            let _ = t.SetVisibility(visibility(!compact));
         }
         for (i, chip) in self.table.chips.iter().enumerate() {
             let tip = if compact {
@@ -254,7 +255,7 @@ impl Main {
         for (i, chip) in self.table.chips.iter().enumerate() {
             let on = self.table.levels.get() & (1 << (i + 1)) != 0;
             let any = counts[i + 1] > 0 || on;
-            let _ = chip.SetVisibility(if any { Visibility::Visible } else { Visibility::Collapsed });
+            let _ = chip.SetVisibility(visibility(any));
             // The chip shows an icon and a number: its name says the level and the count.
             a11y::set_name(chip, &trn!("chip.name", counts[i + 1], level = strings::level(i + 1)));
         }
@@ -304,7 +305,7 @@ impl Main {
             let _ = self.content_message.SetVisibility(Visibility::Collapsed);
             return;
         }
-        let text = self.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default();
+        let text = text_of(&self.search);
         let msg = if total == 0 {
             tr!("empty.none").to_string()
         } else if !text.trim().is_empty() {
@@ -339,7 +340,7 @@ impl Main {
         self.table.search_options.set(options);
         settings::set_bool(settings::key::SEARCH_MATCH_CASE, options.match_case);
         settings::set_bool(settings::key::SEARCH_WHOLE_WORD, options.whole_word);
-        let text = self.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default();
+        let text = text_of(&self.search);
         *self.table.search.borrow_mut() = Search::parse_with(&text, options);
         *self.table.applied_text.borrow_mut() = text.clone();
         self.table.step_text.borrow_mut().clear();
@@ -353,7 +354,7 @@ impl Main {
     /// each further Enter the next one (wrapping at the end); `forward` false goes back.
     /// Focus stays where it is, so Enter can be pressed again.
     pub fn search_step(&self, forward: bool) {
-        let text = self.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default();
+        let text = text_of(&self.search);
         if text.trim().is_empty() {
             self.focus_search();
             return;

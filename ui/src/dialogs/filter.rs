@@ -1,10 +1,10 @@
 //! Filter Current Log, Create Custom View and Edit Custom View: one dialog with a Filter tab
 //! (the fields of `evtcore::filter::Filter`) and an XML tab (the query, editable by hand).
 
-use super::{Dialogs, FilterResult, checked, focus_select, set_checked, set_text, text_of};
+use super::{Dialogs, FilterResult, focus_select};
 use crate::rt::{self, Local};
 use crate::strings;
-use crate::xaml::{esc, find, load};
+use crate::xaml::{checked, esc, find, load, set_checked, set_text, text_of, visibility};
 use evtcore::filter::{Filter, Logged, level};
 use std::rc::Rc;
 use windows_core::{HSTRING, Interface};
@@ -187,7 +187,7 @@ impl Dialogs {
             let (error, error_row) = (error.clone(), error_row.clone());
             Rc::new(move |e: Option<&str>| {
                 let _ = error.SetText(&HSTRING::from(e.unwrap_or("")));
-                let _ = error_row.SetVisibility(if e.is_some() { Visibility::Visible } else { Visibility::Collapsed });
+                let _ = error_row.SetVisibility(visibility(e.is_some()));
                 if let Some(e) = e {
                     crate::a11y::announce(&error, e, "error", true);
                 }
@@ -197,7 +197,7 @@ impl Dialogs {
         let show_range = {
             let (from, to) = (from.clone(), to.clone());
             Rc::new(move |on: bool| {
-                let v = if on { Visibility::Visible } else { Visibility::Collapsed };
+                let v = visibility(on);
                 let _ = from.SetVisibility(v);
                 let _ = to.SetVisibility(v);
             })
@@ -384,8 +384,8 @@ impl Dialogs {
                         }
                     }
                 }
-                let _ = filter_pane.SetVisibility(if tab == 0 { Visibility::Visible } else { Visibility::Collapsed });
-                let _ = xml_pane.SetVisibility(if tab == 1 { Visibility::Visible } else { Visibility::Collapsed });
+                let _ = filter_pane.SetVisibility(visibility(tab == 0));
+                let _ = xml_pane.SetVisibility(visibility(tab == 1));
                 for (i, t) in tabs.iter().enumerate() {
                     if checked(t) != (i == tab) {
                         set_checked(t, i == tab);
@@ -410,8 +410,8 @@ impl Dialogs {
                 let _ = xml.SetIsReadOnly(!on);
                 // Edited in the TextBox; shown highlighted again, as edited, when it is not.
                 if let Some(v) = &xml_view {
-                    let v_on = if on { Visibility::Collapsed } else { Visibility::Visible };
-                    let _ = xml.SetVisibility(if on { Visibility::Visible } else { Visibility::Collapsed });
+                    let v_on = visibility(!on);
+                    let _ = xml.SetVisibility(visibility(on));
                     let _ = xml_frame.SetVisibility(v_on);
                     if !on {
                         v.set_text(&text_of(&xml));

@@ -5,14 +5,14 @@ use super::{Col, ColState};
 use crate::rt::{self, bbox, bstr, unbox_i64};
 use crate::strings::{self};
 use crate::window::{Main, ROW_HEIGHT, app, splitter};
-use crate::xaml::{self, Row, esc, find, load};
+use crate::xaml::{self, Row, esc, find, load, visibility};
 use evtcore::{EventRecord, time};
 use std::collections::HashMap;
 use windows::System::VirtualKey;
 use windows_core::{IInspectable, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::Primitives::ScrollBar;
 use winui3::Microsoft::UI::Xaml::Controls::{Button, Grid, ListBox, Orientation};
-use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement, Visibility};
+use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement};
 
 fn guid_text(g: Option<u128>) -> String {
     g.map(evtcore::wevt::format_guid).unwrap_or_default()
@@ -283,7 +283,7 @@ impl Main {
 
     fn make_row(&self, idx: u32, e: &EventRecord) -> Row {
         let class = e.level_class();
-        let vis = |b: bool| bbox(if b { Visibility::Visible } else { Visibility::Collapsed });
+        let vis = |b: bool| bbox(visibility(b));
         let (msg, opacity) = self.message_cell(e);
         let time = self.format_time(e.time);
         xaml::row(&[

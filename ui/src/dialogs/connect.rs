@@ -1,8 +1,8 @@
 //! Connect to Another Computer: the computer's name, and whether to connect as another user.
 
-use super::{Dialogs, checked, focus_select, set_text, text_of};
+use super::{Dialogs, focus_select};
 use crate::rt::{self, Local};
-use crate::xaml::{find, load};
+use crate::xaml::{checked, find, load, set_text, text_of};
 use windows_core::Interface;
 use winui3::Microsoft::UI::Xaml::Controls::{Button, CheckBox, ContentDialogResult, StackPanel, TextBox};
 use winui3::Microsoft::UI::Xaml::FrameworkElement;

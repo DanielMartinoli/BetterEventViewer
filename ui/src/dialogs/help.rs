@@ -4,12 +4,12 @@
 use super::Dialogs;
 use crate::rt::{self, Local};
 use crate::strings;
-use crate::xaml::{esc, find, load};
+use crate::xaml::{esc, find, load, visibility};
 use std::cell::Cell;
 use std::rc::Rc;
 use windows_core::Interface;
 use winui3::Microsoft::UI::Xaml::Controls::{HyperlinkButton, RadioButton, ScrollViewer};
-use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement, Visibility};
+use winui3::Microsoft::UI::Xaml::{FrameworkElement, UIElement};
 
 /// What to type in the search box (its examples are translated).
 const MONO: &str = r#"FontFamily="Cascadia Mono, Consolas" FontSize="13""#;
@@ -197,7 +197,7 @@ impl Dialogs {
             // Checked rather than Click: the arrow keys select tabs too.
             rt::keep(t.Checked(move |_, _| {
                 for (n, p) in panes.get().iter().enumerate() {
-                    let _ = p.SetVisibility(if n == i { Visibility::Visible } else { Visibility::Collapsed });
+                    let _ = p.SetVisibility(visibility(n == i));
                 }
                 // The scroll area is the tab's page: it has the tab's name, and starts at the top.
                 crate::a11y::set_name(scroller.get(), tr!(["help.title", "cmdline.title", "about.title"][i]));

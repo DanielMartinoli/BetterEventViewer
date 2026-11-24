@@ -39,26 +39,6 @@ pub struct Dialogs {
     open: Cell<bool>,
 }
 
-fn text_of(b: &TextBox) -> String {
-    b.Text().map(|s| s.to_string_lossy()).unwrap_or_default()
-}
-
-fn set_text(b: &TextBox, s: &str) {
-    let _ = b.SetText(&HSTRING::from(s));
-}
-
-fn checked(c: &impl Interface) -> bool {
-    use winui3::Microsoft::UI::Xaml::Controls::Primitives::ToggleButton;
-    c.cast::<ToggleButton>().and_then(|t| t.IsChecked()).unwrap_or(false)
-}
-
-fn set_checked(c: &impl Interface, v: bool) {
-    use winui3::Microsoft::UI::Xaml::Controls::Primitives::ToggleButton;
-    if let Ok(t) = c.cast::<ToggleButton>() {
-        let _ = t.SetIsChecked(Some(v));
-    }
-}
-
 fn focus_select(b: &TextBox) {
     let _ = b.Focus(FocusState::Programmatic);
     let _ = b.SelectAll();

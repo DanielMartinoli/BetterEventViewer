@@ -12,13 +12,13 @@ use windows::System::VirtualKey;
 use windows_collections::IObservableVector;
 use windows_core::{HSTRING, IInspectable, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{Control, ListBox, TextBox};
-use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, Thickness, Visibility};
+use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, Thickness};
 
 use crate::rt::{self, bbox, bstr, unbox_i64};
 use crate::settings;
 use crate::strings;
 use crate::window::{Main, app};
-use crate::xaml::{self, Row, find};
+use crate::xaml::{self, Row, find, visibility};
 
 /// The local root node's key name. Keys are not display text: this one is kept as it was
 /// first written, so the folders saved as expanded still match.
@@ -92,7 +92,7 @@ thread_local! {
 }
 
 fn vis(v: bool) -> IInspectable {
-    bbox(if v { Visibility::Visible } else { Visibility::Collapsed })
+    bbox(visibility(v))
 }
 
 /// A count with the user's digit grouping.
@@ -631,7 +631,7 @@ impl Main {
     /// Rebuilds the visible rows from the tree, the search text and the view options.
     pub fn rebuild_flat(&self) {
         let Some(root) = self.nav.root.borrow().clone() else { return };
-        let query = self.nav.search.Text().map(|s| s.to_string_lossy()).unwrap_or_default().trim().to_lowercase();
+        let query = xaml::text_of(&self.nav.search).trim().to_lowercase();
         let hide_empty = self.nav.hide_empty.get();
         let mut out = Vec::new();
         fn visible(node: &Rc<Node>, hide_empty: bool) -> bool {
