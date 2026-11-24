@@ -1,6 +1,7 @@
 //! The standard Windows dialogs: Open and Save (IFileDialog), Select Computer (the directory
 //! object picker) and the Windows Security credential prompt. Each blocks until it is closed.
 
+use crate::rt::slot;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
@@ -67,13 +68,9 @@ pub fn pick_file_typed(
 
 type Raw = *mut core::ffi::c_void;
 
-unsafe fn vtbl(p: Raw) -> *const *const core::ffi::c_void {
-    unsafe { *(p as *const *const *const core::ffi::c_void) }
-}
-
 unsafe fn release(p: Raw) {
     unsafe {
-        let f: unsafe extern "system" fn(Raw) -> u32 = std::mem::transmute(*vtbl(p).add(2));
+        let f: unsafe extern "system" fn(Raw) -> u32 = std::mem::transmute(slot(p, 2));
         f(p);
     }
 }
@@ -117,9 +114,8 @@ pub fn pick_computer(owner: isize) -> Result<Option<String>, String> {
         init.cbSize = size_of::<DSOP_INIT_INFO>() as u32;
         init.cDsScopeInfos = 1;
         init.aDsScopeInfos = &mut scope;
-        let v = vtbl(picker);
-        let initialize: unsafe extern "system" fn(Raw, *mut DSOP_INIT_INFO) -> i32 = std::mem::transmute(*v.add(INITIALIZE));
-        let invoke: unsafe extern "system" fn(Raw, isize, *mut Raw) -> i32 = std::mem::transmute(*v.add(INVOKE_DIALOG));
+        let initialize: unsafe extern "system" fn(Raw, *mut DSOP_INIT_INFO) -> i32 = std::mem::transmute(slot(picker, INITIALIZE));
+        let invoke: unsafe extern "system" fn(Raw, isize, *mut Raw) -> i32 = std::mem::transmute(slot(picker, INVOKE_DIALOG));
         let hr = initialize(picker, &mut init);
         if hr < 0 {
             release(picker);
@@ -143,8 +139,7 @@ pub fn pick_computer(owner: isize) -> Result<Option<String>, String> {
             tymed: TYMED_HGLOBAL as u32,
         };
         let mut medium: STGMEDIUM = std::mem::zeroed();
-        let get_data: unsafe extern "system" fn(Raw, *mut FORMATETC, *mut STGMEDIUM) -> i32 =
-            std::mem::transmute(*vtbl(data).add(GET_DATA));
+        let get_data: unsafe extern "system" fn(Raw, *mut FORMATETC, *mut STGMEDIUM) -> i32 = std::mem::transmute(slot(data, GET_DATA));
         let hr = get_data(data, &mut format, &mut medium);
         let mut result = None;
         if hr >= 0 {

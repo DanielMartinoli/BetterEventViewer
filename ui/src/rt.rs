@@ -277,3 +277,23 @@ pub fn unbox_bool(v: &IInspectable) -> Option<bool> {
 pub fn unbox_i64(v: &IInspectable) -> Option<i64> {
     v.cast::<IReference<i64>>().and_then(|r| r.Value()).ok()
 }
+
+// ---------------------------------------------------------------------------------------------
+// Interfaces the projection lacks
+// ---------------------------------------------------------------------------------------------
+
+/// The vtable of a WinRT interface known only by its IID (`define_interface!`): its methods
+/// are called by slot, with the IID and slots from the metadata (`tools/winmd-interface.ps1`).
+#[repr(C)]
+pub struct Slots {
+    base: windows_core::IInspectable_Vtbl,
+}
+
+/// The function in slot `index` of a COM or WinRT object's vtable (IUnknown 0-2, IInspectable
+/// 3-5, then the interface's methods in order), to be transmuted to its signature.
+///
+/// # Safety
+/// `this` must be a live interface pointer whose vtable has more than `index` slots.
+pub unsafe fn slot(this: *mut std::ffi::c_void, index: usize) -> *const std::ffi::c_void {
+    unsafe { *(*(this as *const *const *const std::ffi::c_void)).add(index) }
+}
