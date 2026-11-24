@@ -492,6 +492,7 @@ impl Main {
             self.set_text(&self.status_right, tr!("app.notelevated"));
             let _ = ToolTipService::SetToolTip(&self.status_right, &bstr(tr!("app.notelevated.tip")));
         }
+        self.check_subscriptions();
         self.load_tree().await;
         self.open_startup().await;
     }

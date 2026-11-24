@@ -5,7 +5,7 @@
 //! commands are"). Menu texts are string-table keys; `&` in a text marks its access key.
 
 use super::CopyFormat;
-use crate::nav::{Node, NodeKind};
+use crate::nav::{Node, NodeAction, NodeKind};
 use crate::overview::Panel;
 use crate::platform::{self};
 use crate::rt::{self, Local};
@@ -313,7 +313,12 @@ impl Main {
                 }
             }
             NodeKind::Subscriptions => {
-                add(&items, &item("menu.subs.create", true, None, || rt::spawn(async { app().create_subscription().await })));
+                add(
+                    &items,
+                    &item("menu.subs.create", NodeAction::Subscribe.enabled(), None, || {
+                        rt::spawn(async { app().create_subscription().await })
+                    }),
+                );
             }
             NodeKind::Folder => {}
         }
