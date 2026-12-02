@@ -26,9 +26,9 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
    `Package/Identity/Name`, `Package/Identity/Publisher` and
    `Package/Properties/PublisherDisplayName` into `ui/packaging/store-identity.json`.
 3. **Choose the version.** A Store package's version can't start with 0 and must end in `.0`
-   (the last number is the Store's own). The app is 0.1.0 today, so either set `version` in
-   `Cargo.toml` to 1.0.0, or pass `-Version 1.0.0.0` to `package.ps1`. Every later
-   submission needs a higher version.
+   (the last number is the Store's own). It comes from `version` in `Cargo.toml` (1.0.0 for
+   the first Store release), so the app, its About dialog, the exe and the package agree.
+   Every later submission needs a higher version.
 4. **Build the Store bundle.**
 
    ```powershell
@@ -41,9 +41,7 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
    publishes it.
 5. **Publish the privacy policy.** The website in `site/` publishes it at `privacy.html`, rendered
    from `PRIVACY.md` (`.github/workflows/pages.yml`, on every push to main that changes them).
-   Turn it on once: the repository's Settings > Pages > Source: GitHub Actions. A Pages site is
-   always public; publishing one from a private repository needs a paid GitHub plan. The
-   addresses are https://danielmartinoli.github.io/BetterEventViewer/privacy.html (the privacy
+   Pages is on (Settings > Pages > Source: GitHub Actions). The addresses are https://danielmartinoli.github.io/BetterEventViewer/privacy.html (the privacy
    policy URL) and https://danielmartinoli.github.io/BetterEventViewer/ (the website).
 6. **Fill in the submission** (below), upload the bundle under Packages, and submit.
 
