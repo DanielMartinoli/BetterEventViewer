@@ -14,6 +14,8 @@
     a registered copy).
 .PARAMETER Only
     The checks to run (security, properties, enable, clear, task, subscriptions); all by default.
+.PARAMETER Bundle
+    The bundle to test, such as the Store one in dist\store; by default the newest in dist.
 .PARAMETER Keep
     Leave the sandbox running afterwards (sbx stop ends it).
 .EXAMPLE
@@ -42,14 +44,22 @@ $signtool = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.windows.sd
     Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 if (-not $signtool) { throw 'signtool not found: package.ps1 downloads it with the SDK build tools.' }
 
-# Sign a copy, with a certificate whose subject is the package's publisher.
+# Sign a copy, with a certificate whose subject is the package's publisher: CN=BetterEventViewer
+# for a test build, the Store's publisher for a -Store one.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [System.IO.Compression.ZipFile]::OpenRead($Bundle)
+try {
+    $reader = New-Object System.IO.StreamReader($zip.GetEntry('AppxMetadata/AppxBundleManifest.xml').Open())
+    $publisher = ([xml]$reader.ReadToEnd()).Bundle.Identity.Publisher
+    $reader.Dispose()
+} finally { $zip.Dispose() }
 $work = Join-Path $repo 'target\sandbox'
 New-Item -ItemType Directory -Force $work | Out-Null
 $signed = Join-Path $work (Split-Path $Bundle -Leaf)
 Copy-Item $Bundle $signed -Force
 $cer = Join-Path $work 'test.cer'
 $pfx = Join-Path $work 'test.pfx'
-$cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=BetterEventViewer' -KeyUsage DigitalSignature `
+$cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
     -FriendlyName 'BetterEventViewer sandbox test (temporary)' -CertStoreLocation Cert:\CurrentUser\My `
     -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') -NotAfter (Get-Date).AddDays(1)
 $password = [guid]::NewGuid().ToString('N')
