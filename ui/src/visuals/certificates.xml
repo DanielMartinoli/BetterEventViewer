@@ -1,0 +1,60 @@
+<!-- Certificates: the CAPI2 log, grouped by certificate. That log records every certificate
+     Windows builds a chain for or checks, with the result; it is off until someone turns it
+     on, and busy when it is on. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-CAPI2/Operational" />
+
+  <!-- 11: a chain was built. 30: it was checked against a policy (SSL, Authenticode…).
+       41: revocation was checked. Each follows a start event (10, 40) without a result.
+       90 lists several certificates in one event, and is left out. -->
+  <Events ids="11,30,41" last="1h" />
+
+  <!-- Each event's data is one element under UserData, named for what was done
+       (CertGetCertificateChain…): hence "*". Its Certificate child is the certificate the
+       operation was about; the chain's other certificates are deeper. -->
+  <Field name="Subject" path="UserData/*/Certificate/@subjectName" />
+  <!-- The certificate's SHA-1 thumbprint as a file name: what tells two certificates apart. -->
+  <Field name="Certificate" path="UserData/*/Certificate/@fileRef" />
+  <!-- 0, or an error code in hexadecimal without 0x. -->
+  <Field name="Result" path="UserData/*/Result/@value" as="hresult">
+    <Value is="0" text="$(result.ok)" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Process" path="UserData/*/EventAuxInfo/@ProcessName" />
+  <Field name="Check" of="EventID">
+    <Value is="11" text="$(check.chain)" />
+    <Value is="30" text="$(check.policy)" />
+    <Value is="41" text="$(check.revocation)" />
+  </Field>
+
+  <!-- One row per certificate. Failed checks are logged as Error, so a count of bad rows
+       is a count of failures. -->
+  <Groups name="Certificates" of="events" by="Certificate">
+    <First name="Subject" field="Subject" />
+    <Count name="Checks" />
+    <Count name="Failed" tone="bad" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(certificates)" count="Certificates" />
+      <Tile label="$(checks)" count="events" />
+      <Tile label="$(failed)" count="events" tone="bad" />
+    </Tiles>
+    <!-- Certificates with failures first, then the most checked. -->
+    <Table of="Certificates" sort="Failed desc, Checks desc">
+      <Column field="Subject" label="$(col.subject)" />
+      <Column field="Checks" label="$(checks)" />
+      <Column field="Failed" label="$(failed)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <!-- A certificate opens to its checks, newest first. -->
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Check" />
+        <Column field="Result" />
+        <Column field="Process" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

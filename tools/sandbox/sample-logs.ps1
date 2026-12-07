@@ -5,7 +5,8 @@
     Never run this on a real PC: it turns logs on and writes events. Everything in the samples is
     made up or public (example.com, a made-up enrollment), so they can be shown and shared.
 
-    - DNS client: turns the log on and looks up example names (found, not found, both address types).
+    - DNS client: turns the log on and looks up example names (found, not found, both address types,
+      and answered from the cache).
     - CAPI2: turns the log on, then checks a web site's certificate, a signed file and a certificate
       nothing trusts.
     - Device management: a sandbox is not enrolled, so it has no syncs. This writes sync events
@@ -36,6 +37,25 @@ Resolve-DnsName example.com -Type A -DnsOnly -ErrorAction SilentlyContinue | Out
 try { Note "GetHostAddresses example.org: $(([System.Net.Dns]::GetHostAddresses('example.org')).Count)" } catch { Note "GetHostAddresses failed: $_" }
 try { [System.Net.Dns]::GetHostAddresses('missing.example.org') | Out-Null } catch { Note 'GetHostAddresses missing.example.org failed, as meant' }
 
+# DNS: answers from the cache. The sandbox's own DNS server gives every answer a time to live
+# of 0, so nothing above was kept. Two ways to get a hit:
+# - a name in the hosts file, which Windows keeps in the cache;
+# - a public server (its answers have a real time to live), then the same name twice. Each
+#   ping is its own process, as two apps asking would be.
+Add-Content "$env:WINDIR\System32\drivers\etc\hosts" "`n192.0.2.10 hosts.example.net"
+Start-Sleep -Seconds 2
+$r = Resolve-DnsName hosts.example.net -Type A -ErrorAction SilentlyContinue
+Note "lookup hosts.example.net (hosts file): $(@($r).Count) records"
+$adapter = (Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object ServerAddresses | Select-Object -First 1).InterfaceIndex
+Set-DnsClientServerAddress -InterfaceIndex $adapter -ServerAddresses 1.1.1.1
+Clear-DnsClientCache
+foreach ($i in 1, 2) {
+    ping -n 1 example.org | Out-Null
+    Start-Sleep -Seconds 1
+    Note "ping $i of example.org: in the cache afterwards: $(@(Get-DnsClientCache -Name example.org -ErrorAction SilentlyContinue).Count) records"
+}
+Set-DnsClientServerAddress -InterfaceIndex $adapter -ResetServerAddresses
+
 # CAPI2: a web site's chain, a signed file, and a certificate nothing trusts.
 try { $w = Invoke-WebRequest https://example.com -UseBasicParsing -TimeoutSec 30; Note "https example.com: $($w.StatusCode)" } catch { Note "https example.com failed: $_" }
 Note "signature: $((Get-AuthenticodeSignature "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe").Status)"
@@ -45,7 +65,7 @@ Note "untrusted chain builds: $($chain.Build($c)); status: $(($chain.ChainStatus
 Start-Sleep -Seconds 2
 
 # The DNS sample keeps only the lookups made here: the sandbox's own are left out.
-$mine = (($names + 'missing.example.org') | ForEach-Object { "Data[@Name='QueryName']='$_'" }) -join ' or '
+$mine = (($names + 'missing.example.org' + 'hosts.example.net') | ForEach-Object { "Data[@Name='QueryName']='$_'" }) -join ' or '
 wevtutil epl $dns "$Out\dns.evtx" /ow:true "/q:*[EventData[$mine]]"
 wevtutil epl $capi "$Out\capi2.evtx" /ow:true
 Note "dns.evtx: $((Get-WinEvent -Path "$Out\dns.evtx" | Measure-Object).Count) events; capi2.evtx: $((Get-WinEvent -Path "$Out\capi2.evtx" | Measure-Object).Count) events"

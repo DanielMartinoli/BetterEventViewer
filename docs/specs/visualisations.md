@@ -1,6 +1,6 @@
 # Visualisations: a spec for review
 
-Status: **draft, nothing built**. Step 0 (measuring, sample logs) is done: see [Step 0 results](#step-0-results). For version 1.1.
+Status: **draft; step 1 under way** (the engine is built and tested, the tab is not). Step 0 (measuring, sample logs) is done: see [Step 0 results](#step-0-results). For version 1.1.
 
 ## Summary
 
@@ -24,12 +24,13 @@ maintained by the people and agents who work on the app.
 | Text | Each definition has its own .resw in each language folder (`ui/Strings/<language>/Visualisations/`), read by the app's string loader; keys are local to the definition, then the app's table. Not a separate format: see [Where the text is](#where-the-text-is). |
 | DNS lookups | Grouped by domain name, not drawn as lanes: every event in that log is Information, so its levels tell nothing, and the name is what you troubleshoot by. Three levels: a name opens to its lookups, a lookup to what happened during it (the cache, each server asked and its answer). |
 | Device management samples | There is no enrolled device to take a log from. Sample events are generated in Windows Sandbox, under the provider's own identity; that works (see Testing). |
+| First cases | Six: DNS lookups, certificates, scheduled tasks, device policy syncs, Group Policy, boot performance. The last three were added on 2026-12-07; their event IDs and fields are read from the providers' manifests, and their real order is checked when their samples are made. |
 | The Overview | A future goal: it moves to this engine after 1.1, not in it. |
 
 ## Goals
 
 - One engine, many logs: adding a visualisation for a log means writing a definition, not Rust.
-- Cover the three first cases (below) without special cases in the engine.
+- Cover the six first cases (below) without special cases in the engine.
 - The same look, keyboard use, screen reader support and theming as the rest of the app, for
   every definition, because the app draws everything.
 - A definition reads top to bottom as a description of the visualisation, so the next person
@@ -168,7 +169,7 @@ A complete example, the DNS lookups case:
       <Column field="Slowest" label="$(col.slowest)" />
       <Column field="LastSeen" label="$(col.last)" />
       <!-- A name opens to its lookups, newest first. -->
-      <Row>
+      <Row sort="Start desc">
         <Column field="Start" />
         <Column field="Type" />
         <Column field="Status" />
@@ -257,6 +258,11 @@ make others, and one can build on the other (DNS: lookups, then names).
 (optionally of one tone), `First`, `Last`, `Min`, `Max`, `Sum`, `Distinct`. A group keeps its
 rows, so a table of groups can be opened to them.
 
+Details the engine settled (the reference page has them all): a `Row` may take `sort`, as a
+table does; `Value is` may list several values; a row with no value for a group's `by` is
+in no group; a count "of tone bad" counts rows of that tone or worse; `as="duration"` reads
+a number of milliseconds.
+
 Row sets, tables and tiles may take `where="Status != 0"`. That is the whole expression
 language: a field, one of `=  !=  <  <=  >  >=  contains`, a value, joined with `and`. It is kept
 this small on purpose.
@@ -275,7 +281,10 @@ layout (as the Overview does today: tiles wrap, table rows stack).
 | `Chart of="…"` | Rows counted over time, as bars, each bar split by tone. The app picks the bar width from the range. |
 | `Text` | A line of explanation. |
 
-## The three first cases
+## The first cases
+
+Six, in three steps: DNS lookups, certificates and scheduled tasks need tables only; device
+policy syncs and Group Policy need the timeline; boot performance needs the chart.
 
 **DNS lookups** (`Microsoft-Windows-DNS-Client/Operational`): the example above. One row per
 name, failures first. A name opens to its lookups, and a lookup to what happened during it:
@@ -295,9 +304,14 @@ showed:
   of that type", and .NET's first try is refused with 87 and then made again.
 - A step can fail and the lookup still succeed: an answer that didn't match (1024, then 3011
   with 9502) is followed by the server being asked again.
-- A cache hit was not seen: the sandbox's DNS Client kept no answers and asked the server every
-  time. A hit should be a 3018 with status 0 and no network events, which the definition
-  handles as it is; it is checked when the definition is tested in step 1.
+- An answer from the cache is a 3018 with status 0 and the addresses, and no network events
+  (3019, 3010, 3011, 3020): 3006, 3009, 3016, 3018, 3008. The definition handles it as it is.
+  When an app asks for both types, each is checked on its own: A can come from the cache
+  while AAAA is not there (9701).
+- The sandbox's own DNS server gives every answer a time to live of 0, so Windows keeps
+  nothing and a second lookup asks again. The sample script gets its two cache answers
+  another way: a name in the hosts file (Windows keeps those in the cache), and a public
+  server (1.1.1.1) for one name asked twice.
 
 **Device policy syncs** (`Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider`):
 
@@ -365,7 +379,101 @@ and a certificate nothing trusts). What it showed:
 - `Result/@value` is 0, or hexadecimal without `0x` with Windows' text for it as the element's
   text. Failed operations are logged as Error.
 - 90 (`X509Objects`) lists several certificates in one event, and is left out.
-- The log is busy: 443 events for those three checks, about 2.3 KB each.
+- The log is busy: over 400 events for those three checks, about 2.3 KB each.
+
+**Scheduled tasks** (`Microsoft-Windows-TaskScheduler/Operational`): one row per task, failures
+first, opening to its runs, and a run to its actions.
+
+```xml
+<AppliesTo channel="Microsoft-Windows-TaskScheduler/Operational" />
+<Events ids="100-103,111,129,200-203,322,329" last="24h" />
+<Field name="Task" data="TaskName" />
+<!-- The run's ID: 100 and 102 call it InstanceId, the action events TaskInstanceId. -->
+<Field name="Run" data="InstanceId, TaskInstanceId" />
+<Field name="Action" data="ActionName" />
+<Field name="Result" data="ResultCode" as="hresult" />
+<!-- 100: a run started. 102: it finished. Its actions (200 to 203) are in between. -->
+<Spans name="Runs" start="100" end="102" key="Run" include="Run" />
+<Groups name="Tasks" of="Runs" by="Task">
+  <Count name="Runs" /> <Count name="Failed" tone="bad" />
+  <Max name="Longest" field="Duration" /> <Last name="LastRun" field="Start" />
+</Groups>
+```
+
+- The log's levels mean something here (202 and 203, a failed action, are Error), so the span
+  has no `tone`: it takes the worst level among its own events.
+- It needs one addition to `Field`: `data` may list several names, and the first one the
+  event has is used.
+- This log is off on some PCs (Task Scheduler's "Enable All Tasks History"). A log that is
+  off shows the tab with a line saying so, as the event list does.
+- Not yet checked on a real log: whether a run whose action failed still ends with 102, and
+  where a task that could not start at all (101, 103: no 100 before them) is shown. The
+  samples are made in the sandbox by registering a few tasks, one of which fails.
+
+**Group Policy** (`Microsoft-Windows-GroupPolicy/Operational`): each time policy was applied,
+as a bar on a timeline with one lane for the computer and one per user, and a table that opens
+a run to its extensions and how long each took. The on-premises twin of device policy syncs.
+
+```xml
+<AppliesTo channel="Microsoft-Windows-GroupPolicy/Operational" />
+<Events last="7d" />
+<!-- Every event of one run has the same activity ID. -->
+<Field name="Run" of="ActivityID" />
+<Field name="For" data="PrincipalSamName" />
+<Field name="Why" of="EventID">
+  <Value is="4000" text="$(why.boot)" />    <Value is="4001" text="$(why.logon)" />
+  <Value is="4004,4005" text="$(why.manual)" /> <Value is="4006,4007" text="$(why.periodic)" />
+</Field>
+<Field name="Extension" data="CSEExtensionName" />
+<Field name="Took" data="CSEElaspedTimeInMilliSeconds" as="duration" />
+<Field name="Error" data="ErrorCode" as="win32" />
+<!-- 4000 to 4007: a run started. It ended well (8000 to 8007), with warnings (6000 to 6007)
+     or failed (7000 to 7007). -->
+<Spans name="Runs" start="4000-4007" end="6000-6007,7000-7007,8000-8007" key="Run" include="Run" />
+<Page>
+  <Tiles> … runs, failed, slowest … </Tiles>
+  <Timeline of="Runs" lane="For" label="Why" />
+  <Table of="Runs"> … <Row> extension, took, error </Row> </Table>
+</Page>
+```
+
+- The end event's level (Information, Warning, Error) is the run's tone, with no `tone` to
+  write. The extension events (4016 started, 5016 done, 6016 and 7016 done with a warning or
+  an error) are the run's detail rows.
+- The manifest spells the field `CSEElaspedTimeInMilliSeconds`; the definition must too.
+- It needs two small additions: `Value is` taking a list, and `Spans` `start` and `end`
+  taking ID ranges (the same syntax as `Events ids`).
+- The 6000 to 6007 range and the ActivityID on every event are from the manifest and memory,
+  not from a real log. Samples: `gpupdate /force` in the sandbox applies local policy, and a
+  restart there gives a boot and a logon run.
+
+**Boot performance** (`Microsoft-Windows-Diagnostics-Performance/Operational`): how long each
+start-up and shutdown took, as a chart, and what slowed them down.
+
+```xml
+<AppliesTo channel="Microsoft-Windows-Diagnostics-Performance/Operational" />
+<Events ids="100-110,200-203" last="30d" />
+<Field name="BootTime" data="BootTime" ids="100" as="duration" />
+<Field name="ToDesktop" data="MainPathBootTime" ids="100" as="duration" />
+<Field name="ShutdownTime" data="ShutdownTime" ids="200" as="duration" />
+<Field name="Culprit" data="FriendlyName, Name" ids="101-110,201-203" />
+<Field name="Delay" data="DegradationTime" ids="101-110,201-203" as="duration" />
+<Groups name="Culprits" of="events" by="Culprit" where="Delay > 0">
+  <Count name="Times" /> <Sum name="Total" field="Delay" /> <Last name="LastSeen" field="Time" />
+</Groups>
+<Page>
+  <Chart of="events" where="EventID = 100" value="BootTime" />
+  <Table of="Culprits" sort="Total desc"> … </Table>
+</Page>
+```
+
+- It is the first case that charts a value, not a count: `Chart` gets `value="…"`, one
+  bar per row, as tall as that field. Without `value` it counts rows over time, as before.
+- Windows logs 100 and 200 at a level that says how slow the start-up was, so the bars get
+  their tone from the level.
+- Windows Sandbox can restart, so real samples can be made there. Whether the `sbx` tool
+  keeps its connection across a restart is untested; if it doesn't, the sample script leaves
+  a scheduled task that exports the log after the restart.
 
 ## How it is built
 
@@ -487,9 +595,19 @@ choice of language and fallback, and could disagree with it.
    Check the CAPI2 paths and the order of a DNS lookup's events. **Done.**
 1. **Engine and tab.** Definitions, fields, spans, groups; the tab with tiles and tables that
    open; selection to the preview pane; the range control; the reference page. Ships *DNS
-   lookups* and *Certificates*.
-2. **Timeline.** The drawn element. Ships *Device policy syncs*. `Chart` waits until a
-   definition needs it.
+   lookups*, *Certificates* and *Scheduled tasks*.
+   - **Done:** the engine (`core/src/visual`: definitions with their checks, fields, spans,
+     groups, the model), the *DNS lookups* and *Certificates* definitions with their text,
+     the reference page (`docs/VISUALISATIONS.md`), and `cargo run --example visual`, which
+     prints a definition's result for a log. Both definitions give the right rows from the
+     sample logs.
+   - **Not yet:** the tab in the app, reading through the open view's query and filter, the
+     app's string loader reading the definitions' text, *Scheduled tasks* and its samples.
+2. **Timeline.** The drawn element. Ships *Device policy syncs* and *Group Policy*.
+3. **Chart.** Counts over time and values per row. Ships *Boot performance*.
+
+A step starts by making the sample logs for the cases it ships and checking their definitions
+against them, as step 0 did for the first three.
 
 Each step is a pull request of its own that leaves the app working.
 
@@ -512,12 +630,11 @@ Each step is a pull request of its own that leaves the app working.
 | --- | --- |
 | Reading event data is fast enough | Yes: 13 to 16 µs an event as XML (32 µs in CAPI2), about 0.15 s for 10,000 events. See How it is built. |
 | The CAPI2 paths | Right, with `UserData/*/` at the start. See Certificates. |
-| The order of a DNS lookup's events | Known, with four changes to the example: three more event IDs, statuses that aren't failures, matching by name and app, and the `App` field (a field with both `data` and `of`). See DNS lookups. |
+| The order of a DNS lookup's events | Known, with four changes to the example: three more event IDs, statuses that aren't failures, matching by name and app, and the `App` field (a field with both `data` and `of`). An answer from the cache is in the sample too. See DNS lookups. |
 | Generating device management events | Works. Windows formats them with the provider's templates and levels. See Device policy syncs. |
 
 Still not known, and where it is settled:
 
-- **A DNS cache hit**: not seen in the sandbox. Step 1, when the definition is tested.
 - **A real device sync**: which events a real session logs, and in what order. Only on a
   managed device.
 - **Where released Windows 11 files 208 and 209**: `/Admin` from memory; both logs are listed.
