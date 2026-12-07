@@ -12,7 +12,7 @@ pub mod rows;
 
 pub use definition::{Definition, Kind, Label, Tone};
 pub use event::{Cell, Event, Value};
-pub use model::{Item, Model, RowModel, TableModel, TileModel, build};
+pub use model::{BarModel, ChartModel, ColumnModel, Item, LaneModel, Model, RowModel, TableModel, TileModel, TimelineModel, build};
 
 use crate::query::{self, Target};
 use crate::{Result, Session};

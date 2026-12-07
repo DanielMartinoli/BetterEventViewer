@@ -322,6 +322,7 @@ impl Main {
         if let Some(s) = selected {
             self.select_event(s, false);
         }
+        self.refresh_visual_rows();
     }
 
     fn wire_list(&self, list: &ListBox) -> windows_core::Result<()> {

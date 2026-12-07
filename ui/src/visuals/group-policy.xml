@@ -1,0 +1,87 @@
+<!-- Group Policy: the Group Policy log, one row and one bar for each time policy was applied
+     to the computer or to a user: when, why, how long it took, and which part was slow or
+     failed. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-GroupPolicy/Operational" />
+
+  <!-- A run starts with one of 4000 to 4007 (which one says why it ran) and ends with the
+       matching 8000 to 8007 (done), 6000 to 6007 (done, with warnings) or 7000 to 7007
+       (failed). Every event of a run has the run's activity ID.
+       During a run each extension that has policy to apply logs 4016 (started) and 5016
+       (finished, with how long it took), or 6016 / 7016 when it had a warning or failed.
+       Other errors (7008 to 7999) are kept too; the rest (what was downloaded, which
+       policies apply) is left out. -->
+  <Events ids="4000-4007,4016,5016,6000-6007,6016,7000-7999,8000-8007" last="7d" />
+
+  <Field name="Run" of="ActivityID" />
+  <Field name="For" data="PrincipalSamName" />
+  <!-- The two halves of policy: the computer's and a user's. -->
+  <Field name="Half" data="IsMachine" ids="4000-4007,6000-6007,7000-7007,8000-8007">
+    <Value is="1, true" text="$(half.computer)" />
+    <Otherwise text="$(half.user)" />
+  </Field>
+  <!-- Why policy was applied: read from the event that starts a run only, so that a run's
+       own value is its start's, not its end's. -->
+  <Field name="Why" of="EventID" ids="4000-4007">
+    <Value is="4000" text="$(why.boot)" />
+    <Value is="4001" text="$(why.logon)" />
+    <Value is="4002, 4003" text="$(why.network)" />
+    <Value is="4004, 4005" text="$(why.manual)" />
+    <Value is="4006, 4007" text="$(why.periodic)" />
+  </Field>
+  <!-- How a run ended: the event that ends it. -->
+  <Field name="Outcome" of="EventID" ids="6000-6007,7000-7007,8000-8007">
+    <Value is="8000, 8001, 8002, 8003, 8004, 8005, 8006, 8007" text="$(outcome.done)" tone="good" />
+    <Value is="6000, 6001, 6002, 6003, 6004, 6005, 6006, 6007" text="$(outcome.warnings)" tone="warning" />
+    <Otherwise text="$(outcome.failed)" tone="bad" />
+  </Field>
+  <!-- A run whose extension failed still ends "completed" (8000 to 8007): only the
+       extension's own event says so. A run's value is its last such event's. Other errors
+       logged during a run (7320 turns up in runs where nothing is wrong) don't count. -->
+  <Field name="Problem" of="EventID" ids="6016,7016">
+    <Value is="6016" text="$(problem.warning)" tone="warning" />
+    <Otherwise text="$(problem.failed)" tone="bad" />
+  </Field>
+  <Field name="Extension" data="CSEExtensionName" />
+  <!-- (The provider's own spelling.) -->
+  <Field name="Took" data="CSEElaspedTimeInMilliSeconds" as="duration" />
+  <Field name="Error" data="ErrorCode" as="hresult">
+    <Value is="0" text="" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="4016" text="$(step.extension.started)" />
+    <Value is="5016" text="$(step.extension.done)" />
+    <Value is="6016" text="$(step.extension.warning)" />
+    <Value is="7016" text="$(step.extension.failed)" />
+    <Otherwise text="$(step.error)" />
+  </Field>
+
+  <!-- A run is as bad as the worse of how it ended and what its extensions said. -->
+  <Spans name="Runs" start="4000-4007" end="6000-6007,7000-7007,8000-8007" key="Run" include="Run" tone="Outcome, Problem" />
+
+  <Page>
+    <Tiles>
+      <Tile label="$(runs)" count="Runs" />
+      <Tile label="$(failed)" count="Runs" tone="bad" />
+    </Tiles>
+    <!-- One lane for the computer's policy and one for users'. -->
+    <Timeline of="Runs" lane="Half" label="Why" />
+    <Table of="Runs" sort="Start desc">
+      <Column field="Start" label="$(col.start)" />
+      <Column field="Why" label="$(col.why)" />
+      <Column field="For" label="$(col.for)" />
+      <Column field="Duration" label="$(col.took)" />
+      <Column field="Outcome" label="$(col.outcome)" />
+      <Column field="Problem" label="$(col.problem)" />
+      <!-- A run opens to its extensions and errors, in order. -->
+      <Row>
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Extension" />
+        <Column field="Took" />
+        <Column field="Error" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

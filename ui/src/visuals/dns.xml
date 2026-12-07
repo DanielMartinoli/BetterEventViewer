@@ -71,6 +71,8 @@
       <Tile label="$(lookups)" count="Lookups" />
       <Tile label="$(failed)" count="Lookups" tone="bad" />
     </Tiles>
+    <!-- Lookups over time, the failed ones in their own colour: when it went wrong. -->
+    <Chart of="Lookups" title="$(chart.lookups)" />
     <!-- Names with failures first, then the busiest. -->
     <Table of="Names" sort="Failed desc, Lookups desc">
       <Column field="Name" label="$(col.name)" />

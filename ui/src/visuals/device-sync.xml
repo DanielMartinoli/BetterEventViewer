@@ -1,0 +1,55 @@
+<!-- Device policy syncs: the device management log of a PC that is managed (Intune or another
+     MDM service). Each sync with the service is a session.
+     The sample log this was written against is made up (tools/sandbox): nobody has tried
+     it on a managed PC yet, where a session may log more events, or in another order.
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <!-- Windows 11 files these events under /Admin; newer builds under /Sync. -->
+  <AppliesTo channel="Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider/Admin" />
+  <AppliesTo channel="Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider/Sync" />
+
+  <!-- 208: a session started (with the server). 209: it ended, with its status.
+       In between, among others: 200 a message was sent, 202 the server's answer was read,
+       204 the server could not be reached. -->
+  <Events last="7d" />
+
+  <!-- The provider calls its data Message1, Message2, HRESULT… whatever it holds, so each
+       field is read only from the events where the name means this. -->
+  <Field name="Server" data="Message2" ids="208" />
+  <Field name="Result" data="HRESULT" ids="204,209" as="hresult">
+    <Value is="0" text="$(result.ok)" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="200" text="$(step.sent)" />
+    <Value is="202" text="$(step.received)" />
+    <Value is="204" text="$(step.noconnect)" />
+    <Value is="208" text="$(step.started)" />
+    <Value is="209" text="$(step.ended)" />
+  </Field>
+
+  <!-- Sessions are one at a time and 209 does not say which it ends: an end closes the
+       session before it. Everything logged in between is the session's. -->
+  <Spans name="Sessions" start="208" end="209" include="all" tone="Result" />
+
+  <Page>
+    <Tiles>
+      <Tile label="$(sessions)" count="Sessions" />
+      <Tile label="$(failed)" count="Sessions" tone="bad" />
+    </Tiles>
+    <Timeline of="Sessions" lane="Server" label="Result" />
+    <Table of="Sessions" sort="Start desc">
+      <Column field="Start" label="$(col.start)" />
+      <Column field="Duration" label="$(col.took)" />
+      <Column field="Result" label="$(col.result)" />
+      <Column field="Server" label="$(col.server)" />
+      <!-- A session opens to what was logged during it, in order. -->
+      <Row>
+        <Column field="Time" />
+        <Column field="Level" />
+        <Column field="Step" />
+        <Column field="Result" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

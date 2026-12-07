@@ -1,0 +1,87 @@
+<!-- Scheduled tasks: the Task Scheduler's history log, grouped by task. That log records
+     each run of each task: when it started, what its actions returned, when it finished.
+     It is off on some PCs (Task Scheduler's "Enable All Tasks History").
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-TaskScheduler/Operational" />
+
+  <!-- A run: 100 it started, then for each action 200 (started) and 201 (completed, with
+       what it returned) or 202 (failed), then 102 the run finished. 111 and 329 say a run
+       was stopped (by someone, or for taking too long), 322 that the task was not started
+       again because this run was still going.
+       A task that can't be started at all logs 203 (the action could not be launched) and
+       101 (the task failed to start), and no 100.
+       Left out: 106, 140 and 141 (a task was registered, changed, deleted), 107 to 110 and
+       129 (what launched a run, and its process), 325 (a launch was queued). -->
+  <Events ids="100-102,111,200-203,322,329" last="24h" />
+
+  <!-- ("Task" is the event's own task category, so the task's name is TaskName.) -->
+  <Field name="TaskName" data="TaskName" />
+  <!-- The run's ID: 100 and 102 call it InstanceId, the action events TaskInstanceId.
+       101 has none. -->
+  <Field name="Run" data="InstanceId, TaskInstanceId" />
+  <Field name="Action" data="ActionName" />
+  <!-- What an action returned, or why a task could not start. An action that returns
+       something other than 0 is still logged as "completed", at level Information: only
+       this value says that it failed. -->
+  <Field name="Result" data="ResultCode" as="hresult">
+    <Value is="0" text="$(result.ok)" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="100" text="$(step.started)" />
+    <Value is="101" text="$(step.nostart)" />
+    <Value is="102" text="$(step.finished)" />
+    <Value is="111" text="$(step.stopped)" />
+    <Value is="200" text="$(step.action.started)" />
+    <Value is="201" text="$(step.action.completed)" />
+    <Value is="202" text="$(step.action.failed)" />
+    <Value is="203" text="$(step.action.nostart)" />
+    <Value is="322" text="$(step.busy)" />
+    <Value is="329" text="$(step.timeout)" />
+  </Field>
+
+  <!-- A run starts with 100 and ends with the 102 of the same run. Its result is its last
+       action's (a span's fields come from its events when its start and end have none).
+       A 101 is a run that never started: it has no end, and its own result. -->
+  <Spans name="Runs" start="100,101" end="102" key="Run" include="Run" tone="Result" />
+
+  <Groups name="Tasks" of="Runs" by="TaskName">
+    <Count name="Runs" />
+    <Count name="Failed" tone="bad" />
+    <Max name="Longest" field="Duration" />
+    <Last name="LastRun" field="Start" />
+    <Last name="LastResult" field="Result" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(tasks)" count="Tasks" />
+      <Tile label="$(runs)" count="Runs" />
+      <Tile label="$(failed)" count="Runs" tone="bad" />
+    </Tiles>
+    <!-- Tasks with failed runs first, then the ones that ran most. -->
+    <Table of="Tasks" sort="Failed desc, Runs desc">
+      <Column field="TaskName" label="$(col.name)" />
+      <Column field="Runs" label="$(runs)" />
+      <Column field="Failed" label="$(failed)" />
+      <Column field="Longest" label="$(col.longest)" />
+      <Column field="LastRun" label="$(col.last)" />
+      <Column field="LastResult" label="$(col.result)" />
+      <!-- A task opens to its runs, newest first. -->
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Step" />
+        <Column field="Duration" />
+        <Column field="Result" />
+        <!-- A run opens to what its actions did, in order. -->
+        <Row>
+          <Column field="Time" />
+          <Column field="Step" />
+          <Column field="Action" />
+          <Column field="Result" />
+        </Row>
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

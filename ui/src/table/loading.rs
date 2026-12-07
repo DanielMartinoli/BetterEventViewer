@@ -38,8 +38,11 @@ impl Main {
         }
         self.set_view_title(&current.title);
         *self.table.current.borrow_mut() = Some(current);
+        // Another view: its own visualisations, starting on the Events tab.
+        self.reset_visual();
         self.show_panel(crate::overview::Panel::Table);
         self.start_load();
+        self.update_visual_tabs();
     }
 
     pub fn current(&self) -> Option<Current> {
@@ -243,6 +246,7 @@ impl Main {
                 if n == 0 {
                     self.table.messages_done.set(true);
                 }
+                self.update_visual_tabs();
             }
             Err(code) => {
                 let e = evtcore::Error(code);
@@ -368,6 +372,8 @@ impl Main {
             return;
         }
         self.table.new_events.set(self.table.new_events.get() + n_new as u64);
+        // A visualisation of this log follows it too.
+        self.visual_live();
         let (col, asc) = self.table.sort.get();
         if col == Col::Time && !asc {
             // Newest first: each new event goes to the top.

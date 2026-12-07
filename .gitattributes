@@ -8,3 +8,6 @@
 
 # Visual Studio writes its solution files with CRLF.
 *.sln text eol=crlf
+
+# Sample event logs for the tests (made in Windows Sandbox: tools/sandbox).
+*.evtx binary

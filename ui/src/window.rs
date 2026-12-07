@@ -76,6 +76,7 @@ pub struct Main {
     pub table: Table,
     pub preview: Preview,
     pub overview: crate::overview::Overview,
+    pub visual: crate::visual::Visual,
 
     pub view: ViewState,
     pub system_dialog_open: Cell<bool>,
@@ -274,6 +275,7 @@ impl Main {
             table: Table::new(&fe),
             preview: Preview::new()?,
             overview: crate::overview::Overview::new(&fe),
+            visual: crate::visual::Visual::new(&fe),
             view: ViewState {
                 tree_pane: Cell::new(settings::get_bool(settings::key::TREE_PANE, true)),
                 preview_pane: Cell::new(settings::get_bool(settings::key::PREVIEW_PANE, true)),
@@ -737,6 +739,7 @@ impl Main {
         }
         match pane {
             0 => self.focus_tree(),
+            1 if table && self.visual.is_active() => self.focus_visual(),
             1 if table => self.table.focus(),
             1 => {
                 // The folder list or the overview: its first control.

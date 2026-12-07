@@ -122,6 +122,8 @@ impl Main {
         }
         // The Overview has layouts of its own for the width it is given.
         self.fit_overview();
+        // So does a visualisation: fewer tiles fit on a line of a narrow tab.
+        self.fit_visual();
     }
 
     /// Where the preview pane is now: on the right if it is set to be and fits there.

@@ -36,6 +36,7 @@ commands, conventions and the traps. This file explains how the code is put toge
 | `names` | Names Windows has for codes, from system message tables: standard levels, opcodes and keywords (wevtapi.dll), bug check names (ntoskrnl.exe), exception texts (ntdll.dll, else the Win32 error they map to). |
 | `views` | Custom views, stored in Event Viewer's own format and folders. |
 | `export` | CSV, tab-separated text, JSON and the copy-to-clipboard text. |
+| `visual` | Visualisations, without the UI: reading a definition (`definition`, with every check), an event's values as typed cells (`event`), spans and groups (`rows`), and what to draw (`model`: tiles, tables, timelines, charts). Its tests run every definition over a sample log made in Windows Sandbox (`core/tests/visuals.rs`, `core/tests/samples`). The format is in `docs/VISUALISATIONS.md`. |
 | `xml` | A small XML reader, pretty printer, the "friendly" view of event XML, and `highlight` (the spans to colour, for the XML views). |
 | `time`, `users` | FILETIME formatting and parsing; SID and account names. |
 | `text` | The engine's own user-visible strings, with a translator hook the app installs. |
@@ -77,6 +78,7 @@ something is done, find the module for the subject, not a class.
 | `table/` | The event list. `mod` has its state (`Table`) and what it shows (`Current`); `columns`, `search` (the search language, pure logic), `view` (the list control and rows), `filtering` (sort, search box, level chips), `loading` (the load pipeline and live updates). |
 | `details` | The event details view, used by the preview pane and the Event Properties dialog. |
 | `xml_view` | Highlighted XML with line numbers: a TextBlock coloured by TextHighlighters (one per kind of token, theme brushes `Xml…Brush`). The XML tabs and the Filter dialog's read-only query. |
+| `visual` | Visualisations: the tabs above a log that has any (Events, then one each), and the tab itself, drawn from the engine's model: the time range, tiles, tables whose rows open (a virtual list of the visible rows), timelines and charts (bars that are one tab stop, with the arrow keys between them). The page is built once and filled with each reading, so it can follow a live log without moving. The definitions are in `src/visuals`, their text in `Strings/<language>/Visualisations`. |
 | `overview` | The other content panels: Overview and Summary, and the folder view. Opening tree nodes, and what the command line asks for at startup. |
 | `cmdline` | Reading Event Viewer's command line (`[computer] /c: /l: /v: /f: /?`), pure logic. |
 | `history` | The Overview's Restarts and shutdowns and App crashes sections, each row a link to its event (`reveal_event`). |

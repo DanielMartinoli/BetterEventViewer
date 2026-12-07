@@ -25,4 +25,5 @@
   <data name="step.notfound" xml:space="preserve"><value>Name not found</value></data>
   <data name="step.notype" xml:space="preserve"><value>No records of this type</value></data>
   <data name="step.mismatch" xml:space="preserve"><value>Answer did not match, asking again</value></data>
+  <data name="chart.lookups" xml:space="preserve"><value>Lookups over time</value></data>
 </root>

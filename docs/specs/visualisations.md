@@ -1,6 +1,6 @@
 # Visualisations: a spec for review
 
-Status: **draft; step 1 under way** (the engine is built and tested, the tab is not). Step 0 (measuring, sample logs) is done: see [Step 0 results](#step-0-results). For version 1.1.
+Status: **built** (all three steps), for version 1.1. The sections up to "How it is built" are the design as it was written; [Steps](#steps) says what was built and how it differs, and `docs/VISUALISATIONS.md` is the reference for the format as it is.
 
 ## Summary
 
@@ -161,6 +161,8 @@ A complete example, the DNS lookups case:
       <Tile label="$(lookups)" count="Lookups" />
       <Tile label="$(failed)" count="Lookups" tone="bad" />
     </Tiles>
+    <!-- Lookups over time, the failed ones in their own colour: when it went wrong. -->
+    <Chart of="Lookups" title="$(chart.lookups)" />
     <!-- Names with failures first, then the busiest. -->
     <Table of="Names" sort="Failed desc, Lookups desc">
       <Column field="Name" label="$(col.name)" />
@@ -381,99 +383,71 @@ and a certificate nothing trusts). What it showed:
 - 90 (`X509Objects`) lists several certificates in one event, and is left out.
 - The log is busy: over 400 events for those three checks, about 2.3 KB each.
 
-**Scheduled tasks** (`Microsoft-Windows-TaskScheduler/Operational`): one row per task, failures
-first, opening to its runs, and a run to its actions.
+**Scheduled tasks** (`Microsoft-Windows-TaskScheduler/Operational`, `ui/src/visuals/tasks.xml`):
+one row per task, failures first, opening to its runs, and a run to its actions.
 
-```xml
-<AppliesTo channel="Microsoft-Windows-TaskScheduler/Operational" />
-<Events ids="100-103,111,129,200-203,322,329" last="24h" />
-<Field name="Task" data="TaskName" />
-<!-- The run's ID: 100 and 102 call it InstanceId, the action events TaskInstanceId. -->
-<Field name="Run" data="InstanceId, TaskInstanceId" />
-<Field name="Action" data="ActionName" />
-<Field name="Result" data="ResultCode" as="hresult" />
-<!-- 100: a run started. 102: it finished. Its actions (200 to 203) are in between. -->
-<Spans name="Runs" start="100" end="102" key="Run" include="Run" />
-<Groups name="Tasks" of="Runs" by="Task">
-  <Count name="Runs" /> <Count name="Failed" tone="bad" />
-  <Max name="Longest" field="Duration" /> <Last name="LastRun" field="Start" />
-</Groups>
-```
+Checked against tasks run in Windows Sandbox (one that works, one whose action returns an
+error, one whose program is missing, one that takes a while). What that showed:
 
-- The log's levels mean something here (202 and 203, a failed action, are Error), so the span
-  has no `tone`: it takes the worst level among its own events.
-- It needs one addition to `Field`: `data` may list several names, and the first one the
-  event has is used.
-- This log is off on some PCs (Task Scheduler's "Enable All Tasks History"). A log that is
-  off shows the tab with a line saying so, as the event list does.
-- Not yet checked on a real log: whether a run whose action failed still ends with 102, and
-  where a task that could not start at all (101, 103: no 100 before them) is shown. The
-  samples are made in the sandbox by registering a few tasks, one of which fails.
+- A run is 100 (started) to 102 (finished) with the same run ID, its actions (200, then 201 or
+  202) in between. The run ID is `InstanceId` in 100 and 102 and `TaskInstanceId` in the
+  action events, hence a field with both names.
+- **An action that returns an error is still "completed"**: 201, at level Information, then
+  102 as usual. Only `ResultCode` says it failed. So the run's tone comes from that value,
+  not from levels, and a span reads a field from its detail events when its start and end
+  have none (an addition to `Spans`).
+- A task whose program is missing logs 203 (the action could not be launched) and 101 (the
+  task failed to start), and no 100. 101 has no run ID. It is shown as a run that never
+  started: `start="100,101"`, and a start with no end that is itself a failure is `bad`,
+  not just unfinished (another addition).
+- 325 (a launch was queued) is logged at Warning for every run started by hand: left out.
+- The log is off on some PCs (Task Scheduler's "Enable All Tasks History").
+- The field can't be called `Task`: that is already every event's task category.
 
-**Group Policy** (`Microsoft-Windows-GroupPolicy/Operational`): each time policy was applied,
-as a bar on a timeline with one lane for the computer and one per user, and a table that opens
-a run to its extensions and how long each took. The on-premises twin of device policy syncs.
+**Group Policy** (`Microsoft-Windows-GroupPolicy/Operational`, `group-policy.xml`): each time
+policy was applied, as a bar on a timeline with a lane for the computer's policy and one for
+users', and a table that opens a run to its extensions and how long each took.
 
-```xml
-<AppliesTo channel="Microsoft-Windows-GroupPolicy/Operational" />
-<Events last="7d" />
-<!-- Every event of one run has the same activity ID. -->
-<Field name="Run" of="ActivityID" />
-<Field name="For" data="PrincipalSamName" />
-<Field name="Why" of="EventID">
-  <Value is="4000" text="$(why.boot)" />    <Value is="4001" text="$(why.logon)" />
-  <Value is="4004,4005" text="$(why.manual)" /> <Value is="4006,4007" text="$(why.periodic)" />
-</Field>
-<Field name="Extension" data="CSEExtensionName" />
-<Field name="Took" data="CSEElaspedTimeInMilliSeconds" as="duration" />
-<Field name="Error" data="ErrorCode" as="win32" />
-<!-- 4000 to 4007: a run started. It ended well (8000 to 8007), with warnings (6000 to 6007)
-     or failed (7000 to 7007). -->
-<Spans name="Runs" start="4000-4007" end="6000-6007,7000-7007,8000-8007" key="Run" include="Run" />
-<Page>
-  <Tiles> … runs, failed, slowest … </Tiles>
-  <Timeline of="Runs" lane="For" label="Why" />
-  <Table of="Runs"> … <Row> extension, took, error </Row> </Table>
-</Page>
-```
+Checked against a sandbox with a local policy, applied by hand, with a broken policy file, and
+by Windows itself over three restarts. What that showed:
 
-- The end event's level (Information, Warning, Error) is the run's tone, with no `tone` to
-  write. The extension events (4016 started, 5016 done, 6016 and 7016 done with a warning or
-  an error) are the run's detail rows.
-- The manifest spells the field `CSEElaspedTimeInMilliSeconds`; the definition must too.
-- It needs two small additions: `Value is` taking a list, and `Spans` `start` and `end`
-  taking ID ranges (the same syntax as `Events ids`).
-- The 6000 to 6007 range and the ActivityID on every event are from the manifest and memory,
-  not from a real log. Samples: `gpupdate /force` in the sandbox applies local policy, and a
-  restart there gives a boot and a logon run.
+- A run starts with one of 4000 to 4007 (which says why: start-up, sign-in, by hand,
+  regular refresh) and ends with the matching 8000 to 8007. Every event of a run has the
+  run's activity ID, so that is the key.
+- An extension with policy to apply logs 4016 and then 5016 with how long it took
+  (`CSEElaspedTimeInMilliSeconds`, the provider's spelling), or 7016 when it failed. With no
+  policy at all, a run has no extension events.
+- **A run whose extension failed still ends "completed"** (8004), so the run's tone is the
+  worse of how it ended and what its extensions said: `Spans tone` takes several fields (an
+  addition).
+- 7320 (an error, code 2) turns up inside runs where nothing is wrong: it is shown under the
+  run and does not make the run a failure.
+- Lanes are the two halves of policy (`IsMachine`), not the account: the sandbox renames
+  itself at each restart, and a PC that many people sign in to would have a lane each.
+- Not seen: a run that ends with 6000 to 6007 or 7000 to 7007 (warnings, failure), a domain's
+  policy, the regular refresh. The definition handles them from the manifest.
 
-**Boot performance** (`Microsoft-Windows-Diagnostics-Performance/Operational`): how long each
-start-up and shutdown took, as a chart, and what slowed them down.
+**Start-up and shutdown** (`Microsoft-Windows-Diagnostics-Performance/Operational`,
+`boot.xml`): how long each start-up and shutdown took, as two charts, the start-ups in a table,
+and what slowed them down, grouped.
 
-```xml
-<AppliesTo channel="Microsoft-Windows-Diagnostics-Performance/Operational" />
-<Events ids="100-110,200-203" last="30d" />
-<Field name="BootTime" data="BootTime" ids="100" as="duration" />
-<Field name="ToDesktop" data="MainPathBootTime" ids="100" as="duration" />
-<Field name="ShutdownTime" data="ShutdownTime" ids="200" as="duration" />
-<Field name="Culprit" data="FriendlyName, Name" ids="101-110,201-203" />
-<Field name="Delay" data="DegradationTime" ids="101-110,201-203" as="duration" />
-<Groups name="Culprits" of="events" by="Culprit" where="Delay > 0">
-  <Count name="Times" /> <Sum name="Total" field="Delay" /> <Last name="LastSeen" field="Time" />
-</Groups>
-<Page>
-  <Chart of="events" where="EventID = 100" value="BootTime" />
-  <Table of="Culprits" sort="Total desc"> … </Table>
-</Page>
-```
+Checked against a sandbox restarted three times. What that showed:
 
-- It is the first case that charts a value, not a count: `Chart` gets `value="…"`, one
-  bar per row, as tall as that field. Without `value` it counts rows over time, as before.
-- Windows logs 100 and 200 at a level that says how slow the start-up was, so the bars get
-  their tone from the level.
-- Windows Sandbox can restart, so real samples can be made there. Whether the `sbx` tool
-  keeps its connection across a restart is untested; if it doesn't, the sample script leaves
-  a scheduled task that exports the log after the restart.
+- 100 is a start-up, with `BootTime` (until Windows is ready for use), `MainPathBootTime`
+  (until the desktop) and `BootPostBootTime` (settling down after), in milliseconds. 200 is
+  a shutdown with `ShutdownTime`. Windows logs each at a level that says how slow it was, so
+  the bars' tone is the level.
+- Windows logs a start-up about a minute and a half after the desktop shows, not at once.
+- 101 to 110 name what slowed a start-up (an app, a driver, a service, policy, the session
+  manager), with `DegradationTime`. `FriendlyName` is there but blank for some, so a field's
+  list of names takes the first that has a value (a fix).
+- The charts are the first to show a value, not a count: `Chart value="…"`.
+- The page has two tables. With more than one, each is as tall as its rows up to a limit and
+  the page scrolls; a single table takes the room that is left.
+- **This log needs administrator rights**, so the tab is for someone running the app as
+  administrator, or a saved copy of the log.
+- One shutdown in the sample is recorded as taking 44 hours (the sandbox's first, measured
+  from when its image was made). It is what the log says, so it is shown.
 
 ## How it is built
 
@@ -590,26 +564,49 @@ choice of language and fallback, and could disagree with it.
 
 ## Steps
 
-0. **Measure and collect.** Time reading event data as XML (`examples/bench.rs`). Make sample
-   DNS and CAPI2 logs in Windows Sandbox, and try generating device management events there.
-   Check the CAPI2 paths and the order of a DNS lookup's events. **Done.**
-1. **Engine and tab.** Definitions, fields, spans, groups; the tab with tiles and tables that
-   open; selection to the preview pane; the range control; the reference page. Ships *DNS
-   lookups*, *Certificates* and *Scheduled tasks*.
-   - **Done:** the engine (`core/src/visual`: definitions with their checks, fields, spans,
-     groups, the model), the *DNS lookups* and *Certificates* definitions with their text,
-     the reference page (`docs/VISUALISATIONS.md`), and `cargo run --example visual`, which
-     prints a definition's result for a log. Both definitions give the right rows from the
-     sample logs.
-   - **Not yet:** the tab in the app, reading through the open view's query and filter, the
-     app's string loader reading the definitions' text, *Scheduled tasks* and its samples.
-2. **Timeline.** The drawn element. Ships *Device policy syncs* and *Group Policy*.
-3. **Chart.** Counts over time and values per row. Ships *Boot performance*.
+All three steps are built. `build.ps1 -Check` runs the engine's tests, among them every
+definition over its sample log (`core/tests/visuals.rs`); `tools\ui-test\Test-Visualisations.ps1`
+drives the app through every visualisation.
 
-A step starts by making the sample logs for the cases it ships and checking their definitions
-against them, as step 0 did for the first three.
+0. **Measure and collect.** Done: see [Step 0 results](#step-0-results).
+1. **Engine and tab.** Done. The engine (`core/src/visual`), the tab (`ui/src/visual.rs`),
+   the reference page, and *DNS lookups*, *Certificates* and *Scheduled tasks*.
+2. **Timeline.** Done. Bars in lanes on a time axis, one tab stop with the arrow keys between
+   bars. *Device policy syncs* and *Group Policy*.
+3. **Chart.** Done. A value per row, or rows counted over time and split by tone. *Start-up
+   and shutdown*.
 
-Each step is a pull request of its own that leaves the app working.
+How what was built differs from the sections above, which are kept as they were written:
+
+- **Live.** A visualisation is read again when its log gets new events (while Live Updates is
+  on), a second and a half after the first of a burst. The page is built once and filled
+  with each reading, so rows stay open and selected (by what they are, not where) and the
+  keyboard stays on its bar. "Live updates" is no longer a future goal.
+- **Preview pane.** A row's or bar's event is shown by selecting it in the list of events
+  when the list has it, else by reading it from the log. Enter goes to it in the list, and
+  says so when a search or the level chips hide it there.
+- **Time range.** A saved log opens on "Everything": its events are as old as the file.
+- **Tables** are virtual lists of the visible rows, as the event list is. A table wider than
+  the tab scrolls sideways, headings and rows together; rows are not stacked in a narrow
+  tab. Tiles wrap.
+- **How timelines and charts look.** WinUI has no chart control, so they are built from its
+  own parts: a card each, the type ramp's sizes, the accent colour for bars. Status colours
+  are kept for what is wrong. On a timeline a bar with a warning or a failure has that
+  status's colour and is taller than the others; on a chart a bar's status is the icon over
+  it, with its value, and a count's worse parts are in their colours. A chart has a value
+  axis with lines at its top value, half of it and nothing, and each bar's time under it
+  while there is room. The selected bar has a ring. Two charts sit side by side in a wide
+  tab. Every bar also says its status in its tooltip and its name for screen readers, and
+  every definition with a timeline or chart has the same rows in a table.
+- **Zooming** a timeline is still not there: many short bars far apart are slivers at the
+  same spot. The worse are drawn over the better, so a failure stays in sight, and the
+  table under it has every row.
+- **Format additions** made along the way, all in the reference page: `Row sort`, `Value is`
+  with several values, `Spans start`/`end` as ID lists, `Spans tone` with several fields, a
+  span's fields from its detail events, `Chart value`, `label` and `title`, `Tile distinct`.
+
+Not done, and not planned for 1.1: `sid` values shown as account names (they are shown as
+SIDs), the search box and level chips filtering a visualisation, zooming.
 
 ## Future goals
 
@@ -622,7 +619,6 @@ Each step is a pull request of its own that leaves the app working.
   of `format!`), not `evtcore::history`. It must look and behave as it does now, so it is a
   change of its own with screenshots compared at each width.
 - **The search box and level chips** filtering a visualisation.
-- **Live updates** of an open visualisation.
 
 ## Step 0 results
 
@@ -637,4 +633,6 @@ Still not known, and where it is settled:
 
 - **A real device sync**: which events a real session logs, and in what order. Only on a
   managed device.
+- **Group Policy from a domain**, and a run that ends with warnings or fails outright: the
+  sandbox has only a local policy.
 - **Where released Windows 11 files 208 and 209**: `/Admin` from memory; both logs are listed.

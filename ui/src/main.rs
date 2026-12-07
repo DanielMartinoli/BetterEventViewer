@@ -22,6 +22,7 @@ mod rt;
 mod settings;
 mod subscriptions;
 mod table;
+mod visual;
 mod vlist;
 mod window;
 mod xaml;

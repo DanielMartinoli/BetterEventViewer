@@ -174,6 +174,7 @@ impl Main {
             self.table.generation.set(self.table.generation.get() + 1);
             *self.table.current.borrow_mut() = None;
             self.preview.view.clear();
+            self.reset_visual();
         }
         self.overview.panel.set(panel);
         self.apply_preview_layout();

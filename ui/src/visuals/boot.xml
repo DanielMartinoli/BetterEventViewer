@@ -1,0 +1,80 @@
+<!-- Start-up and shutdown: the Diagnostics-Performance log, where Windows records how long
+     each start-up and shutdown took and, when one was slow, what slowed it down.
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-Diagnostics-Performance/Operational" />
+
+  <!-- 100: Windows started, with how long it took. 200: it shut down, likewise. Windows
+       logs each at a level that says how slow it was (Warning, Error, Critical).
+       101 to 110: something slowed a start-up down (101 an app, 102 a driver, 103 a
+       service, 106 background optimisation, 107 and 108 applying policy, 109 a device,
+       110 the session manager). 201 to 203: something delayed a shutdown (an app, a device,
+       a service). Standby and resume (300 to 399) are left out. -->
+  <Events ids="100-110,200-203" last="30d" />
+
+  <!-- Times are in milliseconds. A start-up's whole time is until Windows is ready for use:
+       it has settled down, some time after the desktop shows. -->
+  <Field name="BootTime" data="BootTime" ids="100" as="duration" />
+  <Field name="ToDesktop" data="MainPathBootTime" ids="100" as="duration" />
+  <Field name="AfterDesktop" data="BootPostBootTime" ids="100" as="duration" />
+  <Field name="ShutdownTime" data="ShutdownTime" ids="200" as="duration" />
+  <!-- What slowed things down: its name for people when it has one, else its file. -->
+  <Field name="Culprit" data="FriendlyName, Name" ids="101-110,201-203" />
+  <Field name="Delay" data="DegradationTime" ids="101-110,201-203" as="duration" />
+  <Field name="Total" data="TotalTime" ids="101-110,201-203" as="duration" />
+  <Field name="What" of="EventID">
+    <Value is="100" text="$(what.start)" />
+    <Value is="200" text="$(what.shutdown)" />
+    <Value is="101" text="$(what.app)" />
+    <Value is="102" text="$(what.driver)" />
+    <Value is="103" text="$(what.service)" />
+    <Value is="107, 108" text="$(what.policy)" />
+    <Value is="109" text="$(what.device)" />
+    <Value is="201" text="$(what.shutdown.app)" />
+    <Value is="202" text="$(what.shutdown.device)" />
+    <Value is="203" text="$(what.shutdown.service)" />
+    <Otherwise text="$(what.other)" />
+  </Field>
+
+  <!-- What slowed start-ups and shutdowns down, each with how much time it cost in all. -->
+  <Groups name="Culprits" of="events" by="Culprit">
+    <Count name="Times" />
+    <Sum name="Cost" field="Delay" />
+    <Max name="Worst" field="Delay" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(starts)" count="events" where="EventID = 100" />
+      <Tile label="$(shutdowns)" count="events" where="EventID = 200" />
+      <Tile label="$(culprits)" count="Culprits" />
+    </Tiles>
+    <Chart of="events" where="EventID = 100" value="BootTime" title="$(chart.start)" />
+    <Chart of="events" where="EventID = 200" value="ShutdownTime" title="$(chart.shutdown)" />
+    <Section label="$(section.times)" />
+    <Table of="events" where="EventID = 100" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Level" label="$(col.rating)" />
+      <Column field="BootTime" label="$(col.boot)" />
+      <Column field="ToDesktop" label="$(col.todesktop)" />
+      <Column field="AfterDesktop" label="$(col.afterdesktop)" />
+    </Table>
+    <Section label="$(section.culprits)" />
+    <!-- Whatever cost the most time first. -->
+    <Table of="Culprits" sort="Cost desc">
+      <Column field="Culprit" label="$(col.culprit)" />
+      <Column field="Times" label="$(col.times)" />
+      <Column field="Cost" label="$(col.cost)" />
+      <Column field="Worst" label="$(col.worst)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <!-- Each opens to the times it happened, newest first. -->
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="What" />
+        <Column field="Delay" />
+        <Column field="Total" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

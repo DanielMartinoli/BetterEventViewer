@@ -1,7 +1,7 @@
 //! What to draw, as plain data: a definition's page with its numbers and rows filled in from
 //! the events read. The app draws a model; nothing here knows about the UI.
 
-use super::definition::{Definition, Level, Show, Tone};
+use super::definition::{Chart, Definition, Level, Show, Timeline, Tone};
 use super::event::{Cell, Event};
 use super::rows::Rows;
 
@@ -24,6 +24,9 @@ pub struct EventRef {
 
 #[derive(Debug, Clone)]
 pub struct RowModel {
+    /// What tells the row from the others beside it, the same each time the log is read:
+    /// for keeping a row open or selected when the page is drawn again.
+    pub id: String,
     pub tone: Tone,
     /// One cell per column of the row's level.
     pub cells: Vec<Cell>,
@@ -46,6 +49,8 @@ pub enum Item {
     Section(String),
     Text(String),
     Tiles(Vec<TileModel>),
+    Timeline(TimelineModel),
+    Chart(ChartModel),
     Table(TableModel),
 }
 
@@ -70,6 +75,8 @@ pub fn build(def: &Definition, events: &[Event], capped: bool, translate: &dyn F
         .map(|show| match show {
             Show::Section(l) => Item::Section(l.text(translate)),
             Show::Text(l) => Item::Text(l.text(translate)),
+            Show::Timeline(t) => Item::Timeline(timeline(&rows, t)),
+            Show::Chart(c) => Item::Chart(chart(&rows, c, translate)),
             Show::Tiles(tiles) => Item::Tiles(
                 tiles
                     .iter()
@@ -141,6 +148,7 @@ fn level_rows(rows: &Rows, set: &str, indexes: &[usize], level: &Level, budget: 
             _ => Vec::new(),
         };
         out.push(RowModel {
+            id: rows.id(set, i),
             tone: rows.tone(set, i),
             cells: level.columns.iter().map(|c| rows.cell(set, i, &c.field)).collect(),
             event: rows.event_of(set, i).map(|e| EventRef { channel: e.channel.clone(), record_id: e.record_id }),
@@ -148,4 +156,194 @@ fn level_rows(rows: &Rows, set: &str, indexes: &[usize], level: &Level, budget: 
         });
     }
     out
+}
+
+/// The most lanes a timeline has, the bars it has (the newest are kept) and the bars a chart
+/// has. One that hits a cap says so.
+pub const MAX_LANES: usize = 12;
+pub const MAX_BARS: usize = 1000;
+pub const MAX_CHART_BARS: usize = 120;
+/// About how many bars a chart that counts rows over time has: the time each stands for is
+/// picked to give no more.
+const CHART_STEPS: u64 = 48;
+
+/// A bar of a timeline: a span from its start to its end, or a mark at one moment.
+#[derive(Debug, Clone)]
+pub struct BarModel {
+    pub id: String,
+    pub tone: Tone,
+    pub start: u64,
+    /// None for a single event, and for a span that has not ended.
+    pub end: Option<u64>,
+    /// Whether the bar is a span (one with no end runs on to the end of the axis).
+    pub span: bool,
+    pub label: Cell,
+    pub event: Option<EventRef>,
+}
+
+#[derive(Debug, Clone)]
+pub struct LaneModel {
+    pub name: Cell,
+    /// Oldest first.
+    pub bars: Vec<BarModel>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TimelineModel {
+    pub lanes: Vec<LaneModel>,
+    /// The time axis: from the first bar's start to the last one's end.
+    pub start: u64,
+    pub end: u64,
+    /// Whether lanes or bars were left out because the timeline hit a cap.
+    pub truncated: bool,
+}
+
+/// A bar of a chart.
+#[derive(Debug, Clone)]
+pub struct ColumnModel {
+    pub id: String,
+    /// The time the bar stands for: a row's own, or the start and end of the time it counts.
+    pub time: u64,
+    pub until: u64,
+    pub label: Cell,
+    /// What the bar shows: a row's value, or how many rows.
+    pub value: Cell,
+    /// How tall the bar is, against `ChartModel::max`.
+    pub height: i64,
+    /// A count's rows by tone, worst first.
+    pub parts: Vec<(Tone, u64)>,
+    pub tone: Tone,
+    pub event: Option<EventRef>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ChartModel {
+    pub title: String,
+    /// Oldest first.
+    pub columns: Vec<ColumnModel>,
+    pub max: i64,
+    /// Whether the bars count rows over time (else each is one row's value).
+    pub counts: bool,
+    pub truncated: bool,
+}
+
+fn event_ref(rows: &Rows, set: &str, i: usize) -> Option<EventRef> {
+    rows.event_of(set, i).map(|e| EventRef { channel: e.channel.clone(), record_id: e.record_id })
+}
+
+fn timeline(rows: &Rows, t: &Timeline) -> TimelineModel {
+    let mut lanes: Vec<LaneModel> = Vec::new();
+    let mut truncated = false;
+    let mut kept: Vec<usize> =
+        (0..rows.len(&t.of)).filter(|&i| rows.passes(&t.of, i, &t.filter) && rows.times(&t.of, i).is_some()).collect();
+    if kept.len() > MAX_BARS {
+        // Rows are oldest first: the newest are kept.
+        kept.drain(..kept.len() - MAX_BARS);
+        truncated = true;
+    }
+    for i in kept {
+        let Some((start, end, span)) = rows.times(&t.of, i) else { continue };
+        let name = t.lane.as_ref().map(|f| rows.cell(&t.of, i, f)).unwrap_or_default();
+        let at = match lanes.iter().position(|l| l.name.key().eq_ignore_ascii_case(&name.key())) {
+            Some(at) => at,
+            None if lanes.len() >= MAX_LANES => {
+                truncated = true;
+                continue;
+            }
+            None => {
+                lanes.push(LaneModel { name, bars: Vec::new() });
+                lanes.len() - 1
+            }
+        };
+        lanes[at].bars.push(BarModel {
+            id: rows.id(&t.of, i),
+            tone: rows.tone(&t.of, i),
+            start,
+            end,
+            span,
+            label: t.label.as_ref().map(|f| rows.cell(&t.of, i, f)).unwrap_or_default(),
+            event: event_ref(rows, &t.of, i),
+        });
+    }
+    let bars = || lanes.iter().flat_map(|l| &l.bars);
+    let start = bars().map(|b| b.start).min().unwrap_or(0);
+    let end = bars().map(|b| b.end.unwrap_or(b.start)).max().unwrap_or(0);
+    TimelineModel { lanes, start, end, truncated }
+}
+
+fn chart(rows: &Rows, c: &Chart, translate: &dyn Fn(&str) -> String) -> ChartModel {
+    let title = c.title.as_ref().map(|l| l.text(translate)).unwrap_or_default();
+    let kept: Vec<usize> = (0..rows.len(&c.of)).filter(|&i| rows.passes(&c.of, i, &c.filter)).collect();
+    let Some(value) = &c.value else { return count_chart(rows, c, title, &kept) };
+    // One bar per row that has the value, as tall as it.
+    let mut columns: Vec<ColumnModel> = kept
+        .iter()
+        .filter_map(|&i| {
+            let cell = rows.cell(&c.of, i, value);
+            let height = cell.numeric()?.max(0);
+            let time = rows.times(&c.of, i).map_or(0, |(start, _, _)| start);
+            Some(ColumnModel {
+                id: rows.id(&c.of, i),
+                time,
+                until: time,
+                label: c.label.as_ref().map(|f| rows.cell(&c.of, i, f)).unwrap_or_default(),
+                value: cell,
+                height,
+                parts: Vec::new(),
+                tone: rows.tone(&c.of, i),
+                event: event_ref(rows, &c.of, i),
+            })
+        })
+        .collect();
+    let truncated = columns.len() > MAX_CHART_BARS;
+    if truncated {
+        columns.drain(..columns.len() - MAX_CHART_BARS);
+    }
+    ChartModel { title, max: columns.iter().map(|b| b.height).max().unwrap_or(0), columns, counts: false, truncated }
+}
+
+/// Rows counted over time: each bar stands for the same length of time, split by tone.
+fn count_chart(rows: &Rows, c: &Chart, title: String, kept: &[usize]) -> ChartModel {
+    let times: Vec<(usize, u64)> = kept.iter().filter_map(|&i| rows.times(&c.of, i).map(|(start, _, _)| (i, start))).collect();
+    let (Some(first), Some(last)) = (times.iter().map(|t| t.1).min(), times.iter().map(|t| t.1).max()) else {
+        return ChartModel { title, columns: Vec::new(), max: 0, counts: true, truncated: false };
+    };
+    // The shortest of these steps that gives no more bars than a chart has room for.
+    const MINUTE: u64 = 60 * 10_000_000;
+    let steps = [1, 5, 15, 60, 180, 360, 720, 1440, 7 * 1440, 30 * 1440].map(|m| m * MINUTE);
+    let step = steps.into_iter().find(|s| (last - first) / s < CHART_STEPS).unwrap_or(steps[steps.len() - 1]);
+    let origin = first - first % step;
+    let count = ((last - origin) / step + 1).min(MAX_CHART_BARS as u64) as usize;
+    let mut columns: Vec<ColumnModel> = (0..count as u64)
+        .map(|n| ColumnModel {
+            id: (origin + n * step).to_string(),
+            time: origin + n * step,
+            until: origin + (n + 1) * step,
+            label: Cell::default(),
+            value: Cell::number(0),
+            height: 0,
+            parts: Vec::new(),
+            tone: Tone::Info,
+            event: None,
+        })
+        .collect();
+    let mut truncated = false;
+    for (i, time) in times {
+        let Some(column) = columns.get_mut(((time - origin) / step) as usize) else {
+            truncated = true;
+            continue;
+        };
+        let tone = rows.tone(&c.of, i);
+        match column.parts.iter_mut().find(|p| p.0 == tone) {
+            Some(part) => part.1 += 1,
+            None => column.parts.push((tone, 1)),
+        }
+        column.height += 1;
+    }
+    for column in &mut columns {
+        column.parts.sort_by_key(|part| std::cmp::Reverse(part.0));
+        column.tone = column.parts.first().map_or(Tone::Info, |p| p.0);
+        column.value = Cell::number(column.height);
+    }
+    ChartModel { title, max: columns.iter().map(|b| b.height).max().unwrap_or(0), columns, counts: true, truncated }
 }
