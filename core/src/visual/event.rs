@@ -189,7 +189,7 @@ impl Event {
 }
 
 /// Reads a number: decimal, or hexadecimal with `0x`. A code (`hex_code`) of exactly eight
-/// hexadecimal digits is hexadecimal without it, as CAPI2 writes its results ("80092013").
+/// hexadecimal digits is hexadecimal without it, as some publishers write them ("80092013").
 pub fn parse_number(text: &str, hex_code: bool) -> Option<i64> {
     let t = text.trim();
     if let Some(h) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {

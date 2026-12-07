@@ -44,7 +44,7 @@
   <!-- A run starts with 100 and ends with the 102 of the same run. Its result is its last
        action's (a span's fields come from its events when its start and end have none).
        A 101 is a run that never started: it has no end, and its own result. -->
-  <Spans name="Runs" start="100,101" end="102" key="Run" include="Run" tone="Result" />
+  <Spans name="Runs" start="100,101" end="102" key="Run" include="Run" tone="Result" unfinished="warning" />
 
   <Groups name="Tasks" of="Runs" by="TaskName">
     <Count name="Runs" />

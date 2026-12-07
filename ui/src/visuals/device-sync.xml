@@ -30,7 +30,7 @@
 
   <!-- Sessions are one at a time and 209 does not say which it ends: an end closes the
        session before it. Everything logged in between is the session's. -->
-  <Spans name="Sessions" start="208" end="209" include="all" tone="Result" />
+  <Spans name="Sessions" start="208" end="209" include="all" tone="Result" unfinished="warning" />
 
   <Page>
     <Tiles>
