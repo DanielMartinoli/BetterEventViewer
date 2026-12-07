@@ -196,19 +196,23 @@ impl<'a> Rows<'a> {
         for span in &mut spans {
             // The worst of the tones its tone fields have.
             let named = def.tone.iter().filter_map(|field| self.span_cell(span, field).tone).max();
-            let tone = match (named, span.end) {
-                // A start with no end is an unfinished span: a warning, or worse if its
-                // tone field says so (a start that is itself a failure).
-                (named, None) => named.unwrap_or(Tone::Warning).max(Tone::Warning),
-                (Some(tone), Some(_)) => tone,
-                (None, Some(_)) if !def.tone.is_empty() => Tone::Info,
+            let tone = match named {
+                Some(tone) => tone,
+                None if !def.tone.is_empty() => Tone::Info,
                 // With no field named, the worst level among the span's own events.
-                (None, Some(end)) => [span.start, end]
+                None => [Some(span.start), span.end]
                     .into_iter()
+                    .flatten()
                     .chain(span.detail.iter().copied())
                     .map(|i| Tone::of_level(self.events[i].level))
                     .max()
                     .unwrap_or(Tone::Info),
+            };
+            // A start with no end is an unfinished span. Whether that is a problem is the
+            // definition's to say (`unfinished`): at least that tone, or worse if its own is.
+            let tone = match (span.end, def.unfinished) {
+                (None, Some(least)) => tone.max(least),
+                _ => tone,
             };
             span.tone = tone;
         }

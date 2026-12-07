@@ -18,6 +18,139 @@ the definitions themselves are the examples (`dns.xml` is the fullest).
   copied from a real PC.
 - **Start with a comment** that says what the log records and which events matter.
 
+## What goes where
+
+Everything about a particular log is in its definition: which log, which events, what their
+data is called, what a value means, what counts as a failure, what the page shows. The engine
+and the tab know no log, no provider and no event ID; a test reads their source to keep it
+that way. So a new log is a new definition and its text, and no code:
+
+| | Holds |
+|---|---|
+| The definition (`ui/src/visuals/<name>.xml`) | The log, its events and fields, what values mean, the rows and the page |
+| Its text (`ui/Strings/<language>/Visualisations/<name>.resw`) | Every word a person reads |
+| The engine (`core/src/visual`) | The rules on this page, the same for every log |
+| The tab (`ui/src/visual.rs`) | How a page is drawn: sizes, colours, the narrow layout, keyboard |
+
+If a log needs something the format can't say, the format gets a new element or attribute
+that any log could use. A special case for one log in the engine is the wrong fix.
+
+## The shape of a definition
+
+A definition reads top to bottom, each part building on the ones above it:
+
+```
+<Visualisation name>          the tab
+  <AppliesTo channel />       which log (one or more)
+  <Events ids last … />       which events are read
+  <Field name data|path|of>   a named value of an event
+    <Value is text tone />      what particular values mean
+    <Otherwise text tone />
+  </Field>
+  <Spans name start end … />  rows made of a start and an end event
+  <Groups name of by>         rows made of rows that share a value
+    <Count|First|Last|Min|Max|Sum|Distinct name … />
+  </Groups>
+  <Page>                      what is shown, top to bottom
+    <Section label /> <Text text />
+    <Tiles> <Tile label count … /> </Tiles>
+    <Timeline of … /> <Chart of … />
+    <Table of sort where>
+      <Column field label />
+      <Row sort> <Column field /> <Row>…</Row> </Row>
+    </Table>
+  </Page>
+</Visualisation>
+```
+
+Names are case-sensitive. Attribute values that list things (`ids`, `data`, `key`, `sort`)
+separate them with commas.
+
+## Adding a log: a worked example
+
+Say a backup program logs to `Contoso-Backup/Operational`: event 10 when a backup of a folder
+starts, 11 when it finishes (with a result code and the bytes copied), 20 for each file it
+had to skip. All three carry the backup's `JobId`.
+
+1. **Look at the events.** Open the log in the app and read a few events' XML view: the names
+   in `<EventData>` are what `Field data="…"` reads. Note which event starts something and
+   which ends it, what ties the two together, and which value says whether it worked.
+2. **Write the definition**, `ui/src/visuals/backup.xml`:
+
+```xml
+<!-- Backups: one row per folder, opening to its backups and the files each skipped.
+     10 a backup started, 11 it finished (Result, Bytes), 20 a file was skipped. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Contoso-Backup/Operational" />
+  <Events ids="10,11,20" last="7d" />
+
+  <Field name="Job" data="JobId" />
+  <Field name="Folder" data="Folder" />
+  <Field name="File" data="File" />
+  <Field name="Size" data="Bytes" as="size" />
+  <!-- 11 is logged at Information whatever happened: only Result says it failed. -->
+  <Field name="Result" data="Result" as="win32">
+    <Value is="0" text="$(result.ok)" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+
+  <!-- A backup: from its 10 to the 11 with the same job, with the job's other events as
+       its detail rows. A backup with no 11 is still running, which is no problem here, so
+       there is no unfinished="…". -->
+  <Spans name="Backups" start="10" end="11" key="Job" include="Job" tone="Result" />
+
+  <Groups name="Folders" of="Backups" by="Folder">
+    <Count name="Backups" />
+    <Count name="Failed" tone="bad" />
+    <Sum name="Copied" field="Size" />
+    <Last name="LastRun" field="Start" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(backups)" count="Backups" />
+      <Tile label="$(failed)" count="Backups" tone="bad" />
+    </Tiles>
+    <Chart of="Backups" value="Duration" label="Folder" title="$(chart.duration)" />
+    <Table of="Folders" sort="Failed desc, Folder">
+      <Column field="Folder" label="$(col.folder)" />
+      <Column field="Backups" label="$(backups)" />
+      <Column field="Failed" label="$(failed)" />
+      <Column field="Copied" label="$(col.copied)" />
+      <Column field="LastRun" label="$(col.last)" />
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Duration" />
+        <Column field="Size" />
+        <Column field="Result" />
+        <Row>
+          <Column field="Time" />
+          <Column field="File" />
+        </Row>
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>
+```
+
+3. **Write its text**, `ui/Strings/en-US/Visualisations/backup.resw`, with one entry per
+   `$(key)` (copy the header of an existing one):
+
+```xml
+<data name="name" xml:space="preserve"><value>Backups</value></data>
+<data name="backups" xml:space="preserve"><value>Backups</value></data>
+<data name="failed" xml:space="preserve"><value>Failed</value></data>
+…
+```
+
+4. **Try it** against a saved log with `cargo run --example visual` (above), then run
+   `build.ps1 -Check`: it reads every definition, so a mistake fails there with its line.
+5. **Add a sample log and a test** (`core/tests/samples`, `core/tests/visuals.rs`) so the
+   definition is checked against real events from then on.
+
+That is all: the build picks up the two files, and the log gets a "Backups" tab. (A test
+reads this example out of this page and runs it, so it stays correct.)
+
 ## Text
 
 Text a person reads is a string key, `$(key)`. Each definition has its own string file,
@@ -37,7 +170,30 @@ Tables and tiles show *row sets*. `events` always exists: one row per event read
 `Groups` make others, and a set can build on one defined above it.
 
 A row has a *tone*, the one notion of status: `good`, `info`, `warning`, `bad`, `critical`. An
-event's tone is its level. Counting "failed" rows is counting rows of tone `bad` or worse.
+event's tone is its level (Critical `critical`, Error `bad`, Warning `warning`, anything else
+`info`). A span's tone is what its `Spans` says; a group's is its worst row's, where `info`
+says nothing either way (a group of `good` and `info` rows is `good`). Counting "failed" rows
+is counting rows of tone `bad` or worse.
+
+## How values are shown
+
+A field's `as` decides how its value is read, sorted and written; the app writes it in the
+user's language and formats.
+
+| `as` | In the event | Shown as |
+|---|---|---|
+| `text` | Anything | As it is |
+| `number` | A number | The number |
+| `hex` | A number | `0x…` |
+| `time` | An ISO 8601 time | A date and time |
+| `duration` | Milliseconds | ms, s, min or h, whichever fits |
+| `size` | Bytes | Bytes, KB, MB… |
+| `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it and the code; 0 as `0` |
+| `sid`, `guid` | Text | As it is |
+
+A `Value` or `Otherwise` with `text` replaces what is shown (an error code other than 0 keeps
+its number beside the text); the value itself is still what
+rows are sorted, compared (`where`) and grouped by.
 
 ## Elements
 
@@ -104,9 +260,12 @@ the last of its detail events that has the field).
   or a list of fields (those with the span's own values of them; a span that has none of
   those values gets no detail rows). Left out: none.
 - `tone`: the field whose tone is the span's; with several fields, the worst of their
-  tones. Left out: the worst level among the span's
-  events. A start with no end is an unfinished span: `warning`, or worse when its `tone`
-  field says so (a start event that is itself a failure).
+  tones (`info` when the span has none of them). Left out: the worst level among the span's
+  events.
+- `unfinished`: the tone of a span whose start has no end, for logs where that is a problem
+  (`unfinished="warning"`). It is the least bad such a span is: a worse tone of its own
+  still counts (a start event that is itself a failure). Left out: a span with no end has
+  the tone it would have anyway, which suits logs where it only means "still going".
 - `where`: which spans are kept (see `Table`).
 
 ### `Groups`

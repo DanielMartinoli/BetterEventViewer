@@ -250,7 +250,9 @@ make others, and one can build on the other (DNS: lookups, then names).
 - `key`: the fields that must be equal in both. With no key, an end closes the open start
   before it (device syncs: one at a time).
 - A span's other fields come from its end event, else its start event.
-- A start with no end becomes an unfinished span (tone `warning`). An end with no start is
+- A start with no end becomes an unfinished span. Whether that is a problem is the log's to
+  say: `unfinished="warning"` gives it that tone (as built: at first every unfinished span
+  was a warning, a judgement that belonged in the definition). An end with no start is
   dropped.
 - `include`: which events between a span's start and end become its detail rows. `all` is
   every event read (what happened during a sync); a field list (`include="Name"`) is those

@@ -58,7 +58,7 @@
   </Field>
 
   <!-- A run is as bad as the worse of how it ended and what its extensions said. -->
-  <Spans name="Runs" start="4000-4007" end="6000-6007,7000-7007,8000-8007" key="Run" include="Run" tone="Outcome, Problem" />
+  <Spans name="Runs" start="4000-4007" end="6000-6007,7000-7007,8000-8007" key="Run" include="Run" tone="Outcome, Problem" unfinished="warning" />
 
   <Page>
     <Tiles>

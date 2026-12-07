@@ -55,7 +55,7 @@
   <!-- A lookup starts with 3006 and ends with the 3008 for the same name, type and app.
        The other events for that name and app in between are what happened during it (by
        name, not type: one lookup can have the service ask for both A and AAAA). -->
-  <Spans name="Lookups" start="3006" end="3008" key="Name, Type, App" include="Name, App" tone="Status" />
+  <Spans name="Lookups" start="3006" end="3008" key="Name, Type, App" include="Name, App" tone="Status" unfinished="warning" />
 
   <!-- The lookups for one name, with what you would ask about it. -->
   <Groups name="Names" of="Lookups" by="Name">

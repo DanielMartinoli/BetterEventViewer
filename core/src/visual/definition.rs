@@ -200,6 +200,9 @@ pub struct Spans {
     /// The fields whose tones make the span's: the worst of them. Empty for the worst level
     /// among the span's events.
     pub tone: Vec<String>,
+    /// The least bad a span with no end is (`unfinished`): None when a missing end is no
+    /// problem in this log.
+    pub unfinished: Option<Tone>,
     pub filter: Vec<Cond>,
 }
 
@@ -706,6 +709,13 @@ impl Reader<'_> {
         };
         let tone = Self::names(e.attr("tone").unwrap_or_default());
         self.known(e, def, EVENTS, &tone, "tone")?;
+        let unfinished = match e.attr("unfinished") {
+            None => None,
+            Some(t) => match Tone::read(t) {
+                Some(t) => Some(t),
+                None => return self.err(e, format!("unfinished=\"{t}\" is not a tone (good, info, warning, bad, critical)")),
+            },
+        };
         let spans = Spans {
             name,
             start: self.ids(e, "start")?.unwrap_or_default(),
@@ -713,6 +723,7 @@ impl Reader<'_> {
             key,
             include,
             tone,
+            unfinished,
             filter: Vec::new(),
         };
         // `where` is about the spans themselves, so it may name Start, End and Duration.
@@ -898,7 +909,7 @@ pub const VOCABULARY: &[(&str, &[&str])] = &[
     ("Field", &["name", "data", "path", "of", "ids", "as"]),
     ("Value", &["is", "text", "tone"]),
     ("Otherwise", &["text", "tone"]),
-    ("Spans", &["name", "start", "end", "key", "include", "tone", "where"]),
+    ("Spans", &["name", "start", "end", "key", "include", "tone", "unfinished", "where"]),
     ("Groups", &["name", "of", "by", "where"]),
     ("Count", &["name", "tone"]),
     ("First", &["name", "field"]),

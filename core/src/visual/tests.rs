@@ -41,7 +41,7 @@ const LOOKUPS: &str = r#"<Visualisation name="$(name)">
   <Field name="Step" of="EventID">
     <Value is="2" text="$(asked)" />
   </Field>
-  <Spans name="Lookups" start="1" end="3" key="Name" include="Name" tone="Status" />
+  <Spans name="Lookups" start="1" end="3" key="Name" include="Name" tone="Status" unfinished="warning" />
   <Groups name="Names" of="Lookups" by="Name">
     <Count name="Lookups" />
     <Count name="Failed" tone="bad" />
@@ -392,7 +392,7 @@ const SESSIONS: &str = r#"<Visualisation name="x">
     <Otherwise tone="bad" />
   </Field>
   <Field name="Took" data="Took" as="duration" />
-  <Spans name="Sessions" start="208" end="209" key="Server" tone="Result" />
+  <Spans name="Sessions" start="208" end="209" key="Server" tone="Result" unfinished="warning" />
   <Groups name="Servers" of="Sessions" by="Server"><Count name="Count" /></Groups>
   <Page>
     <Timeline of="Sessions" lane="Server" label="Result" />
@@ -435,7 +435,7 @@ fn timelines_place_rows_in_lanes() {
             r#"<Field name="Took" data="Took" as="duration" />"#,
             r#"<Field name="Took" data="Took" as="duration"><Otherwise tone="warning" /></Field>"#,
         )
-        .replace(r#"tone="Result" />"#, r#"include="all" tone="Result, Took" />"#);
+        .replace(r#"tone="Result""#, r#"include="all" tone="Result, Took""#);
     let slow = [
         event(208, 4, 0, &[("Server", "one")]),
         event(300, 4, 5, &[("Took", "9")]),
@@ -512,4 +512,71 @@ fn timelines_and_charts_are_checked() {
         let e = Definition::parse(&source).expect_err(element);
         assert!(e.message.contains(message), "{element}\n  gave: {e}");
     }
+}
+
+#[test]
+fn an_unfinished_span_is_a_problem_only_when_the_definition_says_so() {
+    let events = lookups();
+    // LOOKUPS says `unfinished="warning"`: the span that never ended is one (see above).
+    // Without it, a span with no end has the tone it would have anyway.
+    let quiet = Definition::parse(&LOOKUPS.replace(r#" unfinished="warning""#, "")).unwrap();
+    assert_eq!(Rows::new(&quiet, &events, &key).tone("Lookups", 3), Tone::Info);
+    // It is the least bad such a span is: its own tone still counts when it is worse.
+    let bad = Definition::parse(&LOOKUPS.replace(r#"unfinished="warning""#, r#"unfinished="bad""#)).unwrap();
+    assert_eq!(Rows::new(&bad, &events, &key).tone("Lookups", 3), Tone::Bad);
+    let e = Definition::parse(&LOOKUPS.replace(r#"unfinished="warning""#, r#"unfinished="late""#)).unwrap_err();
+    assert!(e.message.contains("is not a tone"), "{e}");
+}
+
+/// The engine and the tab know no log: everything about one is in its definition. This reads
+/// their source for the logs, providers and names of the definitions that ship.
+#[test]
+fn nothing_about_a_log_is_in_the_engine() {
+    let sources = ["core/src/visual/mod.rs", "definition.rs", "event.rs", "rows.rs", "model.rs", "ui/src/visual.rs"].map(|f| {
+        let path = if f.contains('/') { repo().join(f) } else { repo().join("core/src/visual").join(f) };
+        (f, std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).to_lowercase())
+    });
+    for (name, source) in definitions() {
+        let def = Definition::parse(&source).unwrap();
+        let mut words: Vec<String> = def.applies.iter().map(|a| a.trim_end_matches('*').to_lowercase()).collect();
+        words.extend(def.events.providers.iter().map(|p| p.to_lowercase()));
+        words.push(format!("\"{name}\""));
+        words.push(format!("{name}.xml"));
+        for (file, text) in &sources {
+            for w in &words {
+                assert!(!text.contains(w.as_str()), "{file} mentions \"{w}\": what is particular to a log belongs in {name}.xml");
+            }
+            assert!(!text.contains("microsoft-windows-"), "{file} names a Windows log or provider");
+        }
+    }
+}
+
+/// The reference page's worked example is a whole definition for a log the engine has never
+/// heard of: it must be valid, and give a page from that log's events.
+#[test]
+fn the_reference_pages_example_works() {
+    let page = std::fs::read_to_string(repo().join("docs/VISUALISATIONS.md")).unwrap();
+    let start = page.find("```xml\n<!-- Backups").expect("the example in docs/VISUALISATIONS.md") + "```xml\n".len();
+    let source = &page[start..start + page[start..].find("```").unwrap()];
+    let def = Definition::parse(source).unwrap_or_else(|e| panic!("the example in docs/VISUALISATIONS.md: {e}"));
+    assert!(def.applies_to("Contoso-Backup/Operational"));
+    let events = vec![
+        event(10, 4, 1, &[("JobId", "1"), ("Folder", "Documents")]),
+        event(20, 3, 2, &[("JobId", "1"), ("File", "open.docx")]),
+        event(11, 4, 30, &[("JobId", "1"), ("Folder", "Documents"), ("Result", "0"), ("Bytes", "4096")]),
+        event(10, 4, 40, &[("JobId", "2"), ("Folder", "Pictures")]),
+        event(11, 2, 45, &[("JobId", "2"), ("Folder", "Pictures"), ("Result", "5"), ("Bytes", "0")]),
+        event(10, 4, 50, &[("JobId", "3"), ("Folder", "Documents")]),
+    ];
+    let model = build(&def, &events, false, &key);
+    let Item::Tiles(tiles) = &model.items[0] else { panic!("tiles first") };
+    assert_eq!(tiles.iter().map(|t| t.value).collect::<Vec<_>>(), [3, 1]);
+    let folders = table(model.items.last().unwrap());
+    // Pictures failed, so it is first; Documents opens to its two backups, the newest (still
+    // running, which this log does not call a problem) first.
+    assert_eq!(folders.rows.iter().map(|r| r.cells[0].key()).collect::<Vec<_>>(), ["Pictures", "Documents"]);
+    assert_eq!(folders.rows[0].tone, Tone::Bad);
+    let documents = &folders.rows[1];
+    assert_eq!(documents.children.iter().map(|r| r.tone).collect::<Vec<_>>(), [Tone::Info, Tone::Good]);
+    assert_eq!(documents.children[1].children.len(), 1, "the file that was skipped");
 }
