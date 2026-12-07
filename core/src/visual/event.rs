@@ -1,0 +1,281 @@
+//! An event as a visualisation reads it: its system values, and its own data by name or by
+//! path, each turned into a cell (a typed value, with a text and a tone where the definition
+//! gives them).
+
+use super::definition::{Definition, Field, Kind, Named, Tone};
+use crate::xml::{self, Element};
+use crate::{names, time, wevt};
+
+/// The fields every event has without a `Field` for them.
+pub const SYSTEM_FIELDS: &[&str] = &[
+    "Time",
+    "EventID",
+    "Level",
+    "Provider",
+    "Log",
+    "Computer",
+    "User",
+    "ProcessID",
+    "ThreadID",
+    "ActivityID",
+    "Task",
+    "Opcode",
+    "Keywords",
+];
+
+/// File time ticks (100 ns) in a millisecond.
+const TICKS_PER_MS: i64 = time::TICKS_PER_MS as i64;
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum Value {
+    #[default]
+    Empty,
+    Text(String),
+    Number(i64),
+    /// A file time.
+    Time(u64),
+    /// In file time ticks (100 ns).
+    Duration(i64),
+    /// Bytes.
+    Size(i64),
+}
+
+/// One value of a row.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Cell {
+    pub value: Value,
+    /// What to show in place of the value: a name the definition gives it, or Windows' text
+    /// for an error code.
+    pub text: Option<String>,
+    pub tone: Option<Tone>,
+    /// How a number is written when it has no text (`hex`, and error codes).
+    pub hex: bool,
+}
+
+impl Cell {
+    pub fn text(s: impl Into<String>) -> Cell {
+        let s = s.into();
+        if s.is_empty() { Cell::default() } else { Cell { value: Value::Text(s), ..Default::default() } }
+    }
+    pub fn number(n: i64) -> Cell {
+        Cell { value: Value::Number(n), ..Default::default() }
+    }
+    pub fn of(value: Value) -> Cell {
+        Cell { value, ..Default::default() }
+    }
+    pub fn is_empty(&self) -> bool {
+        self.value == Value::Empty
+    }
+    /// The value as a number, for comparing and adding up.
+    pub fn numeric(&self) -> Option<i64> {
+        match self.value {
+            Value::Number(n) | Value::Duration(n) | Value::Size(n) => Some(n),
+            Value::Time(t) => i64::try_from(t).ok(),
+            Value::Empty | Value::Text(_) => None,
+        }
+    }
+    /// The value itself as text: what rows are matched and grouped by.
+    pub fn key(&self) -> String {
+        match &self.value {
+            Value::Empty => String::new(),
+            Value::Text(s) => s.clone(),
+            Value::Number(n) | Value::Duration(n) | Value::Size(n) => n.to_string(),
+            Value::Time(t) => t.to_string(),
+        }
+    }
+    /// Orders two cells: numbers by size, anything else as text without regard to case; an
+    /// empty cell comes first.
+    pub fn order(&self, other: &Cell) -> std::cmp::Ordering {
+        match (self.numeric(), other.numeric()) {
+            (Some(a), Some(b)) => a.cmp(&b),
+            _ => {
+                let text = |c: &Cell| c.text.clone().unwrap_or_else(|| c.key()).to_lowercase();
+                (!self.is_empty(), text(self)).cmp(&(!other.is_empty(), text(other)))
+            }
+        }
+    }
+}
+
+/// An event read for a visualisation.
+#[derive(Debug, Clone, Default)]
+pub struct Event {
+    pub id: u32,
+    pub level: u8,
+    pub time: u64,
+    pub record_id: u64,
+    pub provider: String,
+    pub channel: String,
+    pub computer: String,
+    /// The user's SID, as text.
+    pub user: String,
+    pub process_id: u32,
+    pub thread_id: u32,
+    pub activity_id: String,
+    pub task: u32,
+    pub opcode: u32,
+    pub keywords: String,
+    /// The whole event, for its own data.
+    pub root: Element,
+}
+
+impl Event {
+    /// Reads an event's XML.
+    pub fn parse(event_xml: &str) -> Option<Event> {
+        let root = xml::parse(event_xml)?;
+        let system = root.child("System")?;
+        let text = |name: &str| system.child(name).map(|c| c.all_text().trim().to_string()).unwrap_or_default();
+        let number = |name: &str| text(name).parse::<u32>().unwrap_or(0);
+        let attr = |name: &str, attr: &str| system.child(name).and_then(|c| c.attr(attr)).unwrap_or_default().to_string();
+        Some(Event {
+            id: text("EventID").parse().ok()?,
+            level: number("Level") as u8,
+            time: time::parse_iso8601(&attr("TimeCreated", "SystemTime"))?,
+            record_id: text("EventRecordID").parse().ok()?,
+            provider: attr("Provider", "Name"),
+            channel: text("Channel"),
+            computer: text("Computer"),
+            user: attr("Security", "UserID"),
+            process_id: attr("Execution", "ProcessID").parse().unwrap_or(0),
+            thread_id: attr("Execution", "ThreadID").parse().unwrap_or(0),
+            activity_id: attr("Correlation", "ActivityID"),
+            task: number("Task"),
+            opcode: number("Opcode"),
+            keywords: text("Keywords"),
+            root,
+        })
+    }
+
+    /// A value of the event's data, by the name its publisher gives it.
+    pub fn data(&self, name: &str) -> Option<&Element> {
+        self.root.child("EventData")?.children_named("Data").find(|d| d.attr("Name").is_some_and(|n| n.eq_ignore_ascii_case(name)))
+    }
+
+    /// The value at a path into the event: element names, `*` for any one, `@attribute` last.
+    /// The first match is used.
+    pub fn path(&self, path: &[String]) -> Option<String> {
+        fn walk(e: &Element, path: &[String]) -> Option<String> {
+            let Some((step, rest)) = path.split_first() else { return Some(e.all_text()) };
+            if let Some(attr) = step.strip_prefix('@') {
+                return e.attr(attr).map(str::to_string);
+            }
+            e.children.iter().filter(|c| step == "*" || c.local() == step).find_map(|c| walk(c, rest))
+        }
+        walk(&self.root, path)
+    }
+
+    /// One of the fields every event has.
+    pub fn system(&self, name: &str) -> Option<Cell> {
+        Some(match name {
+            "Time" => Cell::of(Value::Time(self.time)),
+            "EventID" => Cell::number(i64::from(self.id)),
+            "Level" => Cell {
+                text: names::level(self.level).map(|n| n.to_string()),
+                tone: Some(Tone::of_level(self.level)),
+                ..Cell::number(i64::from(self.level))
+            },
+            "Provider" => Cell::text(&self.provider),
+            "Log" => Cell::text(&self.channel),
+            "Computer" => Cell::text(&self.computer),
+            "User" => Cell::text(&self.user),
+            "ProcessID" => Cell::number(i64::from(self.process_id)),
+            "ThreadID" => Cell::number(i64::from(self.thread_id)),
+            "ActivityID" => Cell::text(&self.activity_id),
+            "Task" => Cell::number(i64::from(self.task)),
+            "Opcode" => Cell::number(i64::from(self.opcode)),
+            "Keywords" => Cell::text(&self.keywords),
+            _ => return None,
+        })
+    }
+}
+
+/// Reads a number: decimal, or hexadecimal with `0x`. A code (`hex_code`) of exactly eight
+/// hexadecimal digits is hexadecimal without it, as CAPI2 writes its results ("80092013").
+pub fn parse_number(text: &str, hex_code: bool) -> Option<i64> {
+    let t = text.trim();
+    if let Some(h) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
+        return i64::from_str_radix(h, 16).ok();
+    }
+    if hex_code && t.len() == 8 && t.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return i64::from_str_radix(t, 16).ok();
+    }
+    t.parse().ok()
+}
+
+/// Windows' text for an error code, when it has one.
+fn code_text(kind: Kind, code: u32) -> Option<String> {
+    let clean = |s: String| Some(s.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|s| !s.is_empty());
+    match kind {
+        Kind::Win32 => clean(wevt::system_message(code)),
+        // An HRESULT that wraps a Win32 error (facility 7) has that error's text.
+        Kind::Hresult if code >> 16 == 0x8007 => clean(wevt::system_message(code & 0xFFFF)),
+        Kind::Hresult => clean(wevt::system_message(code)),
+        Kind::Ntstatus => names::exception(code),
+        _ => None,
+    }
+}
+
+/// Turns a field's text in the event into a cell of the field's kind.
+fn typed(kind: Kind, raw: &str) -> Cell {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Cell::default();
+    }
+    let code = matches!(kind, Kind::Win32 | Kind::Hresult | Kind::Ntstatus);
+    let number = parse_number(raw, matches!(kind, Kind::Hresult | Kind::Ntstatus));
+    match (kind, number) {
+        (Kind::Text | Kind::Sid | Kind::Guid, _) => Cell::text(raw),
+        (Kind::Time, _) => match time::parse_iso8601(raw) {
+            Some(t) => Cell::of(Value::Time(t)),
+            None => Cell::text(raw),
+        },
+        (_, None) => Cell::text(raw),
+        (Kind::Duration, Some(n)) => Cell::of(Value::Duration(n.saturating_mul(TICKS_PER_MS))),
+        (Kind::Size, Some(n)) => Cell::of(Value::Size(n)),
+        (_, Some(n)) => Cell {
+            // Success needs no text: "The operation completed successfully" is noise.
+            text: if code && n != 0 { code_text(kind, n as u32) } else { None },
+            hex: (code && n != 0) || kind == Kind::Hex,
+            ..Cell::number(n)
+        },
+    }
+}
+
+/// Whether a `Value is="…"` names this cell's value.
+fn names_value(named: &Named, cell: &Cell, raw: &str) -> bool {
+    named.is.iter().any(|is| match (cell.numeric(), parse_number(is, false)) {
+        (Some(a), Some(b)) if !matches!(cell.value, Value::Text(_)) => a == b,
+        _ => is.eq_ignore_ascii_case(raw.trim()),
+    })
+}
+
+/// The value of a defined field for an event. `translate` turns a string key into its text.
+pub fn field_cell(def: &Definition, field: &Field, event: &Event, translate: &dyn Fn(&str) -> String) -> Cell {
+    if field.ids.as_ref().is_some_and(|ids| !ids.matches(event.id)) {
+        return Cell::default();
+    }
+    let own = field
+        .data
+        .iter()
+        .find_map(|name| event.data(name).map(Element::all_text))
+        .or_else(|| if field.path.is_empty() { None } else { event.path(&field.path) })
+        .filter(|v| !v.trim().is_empty());
+    // The other field's own value, not its text: this field names the values itself.
+    let raw = own.or_else(|| field.of.as_deref().map(|of| cell(def, of, event, translate).key()));
+    let Some(raw) = raw.filter(|r| !r.trim().is_empty()) else { return Cell::default() };
+    let mut out = typed(field.kind, &raw);
+    if let Some(named) = field.values.iter().find(|n| names_value(n, &out, &raw)).or(field.otherwise.as_ref()) {
+        if let Some(text) = &named.text {
+            out.text = Some(text.text(translate));
+        }
+        out.tone = named.tone.or(out.tone);
+    }
+    out
+}
+
+/// The value of any field of an event: one every event has, or a defined one.
+pub fn cell(def: &Definition, name: &str, event: &Event, translate: &dyn Fn(&str) -> String) -> Cell {
+    match event.system(name) {
+        Some(c) => c,
+        None => def.field(name).map(|f| field_cell(def, f, event, translate)).unwrap_or_default(),
+    }
+}

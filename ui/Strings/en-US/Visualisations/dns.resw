@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "DNS lookups" visualisation (ui/src/visuals/dns.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\dns.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>DNS lookups</value></data>
+  <data name="names" xml:space="preserve"><value>Names</value></data>
+  <data name="lookups" xml:space="preserve"><value>Lookups</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="col.name" xml:space="preserve"><value>Name</value></data>
+  <data name="col.slowest" xml:space="preserve"><value>Slowest</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="step.cache.asked" xml:space="preserve"><value>Cache asked</value></data>
+  <data name="step.cache.answered" xml:space="preserve"><value>Cache answered</value></data>
+  <data name="step.network" xml:space="preserve"><value>Network lookup started</value></data>
+  <data name="step.sent" xml:space="preserve"><value>Sent to server</value></data>
+  <data name="step.answered" xml:space="preserve"><value>Server answered</value></data>
+  <data name="step.wire.asked" xml:space="preserve"><value>Query sent on the network</value></data>
+  <data name="step.wire.answered" xml:space="preserve"><value>Network query finished</value></data>
+  <data name="step.notfound" xml:space="preserve"><value>Name not found</value></data>
+  <data name="step.notype" xml:space="preserve"><value>No records of this type</value></data>
+  <data name="step.mismatch" xml:space="preserve"><value>Answer did not match, asking again</value></data>
+</root>

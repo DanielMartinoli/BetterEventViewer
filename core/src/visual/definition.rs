@@ -1,0 +1,848 @@
+//! A definition: what to read, how to make rows, what to show. Reading one checks it
+//! completely, so a mistake is an error with its line, found when the app is built (a test
+//! reads every definition), never by the person using the app.
+
+use std::fmt;
+
+use super::event::{Event, SYSTEM_FIELDS};
+use crate::filter::{self, IdSet};
+use crate::xml::{self, Element};
+
+/// A mistake in a definition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Error {
+    pub line: usize,
+    pub message: String,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "line {}: {}", self.line, self.message)
+    }
+}
+
+/// Text a person reads: a key of the string table (`$(key)`), or text that is the same in
+/// every language (a record type such as "AAAA").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Label {
+    Key(String),
+    Plain(String),
+}
+
+impl Label {
+    fn read(s: &str) -> Label {
+        match s.strip_prefix("$(").and_then(|r| r.strip_suffix(')')) {
+            Some(key) => Label::Key(key.to_string()),
+            None => Label::Plain(s.to_string()),
+        }
+    }
+    pub fn text(&self, translate: &dyn Fn(&str) -> String) -> String {
+        match self {
+            Label::Key(k) => translate(k),
+            Label::Plain(s) => s.clone(),
+        }
+    }
+}
+
+/// The one notion of status, from best to worst.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tone {
+    Good,
+    Info,
+    Warning,
+    Bad,
+    Critical,
+}
+
+impl Tone {
+    fn read(s: &str) -> Option<Tone> {
+        Some(match s {
+            "good" => Tone::Good,
+            "info" => Tone::Info,
+            "warning" => Tone::Warning,
+            "bad" => Tone::Bad,
+            "critical" => Tone::Critical,
+            _ => return None,
+        })
+    }
+    /// The tone of an event's level.
+    pub fn of_level(level: u8) -> Tone {
+        match level {
+            1 => Tone::Critical,
+            2 => Tone::Bad,
+            3 => Tone::Warning,
+            _ => Tone::Info,
+        }
+    }
+}
+
+/// What a field's value is (`as="…"`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Text,
+    Number,
+    Hex,
+    Time,
+    /// Milliseconds in the event; shown as a duration.
+    Duration,
+    Size,
+    Win32,
+    Hresult,
+    Ntstatus,
+    Sid,
+    Guid,
+}
+
+impl Kind {
+    fn read(s: &str) -> Option<Kind> {
+        Some(match s {
+            "text" => Kind::Text,
+            "number" => Kind::Number,
+            "hex" => Kind::Hex,
+            "time" => Kind::Time,
+            "duration" => Kind::Duration,
+            "size" => Kind::Size,
+            "win32" => Kind::Win32,
+            "hresult" => Kind::Hresult,
+            "ntstatus" => Kind::Ntstatus,
+            "sid" => Kind::Sid,
+            "guid" => Kind::Guid,
+            _ => return None,
+        })
+    }
+}
+
+/// `Events`: which events are used.
+#[derive(Debug, Clone)]
+pub struct Events {
+    pub ids: IdSet,
+    pub providers: Vec<String>,
+    /// Levels as `filter::levels` bits; 0 for every level.
+    pub levels: u8,
+    /// The default range, in milliseconds back from now; None for everything.
+    pub last_ms: Option<u64>,
+    pub max: usize,
+}
+
+impl Events {
+    pub fn wants(&self, e: &Event) -> bool {
+        let class = match e.level {
+            0 | 4 => 4,
+            l @ 1..=5 => l,
+            _ => 5,
+        };
+        self.ids.matches(e.id)
+            && (self.providers.is_empty() || self.providers.iter().any(|p| p.eq_ignore_ascii_case(&e.provider)))
+            && (self.levels == 0 || self.levels & filter::level::bit(class) != 0)
+    }
+}
+
+/// `Value is="…" text="…" tone="…"`, and `Otherwise`.
+#[derive(Debug, Clone)]
+pub struct Named {
+    pub is: Vec<String>,
+    pub text: Option<Label>,
+    pub tone: Option<Tone>,
+}
+
+/// `Field`: a named value of an event.
+#[derive(Debug, Clone)]
+pub struct Field {
+    pub name: String,
+    /// Names in the event's data: the first the event has.
+    pub data: Vec<String>,
+    /// A path into the event's XML: element names, `*`, and `@attribute` last.
+    pub path: Vec<String>,
+    /// Another field, read when `data` and `path` find nothing (or are not given).
+    pub of: Option<String>,
+    pub ids: Option<IdSet>,
+    pub kind: Kind,
+    pub values: Vec<Named>,
+    pub otherwise: Option<Named>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Compare {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    Contains,
+}
+
+/// One comparison of `where="…"`; all of a `where`'s comparisons must hold.
+#[derive(Debug, Clone)]
+pub struct Cond {
+    pub field: String,
+    pub op: Compare,
+    pub value: String,
+}
+
+/// Which events between a span's start and end are its detail rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Include {
+    None,
+    All,
+    /// Those with the span's own values of these fields.
+    Same(Vec<String>),
+}
+
+/// `Spans`: a start event and an end event as one row.
+#[derive(Debug, Clone)]
+pub struct Spans {
+    pub name: String,
+    pub start: IdSet,
+    pub end: IdSet,
+    pub key: Vec<String>,
+    pub include: Include,
+    pub tone: Option<String>,
+    pub filter: Vec<Cond>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Op {
+    Count,
+    First,
+    Last,
+    Min,
+    Max,
+    Sum,
+    Distinct,
+}
+
+/// A total of a group: `Count`, `Max field="…"`…
+#[derive(Debug, Clone)]
+pub struct Total {
+    pub name: String,
+    pub op: Op,
+    pub field: Option<String>,
+    /// `Count` only: rows of this tone or worse.
+    pub tone: Option<Tone>,
+}
+
+/// `Groups`: the rows of another set that share a value, with totals.
+#[derive(Debug, Clone)]
+pub struct Groups {
+    pub name: String,
+    pub of: String,
+    pub by: String,
+    pub totals: Vec<Total>,
+    pub filter: Vec<Cond>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Set {
+    Spans(Spans),
+    Groups(Groups),
+}
+
+impl Set {
+    pub fn name(&self) -> &str {
+        match self {
+            Set::Spans(s) => &s.name,
+            Set::Groups(g) => &g.name,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Column {
+    pub field: String,
+    pub label: Option<Label>,
+}
+
+/// A table's rows, or a `Row` inside it: columns, an order, and the rows each one opens to.
+#[derive(Debug, Clone)]
+pub struct Level {
+    pub columns: Vec<Column>,
+    /// Fields to order by, each descending or not.
+    pub sort: Vec<(String, bool)>,
+    pub row: Option<Box<Level>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Tile {
+    pub label: Label,
+    /// The row set counted.
+    pub count: String,
+    /// Count only rows of this tone or worse.
+    pub tone: Option<Tone>,
+    /// Count the different values of this field instead of rows.
+    pub distinct: Option<String>,
+    pub filter: Vec<Cond>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Table {
+    pub of: String,
+    pub filter: Vec<Cond>,
+    pub level: Level,
+}
+
+/// An element of the page.
+#[derive(Debug, Clone)]
+pub enum Show {
+    Section(Label),
+    Text(Label),
+    Tiles(Vec<Tile>),
+    Table(Table),
+}
+
+#[derive(Debug, Clone)]
+pub struct Definition {
+    pub name: Label,
+    /// Log names; one may end in `*`.
+    pub applies: Vec<String>,
+    pub events: Events,
+    pub fields: Vec<Field>,
+    pub sets: Vec<Set>,
+    pub page: Vec<Show>,
+}
+
+/// The row set that always exists: one row per event read.
+pub const EVENTS: &str = "events";
+/// The fields every span has besides its events' fields.
+pub const SPAN_FIELDS: &[&str] = &["Start", "End", "Duration"];
+
+impl Definition {
+    /// Whether this visualisation is for the log named `channel`.
+    pub fn applies_to(&self, channel: &str) -> bool {
+        self.applies.iter().any(|a| match a.strip_suffix('*') {
+            Some(prefix) => channel.get(..prefix.len()).is_some_and(|c| c.eq_ignore_ascii_case(prefix)),
+            None => a.eq_ignore_ascii_case(channel),
+        })
+    }
+
+    pub fn set(&self, name: &str) -> Option<&Set> {
+        self.sets.iter().find(|s| s.name() == name)
+    }
+
+    pub fn field(&self, name: &str) -> Option<&Field> {
+        self.fields.iter().find(|f| f.name == name)
+    }
+
+    /// The fields the rows of a set have.
+    pub fn fields_of(&self, set: &str) -> Vec<String> {
+        let event_fields = || SYSTEM_FIELDS.iter().map(|s| s.to_string()).chain(self.fields.iter().map(|f| f.name.clone()));
+        match self.set(set) {
+            None => event_fields().collect(),
+            Some(Set::Spans(_)) => SPAN_FIELDS.iter().map(|s| s.to_string()).chain(event_fields()).collect(),
+            Some(Set::Groups(g)) => std::iter::once(g.by.clone()).chain(g.totals.iter().map(|t| t.name.clone())).collect(),
+        }
+    }
+
+    /// The set a row of `set` opens to: a group's members, a span's events.
+    pub fn detail_of(&self, set: &str) -> Option<&str> {
+        match self.set(set)? {
+            Set::Groups(g) => Some(&g.of),
+            Set::Spans(s) if s.include != Include::None => Some(EVENTS),
+            Set::Spans(_) => None,
+        }
+    }
+
+    /// Every string table key the definition uses (a key used twice is there twice).
+    pub fn keys(&self) -> Vec<&str> {
+        fn add<'a>(out: &mut Vec<&'a str>, l: Option<&'a Label>) {
+            if let Some(Label::Key(k)) = l {
+                out.push(k);
+            }
+        }
+        fn level<'a>(out: &mut Vec<&'a str>, l: &'a Level) {
+            l.columns.iter().for_each(|c| add(out, c.label.as_ref()));
+            if let Some(r) = &l.row {
+                level(out, r);
+            }
+        }
+        let mut out = Vec::new();
+        add(&mut out, Some(&self.name));
+        for f in &self.fields {
+            f.values.iter().chain(&f.otherwise).for_each(|v| add(&mut out, v.text.as_ref()));
+        }
+        for s in &self.page {
+            match s {
+                Show::Section(l) | Show::Text(l) => add(&mut out, Some(l)),
+                Show::Tiles(tiles) => tiles.iter().for_each(|t| add(&mut out, Some(&t.label))),
+                Show::Table(t) => level(&mut out, &t.level),
+            }
+        }
+        out
+    }
+
+    /// Reads and checks a definition.
+    pub fn parse(src: &str) -> Result<Definition, Error> {
+        let root = xml::parse(src).ok_or_else(|| Error { line: 1, message: "the file is not well-formed XML".into() })?;
+        Reader { src }.definition(&root)
+    }
+}
+
+struct Reader<'a> {
+    src: &'a str,
+}
+
+type Res<T> = Result<T, Error>;
+
+impl Reader<'_> {
+    fn err<T>(&self, at: &Element, message: impl Into<String>) -> Res<T> {
+        let line = self.src[..at.pos.min(self.src.len())].matches('\n').count() + 1;
+        Err(Error { line, message: message.into() })
+    }
+
+    /// Checks an element's attributes and children against what it may have.
+    fn check(&self, e: &Element, children: &[&str]) -> Res<()> {
+        let attrs = VOCABULARY.iter().find(|(name, _)| *name == e.name).map_or(&[][..], |(_, a)| a);
+        for (name, _) in &e.attrs {
+            if !attrs.contains(&name.as_str()) {
+                let has = if attrs.is_empty() { "none".to_string() } else { attrs.join(", ") };
+                return self.err(e, format!("<{}> has no attribute \"{name}\" (it has: {has})", e.name));
+            }
+        }
+        for c in &e.children {
+            if !children.contains(&c.name.as_str()) {
+                let allowed = if children.is_empty() { "nothing".to_string() } else { children.join(", ") };
+                return self.err(c, format!("<{}> can't be inside <{}> (which holds: {allowed})", c.name, e.name));
+            }
+        }
+        Ok(())
+    }
+
+    fn required<'e>(&self, e: &'e Element, attr: &str) -> Res<&'e str> {
+        match e.attr(attr).map(str::trim).filter(|v| !v.is_empty()) {
+            Some(v) => Ok(v),
+            None => self.err(e, format!("<{}> needs {attr}=\"…\"", e.name)),
+        }
+    }
+
+    fn ids(&self, e: &Element, attr: &str) -> Res<Option<IdSet>> {
+        match e.attr(attr) {
+            None => Ok(None),
+            Some(text) => match filter::parse_ids(text) {
+                Ok(set) => Ok(Some(set)),
+                Err(_) => self.err(e, format!("{attr}=\"{text}\" is not a list of event IDs (such as \"3006,3008-3011\")")),
+            },
+        }
+    }
+
+    fn tone(&self, e: &Element) -> Res<Option<Tone>> {
+        match e.attr("tone") {
+            None => Ok(None),
+            Some(t) => match Tone::read(t) {
+                Some(t) => Ok(Some(t)),
+                None => self.err(e, format!("tone=\"{t}\" is not a tone (good, info, warning, bad, critical)")),
+            },
+        }
+    }
+
+    fn names(text: &str) -> Vec<String> {
+        text.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
+    }
+
+    fn definition(&self, root: &Element) -> Res<Definition> {
+        if root.name != "Visualisation" {
+            return self.err(root, format!("the root element is <{}>, not <Visualisation>", root.name));
+        }
+        self.check(root, &["AppliesTo", "Events", "Field", "Spans", "Groups", "Page"])?;
+        let mut def = Definition {
+            name: Label::read(self.required(root, "name")?),
+            applies: Vec::new(),
+            events: Events { ids: IdSet::default(), providers: Vec::new(), levels: 0, last_ms: None, max: super::DEFAULT_MAX_EVENTS },
+            fields: Vec::new(),
+            sets: Vec::new(),
+            page: Vec::new(),
+        };
+        let mut seen_events = false;
+        let mut seen_page = false;
+        for c in &root.children {
+            match c.name.as_str() {
+                "AppliesTo" => {
+                    self.check(c, &[])?;
+                    def.applies.push(self.required(c, "channel")?.to_string());
+                }
+                "Events" => {
+                    if std::mem::replace(&mut seen_events, true) {
+                        return self.err(c, "there is more than one <Events>");
+                    }
+                    def.events = self.events(c)?;
+                }
+                "Field" => {
+                    let f = self.field(c, &def)?;
+                    def.fields.push(f);
+                }
+                "Spans" => {
+                    let s = self.spans(c, &def)?;
+                    def.sets.push(Set::Spans(s));
+                }
+                "Groups" => {
+                    let g = self.groups(c, &def)?;
+                    def.sets.push(Set::Groups(g));
+                }
+                _ => {
+                    if std::mem::replace(&mut seen_page, true) {
+                        return self.err(c, "there is more than one <Page>");
+                    }
+                    def.page = self.page(c, &def)?;
+                }
+            }
+        }
+        if def.applies.is_empty() {
+            return self.err(root, "there is no <AppliesTo channel=\"…\">: the visualisation is for no log");
+        }
+        if !seen_page {
+            return self.err(root, "there is no <Page>: the visualisation shows nothing");
+        }
+        Ok(def)
+    }
+
+    fn events(&self, e: &Element) -> Res<Events> {
+        self.check(e, &[])?;
+        let mut levels = 0;
+        for l in Self::names(e.attr("levels").unwrap_or_default()) {
+            levels |= match l.as_str() {
+                "critical" => filter::level::CRITICAL,
+                "error" => filter::level::ERROR,
+                "warning" => filter::level::WARNING,
+                "information" => filter::level::INFORMATION,
+                "verbose" => filter::level::VERBOSE,
+                _ => return self.err(e, format!("\"{l}\" is not a level (critical, error, warning, information, verbose)")),
+            };
+        }
+        let last_ms = match e.attr("last") {
+            None => None,
+            Some(text) => {
+                let unit = match text.chars().last() {
+                    Some('m') => 60_000,
+                    Some('h') => 3_600_000,
+                    Some('d') => 86_400_000,
+                    _ => 0,
+                };
+                match text[..text.len().saturating_sub(1)].parse::<u64>() {
+                    Ok(n) if unit > 0 && n > 0 => Some(n * unit),
+                    _ => return self.err(e, format!("last=\"{text}\" is not a time span (such as \"30m\", \"1h\", \"7d\")")),
+                }
+            }
+        };
+        let max = match e.attr("max") {
+            None => super::DEFAULT_MAX_EVENTS,
+            Some(text) => match text.parse::<usize>() {
+                Ok(n) if n > 0 => n,
+                _ => return self.err(e, format!("max=\"{text}\" is not a number of events")),
+            },
+        };
+        Ok(Events {
+            ids: self.ids(e, "ids")?.unwrap_or_default(),
+            providers: Self::names(e.attr("providers").unwrap_or_default()),
+            levels,
+            last_ms,
+            max,
+        })
+    }
+
+    fn new_field_name(&self, e: &Element, def: &Definition) -> Res<String> {
+        let name = self.required(e, "name")?;
+        if SYSTEM_FIELDS.contains(&name) || SPAN_FIELDS.contains(&name) {
+            return self.err(e, format!("\"{name}\" is a field every event or span already has"));
+        }
+        if def.field(name).is_some() {
+            return self.err(e, format!("there are two fields named \"{name}\""));
+        }
+        Ok(name.to_string())
+    }
+
+    fn new_set_name(&self, e: &Element, def: &Definition) -> Res<String> {
+        let name = self.required(e, "name")?;
+        if name == EVENTS || def.set(name).is_some() {
+            return self.err(e, format!("there are two row sets named \"{name}\""));
+        }
+        Ok(name.to_string())
+    }
+
+    fn named(&self, e: &Element, otherwise: bool) -> Res<Named> {
+        self.check(e, &[])?;
+        let is = if otherwise { Vec::new() } else { Self::names(self.required(e, "is")?) };
+        let text = e.attr("text").map(Label::read);
+        let tone = self.tone(e)?;
+        if text.is_none() && tone.is_none() {
+            return self.err(e, format!("<{}> gives the value neither a text nor a tone", e.name));
+        }
+        Ok(Named { is, text, tone })
+    }
+
+    fn field(&self, e: &Element, def: &Definition) -> Res<Field> {
+        self.check(e, &["Value", "Otherwise"])?;
+        let name = self.new_field_name(e, def)?;
+        let data = Self::names(e.attr("data").unwrap_or_default());
+        let path: Vec<String> = e.attr("path").map(|p| p.split('/').map(str::trim).map(str::to_string).collect()).unwrap_or_default();
+        if !data.is_empty() && !path.is_empty() {
+            return self.err(e, "a field reads either data=\"…\" or path=\"…\", not both");
+        }
+        if path.iter().any(String::is_empty) || path.iter().rev().skip(1).any(|s| s.starts_with('@')) {
+            return self
+                .err(e, format!("path=\"{}\" is not a path: element names separated by /, * for any one, @name last", path.join("/")));
+        }
+        let of = e.attr("of").map(str::to_string);
+        if let Some(of) = &of {
+            // Only a field above this one, so that fields can't be defined in a circle.
+            if !SYSTEM_FIELDS.contains(&of.as_str()) && def.field(of).is_none() {
+                return self.err(e, format!("of=\"{of}\" is not a field (one every event has, or one defined above this one)"));
+            }
+        }
+        if data.is_empty() && path.is_empty() && of.is_none() {
+            return self.err(e, "a field needs data=\"…\", path=\"…\" or of=\"…\": where its value comes from");
+        }
+        let kind = match e.attr("as") {
+            None => Kind::Text,
+            Some(k) => match Kind::read(k) {
+                Some(k) => k,
+                None => {
+                    let kinds = "text, number, hex, time, duration, size, win32, hresult, ntstatus, sid, guid";
+                    return self.err(e, format!("as=\"{k}\" is not a kind of value ({kinds})"));
+                }
+            },
+        };
+        let mut values = Vec::new();
+        let mut otherwise = None;
+        for c in &e.children {
+            if c.name == "Value" {
+                values.push(self.named(c, false)?);
+            } else if otherwise.replace(self.named(c, true)?).is_some() {
+                return self.err(c, "there is more than one <Otherwise>");
+            }
+        }
+        Ok(Field { name, data, path, of, ids: self.ids(e, "ids")?, kind, values, otherwise })
+    }
+
+    /// Checks that each name is a field of the rows of `set`.
+    fn known(&self, e: &Element, def: &Definition, set: &str, names: &[String], what: &str) -> Res<()> {
+        let fields = def.fields_of(set);
+        match names.iter().find(|n| !fields.contains(n)) {
+            Some(n) => self.err(e, format!("{what}: \"{n}\" is not a field of \"{set}\" (which has: {})", fields.join(", "))),
+            None => Ok(()),
+        }
+    }
+
+    fn set_name<'e>(&self, e: &'e Element, def: &Definition, attr: &str) -> Res<&'e str> {
+        let name = self.required(e, attr)?;
+        if name != EVENTS && def.set(name).is_none() {
+            let sets: Vec<&str> = std::iter::once(EVENTS).chain(def.sets.iter().map(Set::name)).collect();
+            return self.err(e, format!("{attr}=\"{name}\" is not a row set (there are: {})", sets.join(", ")));
+        }
+        Ok(name)
+    }
+
+    fn filter(&self, e: &Element, def: &Definition, set: &str) -> Res<Vec<Cond>> {
+        let Some(text) = e.attr("where") else { return Ok(Vec::new()) };
+        let mut out = Vec::new();
+        for part in text.split(" and ") {
+            let words: Vec<&str> = part.split_whitespace().collect();
+            let op = match words.get(1).copied() {
+                Some("=") => Compare::Eq,
+                Some("!=") => Compare::Ne,
+                Some("<") => Compare::Lt,
+                Some("<=") => Compare::Le,
+                Some(">") => Compare::Gt,
+                Some(">=") => Compare::Ge,
+                Some("contains") => Compare::Contains,
+                _ => {
+                    let how = "a field, one of = != < <= > >= contains, a value";
+                    return self.err(e, format!("where: \"{}\" is not a comparison ({how})", part.trim()));
+                }
+            };
+            if words.len() < 3 {
+                return self.err(e, format!("where: \"{}\" compares with nothing", part.trim()));
+            }
+            let field = words[0].to_string();
+            self.known(e, def, set, std::slice::from_ref(&field), "where")?;
+            out.push(Cond { field, op, value: words[2..].join(" ") });
+        }
+        Ok(out)
+    }
+
+    fn spans(&self, e: &Element, def: &Definition) -> Res<Spans> {
+        self.check(e, &[])?;
+        let name = self.new_set_name(e, def)?;
+        self.required(e, "start")?;
+        self.required(e, "end")?;
+        let key = Self::names(e.attr("key").unwrap_or_default());
+        self.known(e, def, EVENTS, &key, "key")?;
+        let include = match e.attr("include").map(str::trim) {
+            None | Some("") => Include::None,
+            Some("all") => Include::All,
+            Some(list) => {
+                let fields = Self::names(list);
+                self.known(e, def, EVENTS, &fields, "include")?;
+                Include::Same(fields)
+            }
+        };
+        let tone = e.attr("tone").map(str::to_string);
+        if let Some(t) = &tone {
+            self.known(e, def, EVENTS, std::slice::from_ref(t), "tone")?;
+        }
+        let spans = Spans {
+            name,
+            start: self.ids(e, "start")?.unwrap_or_default(),
+            end: self.ids(e, "end")?.unwrap_or_default(),
+            key,
+            include,
+            tone,
+            filter: Vec::new(),
+        };
+        // `where` is about the spans themselves, so it may name Start, End and Duration.
+        let mut with = def.clone();
+        with.sets.push(Set::Spans(spans.clone()));
+        Ok(Spans { filter: self.filter(e, &with, &spans.name)?, ..spans })
+    }
+
+    fn groups(&self, e: &Element, def: &Definition) -> Res<Groups> {
+        self.check(e, &["Count", "First", "Last", "Min", "Max", "Sum", "Distinct"])?;
+        let name = self.new_set_name(e, def)?;
+        let of = self.set_name(e, def, "of")?.to_string();
+        let by = self.required(e, "by")?.to_string();
+        self.known(e, def, &of, std::slice::from_ref(&by), "by")?;
+        let mut totals: Vec<Total> = Vec::new();
+        for c in &e.children {
+            let op = match c.name.as_str() {
+                "Count" => Op::Count,
+                "First" => Op::First,
+                "Last" => Op::Last,
+                "Min" => Op::Min,
+                "Max" => Op::Max,
+                "Sum" => Op::Sum,
+                _ => Op::Distinct,
+            };
+            self.check(c, &[])?;
+            let total_name = self.required(c, "name")?.to_string();
+            if total_name == by || totals.iter().any(|t| t.name == total_name) {
+                return self.err(c, format!("the group already has a field named \"{total_name}\""));
+            }
+            let field = match op {
+                Op::Count => None,
+                _ => {
+                    let f = self.required(c, "field")?.to_string();
+                    self.known(c, def, &of, std::slice::from_ref(&f), "field")?;
+                    Some(f)
+                }
+            };
+            totals.push(Total { name: total_name, op, field, tone: self.tone(c)? });
+        }
+        let filter = self.filter(e, def, &of)?;
+        Ok(Groups { name, of, by, totals, filter })
+    }
+
+    fn level(&self, e: &Element, def: &Definition, set: &str, top: bool) -> Res<Level> {
+        let mut level = Level { columns: Vec::new(), sort: Vec::new(), row: None };
+        for c in &e.children {
+            if c.name == "Column" {
+                self.check(c, &[])?;
+                let field = self.required(c, "field")?.to_string();
+                self.known(c, def, set, std::slice::from_ref(&field), "field")?;
+                let label = c.attr("label").map(Label::read);
+                if top && label.is_none() {
+                    return self.err(c, "a table's own columns need label=\"…\": the column's heading");
+                }
+                level.columns.push(Column { field, label });
+            } else {
+                self.check(c, &["Column", "Row"])?;
+                if level.row.is_some() {
+                    return self.err(c, "there is more than one <Row> at this level");
+                }
+                let Some(detail) = def.detail_of(set) else {
+                    let which = "only groups, and spans with include=\"…\", do";
+                    return self.err(c, format!("the rows of \"{set}\" open to nothing ({which})"));
+                };
+                level.row = Some(Box::new(self.level(c, def, detail, false)?));
+            }
+        }
+        if level.columns.is_empty() {
+            return self.err(e, format!("<{}> has no <Column>", e.name));
+        }
+        for part in Self::names(e.attr("sort").unwrap_or_default()) {
+            let (field, desc) = match part.split_once(' ') {
+                None => (part.as_str(), false),
+                Some((f, "desc")) => (f, true),
+                Some((f, "asc")) => (f, false),
+                Some(_) => return self.err(e, format!("sort: \"{part}\" is not a field, optionally followed by asc or desc")),
+            };
+            self.known(e, def, set, &[field.to_string()], "sort")?;
+            level.sort.push((field.to_string(), desc));
+        }
+        Ok(level)
+    }
+
+    fn page(&self, e: &Element, def: &Definition) -> Res<Vec<Show>> {
+        self.check(e, &["Section", "Text", "Tiles", "Table"])?;
+        let mut out = Vec::new();
+        for c in &e.children {
+            out.push(match c.name.as_str() {
+                "Section" => {
+                    self.check(c, &[])?;
+                    Show::Section(Label::read(self.required(c, "label")?))
+                }
+                "Text" => {
+                    self.check(c, &[])?;
+                    Show::Text(Label::read(self.required(c, "text")?))
+                }
+                "Tiles" => {
+                    self.check(c, &["Tile"])?;
+                    let mut tiles = Vec::new();
+                    for t in &c.children {
+                        self.check(t, &[])?;
+                        let count = self.set_name(t, def, "count")?.to_string();
+                        let distinct = t.attr("distinct").map(str::to_string);
+                        if let Some(d) = &distinct {
+                            self.known(t, def, &count, std::slice::from_ref(d), "distinct")?;
+                        }
+                        tiles.push(Tile {
+                            label: Label::read(self.required(t, "label")?),
+                            tone: self.tone(t)?,
+                            distinct,
+                            filter: self.filter(t, def, &count)?,
+                            count,
+                        });
+                    }
+                    if tiles.is_empty() {
+                        return self.err(c, "<Tiles> has no <Tile>");
+                    }
+                    Show::Tiles(tiles)
+                }
+                _ => {
+                    self.check(c, &["Column", "Row"])?;
+                    let of = self.set_name(c, def, "of")?.to_string();
+                    Show::Table(Table { filter: self.filter(c, def, &of)?, level: self.level(c, def, &of, true)?, of })
+                }
+            });
+        }
+        if out.is_empty() {
+            return self.err(e, "<Page> is empty");
+        }
+        Ok(out)
+    }
+}
+
+/// Every element of the format with its attributes. The reader checks attributes against it,
+/// and a test checks that the reference page (`docs/VISUALISATIONS.md`) lists them all.
+pub const VOCABULARY: &[(&str, &[&str])] = &[
+    ("Visualisation", &["name"]),
+    ("AppliesTo", &["channel"]),
+    ("Events", &["ids", "providers", "levels", "last", "max"]),
+    ("Field", &["name", "data", "path", "of", "ids", "as"]),
+    ("Value", &["is", "text", "tone"]),
+    ("Otherwise", &["text", "tone"]),
+    ("Spans", &["name", "start", "end", "key", "include", "tone", "where"]),
+    ("Groups", &["name", "of", "by", "where"]),
+    ("Count", &["name", "tone"]),
+    ("First", &["name", "field"]),
+    ("Last", &["name", "field"]),
+    ("Min", &["name", "field"]),
+    ("Max", &["name", "field"]),
+    ("Sum", &["name", "field"]),
+    ("Distinct", &["name", "field"]),
+    ("Page", &[]),
+    ("Section", &["label"]),
+    ("Text", &["text"]),
+    ("Tiles", &[]),
+    ("Tile", &["label", "count", "tone", "distinct", "where"]),
+    ("Table", &["of", "sort", "where"]),
+    ("Column", &["field", "label"]),
+    ("Row", &["sort"]),
+];

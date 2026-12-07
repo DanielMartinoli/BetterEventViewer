@@ -16,6 +16,7 @@ pub mod text;
 pub mod time;
 pub mod users;
 pub mod views;
+pub mod visual;
 pub mod wevt;
 pub mod xml;
 

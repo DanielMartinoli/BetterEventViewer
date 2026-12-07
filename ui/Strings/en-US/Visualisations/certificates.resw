@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Certificates" visualisation (ui/src/visuals/certificates.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\certificates.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>Certificates</value></data>
+  <data name="certificates" xml:space="preserve"><value>Certificates</value></data>
+  <data name="checks" xml:space="preserve"><value>Checks</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="col.subject" xml:space="preserve"><value>Certificate</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="result.ok" xml:space="preserve"><value>OK</value></data>
+  <data name="check.chain" xml:space="preserve"><value>Chain built</value></data>
+  <data name="check.policy" xml:space="preserve"><value>Policy checked</value></data>
+  <data name="check.revocation" xml:space="preserve"><value>Revocation checked</value></data>
+</root>

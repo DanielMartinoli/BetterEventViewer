@@ -93,7 +93,7 @@ on a real PC: it changes the logs, tasks and services.
 
 | Log | How it is made |
 | --- | --- |
-| `dns.evtx` | Turns on the DNS client log and looks up example names (found, not found, both address types). Only those lookups are kept. |
+| `dns.evtx` | Turns on the DNS client log and looks up example names (found, not found, both address types, answered from the cache). Only those lookups are kept. For the cache answers it adds a name to the sandbox's hosts file and asks a public DNS server (1.1.1.1) for one name twice: the sandbox's own server gives answers no time to live, so Windows keeps none of them. |
 | `capi2.evtx` | Turns on the CAPI2 log, then checks a web site's certificate, a signed file and a certificate nothing trusts. |
 | `device-management-sync.evtx` | A sandbox isn't enrolled, so this writes sync events under the device management provider's own identity, as its manifest declares them. They are made up: a real sync may log more, or in another order. |
 

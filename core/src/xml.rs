@@ -7,6 +7,8 @@ pub struct Element {
     pub attrs: Vec<(String, String)>,
     pub children: Vec<Element>,
     pub text: String,
+    /// Where the element starts in the document it was read from (a byte offset).
+    pub pos: usize,
 }
 
 impl Element {
@@ -111,7 +113,8 @@ pub fn parse(src: &str) -> Option<Element> {
                 }
                 i = end + 1;
             } else {
-                let (el, len, self_closing) = parse_tag(&src[i..])?;
+                let (mut el, len, self_closing) = parse_tag(&src[i..])?;
+                el.pos = i;
                 i += len;
                 if self_closing {
                     match stack.last_mut() {

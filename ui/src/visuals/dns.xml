@@ -1,0 +1,98 @@
+<!-- DNS lookups: the DNS client log, grouped by the name looked up. That log records every
+     name this PC resolves; all its events are Information, so the list of events tells
+     little. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-DNS-Client/Operational" />
+
+  <!-- Which events to read, and how far back by default.
+       The app that asks logs 3006 (a query is called) and 3008 (it completed, with its
+       status and results). In between, the DNS Client service logs, for the same name and
+       with the app's process ID as ClientPID: 3009 a network query starts, 3016/3018 the
+       cache is asked and answers, 3019 the query goes on the wire, 3010 it is sent to a
+       server, 3011 that server answers, 3020 the wire query's result. 1016 (name not
+       found), 1017 (no records of that type) and 1024 (an answer that didn't match, so the
+       server is asked again) come just before the 3011 they explain. -->
+  <Events ids="1016,1017,1024,3006,3008-3011,3016,3018-3020" last="1h" />
+
+  <!-- Named values. "data" is a field of the event's own data, by its template name;
+       several names mean the first of them the event has. -->
+  <Field name="Name" data="QueryName" />
+  <Field name="Type" data="QueryType">
+    <Value is="1" text="A" />
+    <Value is="28" text="AAAA" />
+    <Value is="5" text="CNAME" />
+    <Value is="65" text="HTTPS" />
+  </Field>
+  <Field name="Status" data="QueryStatus, ResponseStatus, Status" as="win32">
+    <Value is="0" tone="good" />
+    <!-- Not in the cache (3018): the servers are asked next. -->
+    <Value is="9701" tone="info" />
+    <!-- The name exists but has no records of that type: normal for AAAA. -->
+    <Value is="9501" tone="info" />
+    <!-- .NET asks first with options the call refuses, then asks again. -->
+    <Value is="87" tone="info" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Results" data="QueryResults" />
+  <Field name="Server" data="DnsServerIpAddress, DNSServerAddress" />
+  <!-- The app that asked: the service's events name it ClientPID, the app's own events
+       are logged by it. -->
+  <Field name="App" data="ClientPID" of="ProcessID" />
+  <!-- What each event is, in words: a name for its event ID. -->
+  <Field name="Step" of="EventID">
+    <Value is="3016" text="$(step.cache.asked)" />
+    <Value is="3018" text="$(step.cache.answered)" />
+    <Value is="3009" text="$(step.network)" />
+    <Value is="3010" text="$(step.sent)" />
+    <Value is="3011" text="$(step.answered)" />
+    <Value is="3019" text="$(step.wire.asked)" />
+    <Value is="3020" text="$(step.wire.answered)" />
+    <Value is="1016" text="$(step.notfound)" />
+    <Value is="1017" text="$(step.notype)" />
+    <Value is="1024" text="$(step.mismatch)" />
+  </Field>
+
+  <!-- A lookup starts with 3006 and ends with the 3008 for the same name, type and app.
+       The other events for that name and app in between are what happened during it (by
+       name, not type: one lookup can have the service ask for both A and AAAA). -->
+  <Spans name="Lookups" start="3006" end="3008" key="Name, Type, App" include="Name, App" tone="Status" />
+
+  <!-- The lookups for one name, with what you would ask about it. -->
+  <Groups name="Names" of="Lookups" by="Name">
+    <Count name="Lookups" />
+    <Count name="Failed" tone="bad" />
+    <Max name="Slowest" field="Duration" />
+    <Last name="LastSeen" field="Start" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(names)" count="Names" />
+      <Tile label="$(lookups)" count="Lookups" />
+      <Tile label="$(failed)" count="Lookups" tone="bad" />
+    </Tiles>
+    <!-- Names with failures first, then the busiest. -->
+    <Table of="Names" sort="Failed desc, Lookups desc">
+      <Column field="Name" label="$(col.name)" />
+      <Column field="Lookups" label="$(lookups)" />
+      <Column field="Failed" label="$(failed)" />
+      <Column field="Slowest" label="$(col.slowest)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <!-- A name opens to its lookups, newest first. -->
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Type" />
+        <Column field="Status" />
+        <Column field="Duration" />
+        <Column field="Results" />
+        <!-- A lookup opens to what happened during it, in order. -->
+        <Row>
+          <Column field="Time" />
+          <Column field="Step" />
+          <Column field="Server" />
+          <Column field="Status" />
+        </Row>
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>
