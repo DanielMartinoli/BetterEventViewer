@@ -85,6 +85,21 @@ The results and screenshots are copied to `target\sandbox-out`. (`package.ps1` w
 (the access-denied messages and Restart as Administrator). Never run `admin-test.ps1` itself
 on a real PC: it changes the logs, tasks and services.
 
+## `sandbox\`: sample logs
+
+`run-sample-logs.ps1` makes the logs the visualisations are tested with
+(`docs/specs/visualisations.md`) in a fresh sandbox with network access, runs
+`sample-logs.ps1` there and copies the saved logs to `target\sample-logs`:
+
+| Log | How it is made |
+| --- | --- |
+| `dns.evtx` | Turns on the DNS client log and looks up example names (found, not found, both address types). Only those lookups are kept. |
+| `capi2.evtx` | Turns on the CAPI2 log, then checks a web site's certificate, a signed file and a certificate nothing trusts. |
+| `device-management-sync.evtx` | A sandbox isn't enrolled, so this writes sync events under the device management provider's own identity, as its manifest declares them. They are made up: a real sync may log more, or in another order. |
+
+Everything in them is made up or public, so they can be shared; real logs of these kinds are a
+browsing history or name a device and its organisation. Never run `sample-logs.ps1` itself on a
+real PC: it turns logs on and writes events.
 ## `build`
 
 Build helpers, used by the scripts and projects rather than run by hand:
