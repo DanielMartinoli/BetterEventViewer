@@ -1,6 +1,6 @@
 # Visualisations: a spec for review
 
-Status: **draft, nothing built**. For version 1.1.
+Status: **draft, nothing built**. Step 0 (measuring, sample logs) is done: see [Step 0 results](#step-0-results). For version 1.1.
 
 ## Summary
 
@@ -21,8 +21,9 @@ maintained by the people and agents who work on the app.
 | --- | --- |
 | Who writes definitions | We do. They ship with the app and are not user-facing. They must be human-readable and maintainable. |
 | Format | XML. |
+| Text | Each definition has its own .resw in each language folder (`ui/Strings/<language>/Visualisations/`), read by the app's string loader; keys are local to the definition, then the app's table. Not a separate format: see [Where the text is](#where-the-text-is). |
 | DNS lookups | Grouped by domain name, not drawn as lanes: every event in that log is Information, so its levels tell nothing, and the name is what you troubleshoot by. Three levels: a name opens to its lookups, a lookup to what happened during it (the cache, each server asked and its answer). |
-| Device management samples | There is no enrolled device to take a log from. Sample events are generated in Windows Sandbox (see Testing). |
+| Device management samples | There is no enrolled device to take a log from. Sample events are generated in Windows Sandbox, under the provider's own identity; that works (see Testing). |
 | The Overview | A future goal: it moves to this engine after 1.1, not in it. |
 
 ## Goals
@@ -89,15 +90,18 @@ XML, so paths into an event read naturally.
 A complete example, the DNS lookups case:
 
 ```xml
-<Visualisation name="$(visual.dns.name)">
+<Visualisation name="$(name)">
   <AppliesTo channel="Microsoft-Windows-DNS-Client/Operational" />
 
   <!-- Which events to read, and how far back by default.
-       3006: a query is called. 3008: it completed, with its status and results.
-       Between them, for the same name: 3016/3018 the cache is asked and answers,
-       3009 a network query starts, 3010 the query is sent to a server, 3011 that server
-       answers, 3019/3020 the query on the wire and its response. -->
-  <Events ids="3006,3008-3011,3016,3018-3020" last="1h" />
+       The app that asks logs 3006 (a query is called) and 3008 (it completed, with its
+       status and results). In between, the DNS Client service logs, for the same name and
+       with the app's process ID as ClientPID: 3009 a network query starts, 3016/3018 the
+       cache is asked and answers, 3019 the query goes on the wire, 3010 it is sent to a
+       server, 3011 that server answers, 3020 the wire query's result. 1016 (name not
+       found), 1017 (no records of that type) and 1024 (an answer that didn't match, so the
+       server is asked again) come just before the 3011 they explain. -->
+  <Events ids="1016,1017,1024,3006,3008-3011,3016,3018-3020" last="1h" />
 
   <!-- Named values. "data" is a field of the event's own data, by its template name;
        several names mean the first of them the event has. -->
@@ -110,24 +114,37 @@ A complete example, the DNS lookups case:
   </Field>
   <Field name="Status" data="QueryStatus, ResponseStatus, Status" as="win32">
     <Value is="0" tone="good" />
+    <!-- Not in the cache (3018): the servers are asked next. -->
+    <Value is="9701" tone="info" />
+    <!-- The name exists but has no records of that type: normal for AAAA. -->
+    <Value is="9501" tone="info" />
+    <!-- .NET asks first with options the call refuses, then asks again. -->
+    <Value is="87" tone="info" />
     <Otherwise tone="bad" />
   </Field>
   <Field name="Results" data="QueryResults" />
   <Field name="Server" data="DnsServerIpAddress, DNSServerAddress" />
+  <!-- The app that asked: the service's events name it ClientPID, the app's own events
+       are logged by it. -->
+  <Field name="App" data="ClientPID" of="ProcessID" />
   <!-- What each event is, in words: a name for its event ID. -->
   <Field name="Step" of="EventID">
-    <Value is="3016" text="$(visual.dns.step.cache.asked)" />
-    <Value is="3018" text="$(visual.dns.step.cache.answered)" />
-    <Value is="3009" text="$(visual.dns.step.network)" />
-    <Value is="3010" text="$(visual.dns.step.sent)" />
-    <Value is="3011" text="$(visual.dns.step.answered)" />
-    <Value is="3019" text="$(visual.dns.step.wire.asked)" />
-    <Value is="3020" text="$(visual.dns.step.wire.answered)" />
+    <Value is="3016" text="$(step.cache.asked)" />
+    <Value is="3018" text="$(step.cache.answered)" />
+    <Value is="3009" text="$(step.network)" />
+    <Value is="3010" text="$(step.sent)" />
+    <Value is="3011" text="$(step.answered)" />
+    <Value is="3019" text="$(step.wire.asked)" />
+    <Value is="3020" text="$(step.wire.answered)" />
+    <Value is="1016" text="$(step.notfound)" />
+    <Value is="1017" text="$(step.notype)" />
+    <Value is="1024" text="$(step.mismatch)" />
   </Field>
 
-  <!-- A lookup starts with 3006 and ends with the 3008 for the same name and type. The
-       other events for that name in between are what happened during it. -->
-  <Spans name="Lookups" start="3006" end="3008" key="Name, Type" include="Name" tone="Status" />
+  <!-- A lookup starts with 3006 and ends with the 3008 for the same name, type and app.
+       The other events for that name and app in between are what happened during it (by
+       name, not type: one lookup can have the service ask for both A and AAAA). -->
+  <Spans name="Lookups" start="3006" end="3008" key="Name, Type, App" include="Name, App" tone="Status" />
 
   <!-- The lookups for one name, with what you would ask about it. -->
   <Groups name="Names" of="Lookups" by="Name">
@@ -139,17 +156,17 @@ A complete example, the DNS lookups case:
 
   <Page>
     <Tiles>
-      <Tile label="$(visual.dns.names)" count="Names" />
-      <Tile label="$(visual.dns.lookups)" count="Lookups" />
-      <Tile label="$(visual.dns.failed)" count="Lookups" tone="bad" />
+      <Tile label="$(names)" count="Names" />
+      <Tile label="$(lookups)" count="Lookups" />
+      <Tile label="$(failed)" count="Lookups" tone="bad" />
     </Tiles>
     <!-- Names with failures first, then the busiest. -->
     <Table of="Names" sort="Failed desc, Lookups desc">
-      <Column field="Name" label="$(visual.dns.col.name)" />
-      <Column field="Lookups" label="$(visual.dns.lookups)" />
-      <Column field="Failed" label="$(visual.dns.failed)" />
-      <Column field="Slowest" label="$(visual.dns.col.slowest)" />
-      <Column field="LastSeen" label="$(visual.dns.col.last)" />
+      <Column field="Name" label="$(col.name)" />
+      <Column field="Lookups" label="$(lookups)" />
+      <Column field="Failed" label="$(failed)" />
+      <Column field="Slowest" label="$(col.slowest)" />
+      <Column field="LastSeen" label="$(col.last)" />
       <!-- A name opens to its lookups, newest first. -->
       <Row>
         <Column field="Start" />
@@ -170,9 +187,10 @@ A complete example, the DNS lookups case:
 </Visualisation>
 ```
 
-Text a person reads (`name`, `label`, `text`) is a string table key, `$(key)`, as in the app's
-own markup: the project keeps all user-visible text in `Resources.resw`, so it is translated.
-Comments carry the explanation a maintainer needs, as in the example.
+Text a person reads (`name`, `label`, `text`) is a string key, `$(key)`, as in the app's own
+markup, so it is translated. Each definition has its own string file in each language, and its
+keys are local to it (see [Where the text is](#where-the-text-is)). Comments carry the
+explanation a maintainer needs, as in the example.
 
 A definition has three parts: what to read, how to make rows, what to show.
 
@@ -194,14 +212,18 @@ A `Field` reads one more value:
   names (`data="QueryStatus, ResponseStatus"`) mean the first of them the event has, for a
   value that different events of a log call different things.
 - `of="EventID"`: another field's value under a new name, usually to give its values names
-  (what each event ID means, in words).
+  (what each event ID means, in words). A field may have both: `data="ClientPID"
+  of="ProcessID"` reads the data field, and the other field when the event has none of
+  those names.
 - `path="UserData/*/Certificate/@subjectName"`: a path into the event's XML, for events whose
   data is nested (CAPI2). Paths are element names separated by `/`, `*` for any one element, and
-  `@name` for an attribute at the end. Nothing else of XPath.
+  `@name` for an attribute at the end. Nothing else of XPath. When several elements match,
+  the first is used.
 - `ids="208"`: only for those events. Needed where a publisher reuses a field name with a
   different meaning per event (device management calls everything `Message1`, `HRESULT`…).
 - `as="…"`: what the value is, so it is written and sorted properly: `text` (the default),
   `number`, `hex`, `time`, `duration`, `size`, `win32`, `hresult`, `ntstatus`, `sid`, `guid`.
+  Codes are read in decimal or hexadecimal, with or without `0x` (CAPI2 writes `80092013`).
   Error codes are shown with Windows' own text for them, read from Windows as the app already
   does for exception and bug check codes (`evtcore::names`); a SID is shown as its account.
 - `Value is="…" text="…" tone="…"` and `Otherwise`: names for particular values, and their
@@ -260,9 +282,22 @@ name, failures first. A name opens to its lookups, and a lookup to what happened
 whether the cache had it, each server asked and what it answered. That answers "which server
 gave the wrong answer" without leaving the tab.
 
-That log is off by default and off on this PC, so I have read its event templates but not a
-real sequence. Which events fall between a lookup's start and end, and in what order, is
-checked against a log made in Windows Sandbox before the definition is written.
+The event order in the example is read from a log made in Windows Sandbox (step 0). What it
+showed:
+
+- Every event is Information, failures included.
+- The app's own events (3006, 3008) and the service's (everything between) have different
+  process IDs; the service's carry the app's as `ClientPID`. That tells apart two apps looking
+  up the same name at once, hence the `App` field.
+- One 3006 can lead the service to ask for both A and AAAA (.NET does), so a lookup's events
+  are matched by name, not type.
+- A status other than 0 is not always a failure: 9701 is "not in the cache", 9501 "no records
+  of that type", and .NET's first try is refused with 87 and then made again.
+- A step can fail and the lookup still succeed: an answer that didn't match (1024, then 3011
+  with 9502) is followed by the server being asked again.
+- A cache hit was not seen: the sandbox's DNS Client kept no answers and asked the server every
+  time. A hit should be a 3018 with status 0 and no network events, which the definition
+  handles as it is; it is checked when the definition is tested in step 1.
 
 **Device policy syncs** (`Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider`):
 
@@ -284,16 +319,53 @@ checked against a log made in Windows Sandbox before the definition is written.
 ```
 
 On this PC's Windows build 208 and 209 are declared for the `/Sync` log; on released
-Windows 11 they are in `/Admin`, hence two `AppliesTo`.
+Windows 11 they are in `/Admin` (from memory, not checked), hence two `AppliesTo`.
+
+The sample log is generated (step 0): a script in Windows Sandbox writes sync events under the
+provider's own identity, as its manifest declares them, and Windows formats them with the real
+templates and levels. It shows what a definition reads, not how a real sync behaves: which
+events a real session logs, and in what order, stays untested until someone with a managed
+device tries it. What it showed:
+
+- 208 holds the session's number (`UInt1`, "SessionID") and 209 does not, so sessions can't
+  be keyed: an end closes the open start before it, as the example does.
+- Windows writes 209's status badly ("Unknown Win32 Error code: 0x80072ee7": an HRESULT
+  declared as a Win32 error). `as="hresult"` names it properly.
 
 **Certificates** (`Microsoft-Windows-CAPI2/Operational`): fields by `path` (the subject, the
 certificate's file reference as its identity, the result, the process), then `Groups` by
 certificate with counts of events and errors, and a table of certificates that opens to each
 one's events.
 
-I could not read a CAPI2 log here (it is off by default and needs administrator rights), so its
-paths are from memory of the event format and must be checked against a real log before this
-definition is written.
+```xml
+<AppliesTo channel="Microsoft-Windows-CAPI2/Operational" />
+<!-- 11: a chain was built. 30: it was checked against a policy (SSL, Authenticode…).
+     41: revocation was checked. Each follows a start event (10, 40) without a result. -->
+<Events ids="11,30,41" last="1h" />
+<Field name="Subject" path="UserData/*/Certificate/@subjectName" />
+<!-- The certificate's SHA-1 thumbprint as a file name: what tells two certificates apart. -->
+<Field name="Certificate" path="UserData/*/Certificate/@fileRef" />
+<Field name="Result" path="UserData/*/Result/@value" as="hresult">
+  <Value is="0" tone="good" /> <Otherwise tone="bad" />
+</Field>
+<Field name="Process" path="UserData/*/EventAuxInfo/@ProcessName" />
+<!-- The events of one operation share this. -->
+<Field name="Operation" path="UserData/*/CorrelationAuxInfo/@TaskId" />
+<Groups name="Certificates" of="events" by="Certificate"> … </Groups>
+```
+
+The paths are checked against a log made in Windows Sandbox (step 0: a web site, a signed file
+and a certificate nothing trusts). What it showed:
+
+- Each event's data is one element under `UserData`, named for what was done
+  (`CertGetCertificateChain`, `CertVerifyRevocation`…), so paths start `UserData/*/`.
+- The certificate is a direct child of that element, with `subjectName` and `fileRef`; the
+  chain's other certificates are deeper (`CertificateChain/ChainElement/Certificate`), so the
+  paths above read the certificate the operation was about.
+- `Result/@value` is 0, or hexadecimal without `0x` with Windows' text for it as the element's
+  text. Failed operations are logged as Error.
+- 90 (`X509Objects`) lists several certificates in one event, and is left out.
+- The log is busy: 443 events for those three checks, about 2.3 KB each.
 
 ## How it is built
 
@@ -302,6 +374,8 @@ core/src/visual/     definition (parse, validate), fields (read values from an e
                      rows (spans, groups, totals), model (what to draw, as plain data)
 ui/src/visual/       the tab, drawing a model as markup, selection, the range control
 ui/src/visuals/      the definitions, one .xml each, embedded at build time
+ui/Strings/<language>/Visualisations/
+                     each definition's text, one .resw each (see "Where the text is")
 ```
 
 - **The engine does everything up to "what to draw".** `evtcore::visual` turns a definition and
@@ -316,9 +390,12 @@ ui/src/visuals/      the definitions, one .xml each, embedded at build time
   apply `Events`; only the events kept have their data read.
 - **Reading an event's data.** Today only the Overview's history reads event data, by rendering
   the event as XML and parsing it (`history::Raw`). The engine would share that code. It works
-  for saved logs and nested data. How fast it is over tens of thousands of events is not
-  measured yet: that is step 0 below. If it is too slow, fields declared with `data` can be
-  read by position without XML (`Renderer::user_values` with `Session::event_fields`).
+  for saved logs and nested data. Step 0 measured it (`bench -- <log> data`): rendering an
+  event as XML and parsing it takes 13 to 16 µs (32 µs for CAPI2's larger events), against
+  about 6 µs to read it in brief and about 100 µs to format its message. 10,000 events take
+  about 0.15 s, so every field is read from the XML. Reading by position
+  (`Renderer::user_values`, 7 to 9 µs) isn't worth a second way: it saves little, and can't
+  read CAPI2's nested data.
 - **Reuse.** ID lists (`filter::parse_ids`), error and code names (`names`), accounts (`users`),
   time and number formats (`time`, `strings`), tabs, the level icons and brushes,
   `reveal_event`. The XML reader needs one addition: where in the file an error is.
@@ -326,8 +403,9 @@ ui/src/visuals/      the definitions, one .xml each, embedded at build time
 ## Keeping definitions maintainable
 
 - **Mistakes fail the build, not the user.** Unknown elements and attributes, a field or row set
-  that doesn't exist, a string key that isn't in the table: each is an error with its file and
-  line. A test parses every definition, so `build.ps1 -Check` catches them.
+  that doesn't exist, a string key that is in neither the definition's .resw nor the app's, or
+  is in both, an entry in a definition's .resw that it doesn't use: each is an error with its
+  file and line. A test parses every definition, so `build.ps1 -Check` catches them.
 - **One page of reference.** `docs/VISUALISATIONS.md` lists every element and attribute, and
   the test checks it lists them all, so it can't fall behind the engine.
 - **The definitions are the examples.** Each starts with a comment saying what its log records
@@ -349,6 +427,37 @@ visualisation reads leaves the device.
 - Sizes follow the system text size; a timeline runs right to left in a right-to-left language.
 - Times and numbers follow the app's settings (UTC, milliseconds).
 
+### Where the text is
+
+Each definition has its own string file in each language, in the way policy definitions have
+an .adml beside each .admx, but in the app's own format and folders:
+
+```
+ui/src/visuals/dns.xml                          the definition
+ui/Strings/en-US/Visualisations/dns.resw        its text in English (the source)
+ui/Strings/de-DE/Visualisations/dns.resw        and in each other language
+```
+
+- **Keys are local to the definition.** `$(step.cache.asked)` is looked up in the definition's
+  own file, then in the app's `Resources.resw`, so words the app already has (level names,
+  Server, Status) aren't repeated. A key in both is a build error, so a key never means two
+  things.
+- **One language system.** The files are read by the app's string loader (`ui/src/strings.rs`):
+  embedded at build time, in the language the app chose (`/lang:`, the Language setting or
+  Windows'), with the same fallback to English and the same pseudo-translations (`qps-ploc`).
+  A `Strings\<language>\Visualisations\dns.resw` beside the executable replaces the built-in
+  text, as `Resources.resw` does. A tab is never in a different language from the app around it.
+- **A translation is still one folder.** Translating the app means copying
+  `ui/Strings/en-US`, its `Visualisations` folder included. A text missing from a
+  translation falls back to English, as it does in the rest of the app.
+- **A visualisation is one unit.** Adding, reviewing or removing one touches its .xml and its
+  .resw files, not the table the whole app shares.
+
+Why not a separate format beside the definitions, as .adml files are: policy definitions are
+shipped by many vendors into a shared store, and their languages are installed separately.
+Ours ship inside the executable, so a second language system would only repeat the app's
+choice of language and fallback, and could disagree with it.
+
 ## Testing
 
 - **Engine:** unit tests over event XML written for the tests: fields by name and by path,
@@ -365,15 +474,17 @@ visualisation reads leaves the device.
   and there is no enrolled device to take a log from. A small test tool, run as administrator
   in the sandbox, writes sync events under the provider's own identity (a start, the events
   of a session, an end with a status), so Windows formats them with the provider's real
-  templates; the log is then saved as a file. This is not tried yet. If Windows refuses it,
-  the definition is built from the event templates alone, and says in the feature list that
-  it has not been tried against a managed device.
+  templates; the log is then saved as a file. This works (step 0). Until someone tries the
+  definition on a managed device, the feature list says it hasn't been.
+- **Making the samples.** `tools\sandbox\run-sample-logs.ps1` makes all three in a fresh
+  sandbox (`sample-logs.ps1` there) and copies them to `target\sample-logs`. Step 1 adds
+  them to the repository for the UI tests.
 
 ## Steps
 
 0. **Measure and collect.** Time reading event data as XML (`examples/bench.rs`). Make sample
    DNS and CAPI2 logs in Windows Sandbox, and try generating device management events there.
-   Check the CAPI2 paths and the order of a DNS lookup's events.
+   Check the CAPI2 paths and the order of a DNS lookup's events. **Done.**
 1. **Engine and tab.** Definitions, fields, spans, groups; the tab with tiles and tables that
    open; selection to the preview pane; the range control; the reference page. Ships *DNS
    lookups* and *Certificates*.
@@ -395,11 +506,18 @@ Each step is a pull request of its own that leaves the app working.
 - **The search box and level chips** filtering a visualisation.
 - **Live updates** of an open visualisation.
 
-## Not yet known
+## Step 0 results
 
-No questions are open. Four things in this spec are assumptions until step 0 checks them:
+| Assumption | Result |
+| --- | --- |
+| Reading event data is fast enough | Yes: 13 to 16 µs an event as XML (32 µs in CAPI2), about 0.15 s for 10,000 events. See How it is built. |
+| The CAPI2 paths | Right, with `UserData/*/` at the start. See Certificates. |
+| The order of a DNS lookup's events | Known, with four changes to the example: three more event IDs, statuses that aren't failures, matching by name and app, and the `App` field (a field with both `data` and `of`). See DNS lookups. |
+| Generating device management events | Works. Windows formats them with the provider's templates and levels. See Device policy syncs. |
 
-1. **Speed.** Reading event data as XML for tens of thousands of events is not measured.
-2. **CAPI2 paths.** Written from memory of the event format.
-3. **DNS event order.** Read from the templates, not from a real lookup.
-4. **Generating device management events.** Not tried.
+Still not known, and where it is settled:
+
+- **A DNS cache hit**: not seen in the sandbox. Step 1, when the definition is tested.
+- **A real device sync**: which events a real session logs, and in what order. Only on a
+  managed device.
+- **Where released Windows 11 files 208 and 209**: `/Admin` from memory; both logs are listed.
