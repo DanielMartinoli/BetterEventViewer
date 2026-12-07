@@ -749,4 +749,44 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="cmdline.view.invalid" xml:space="preserve"><value>The file is not a custom view or query file, or it cannot be read.</value></data>
   <data name="cmdline.log.missing" xml:space="preserve"><value>There is no log named {log}. A log's full name is in its Log Properties, for example Microsoft-Windows-PowerShell/Operational.</value></data>
   <data name="cmdline.query" xml:space="preserve"><value>Query</value><comment>The title of the events opened with /f: on the command line.</comment></data>
+
+  <!-- Visualisations: another way to look at one log, in a tab beside its events (visual.rs).
+       Each visualisation's own text is in Visualisations\<name>.resw. -->
+  <data name="visual.tabs" xml:space="preserve"><value>Ways to look at this log</value><comment>The screen reader name of the tabs above a log: Events, then its visualisations.</comment></data>
+  <data name="visual.tab.events" xml:space="preserve"><value>Events</value><comment>The tab that shows the log's list of events.</comment></data>
+  <data name="visual.range" xml:space="preserve"><value>Time range</value></data>
+  <data name="visual.range.hour" xml:space="preserve"><value>Last hour</value></data>
+  <data name="visual.range.day" xml:space="preserve"><value>Last 24 hours</value></data>
+  <data name="visual.range.week" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="visual.range.month" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="visual.range.all" xml:space="preserve"><value>Everything</value></data>
+  <data name="visual.reading" xml:space="preserve"><value>Reading…</value></data>
+  <data name="visual.read.one" xml:space="preserve"><value>{n} event, read at {time}</value></data>
+  <data name="visual.read.other" xml:space="preserve"><value>{n} events, read at {time}</value></data>
+  <data name="visual.capped" xml:space="preserve"><value>Only the newest {count} events were read. Choose a shorter time range to see all of it.</value></data>
+  <data name="visual.truncated" xml:space="preserve"><value>This table is full: some rows are left out.</value></data>
+  <data name="visual.empty" xml:space="preserve"><value>There are no events for this in the time range.</value></data>
+  <data name="visual.failed" xml:space="preserve"><value>The log could not be read: {error}</value></data>
+  <data name="visual.table" xml:space="preserve"><value>{name}: rows</value><comment>The screen reader name of a visualisation's table. {name} is the visualisation, such as DNS lookups.</comment></data>
+  <data name="visual.table.help" xml:space="preserve"><value>Right opens a row, Left closes it. Enter shows the row's event in the list of events.</value></data>
+  <data name="visual.row.open" xml:space="preserve"><value>open</value><comment>Said after a row that is open (its rows are shown under it).</comment></data>
+  <data name="visual.row.closed" xml:space="preserve"><value>closed</value><comment>Said after a row that can be opened.</comment></data>
+  <data name="visual.row.level" xml:space="preserve"><value>level {level}</value><comment>Said after a row inside another: how deep it is.</comment></data>
+  <data name="visual.tone.good" xml:space="preserve"><value>OK</value><comment>A row's status, said by screen readers and shown as a tooltip on its icon.</comment></data>
+  <data name="visual.tone.warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="visual.tone.bad" xml:space="preserve"><value>Failed</value></data>
+  <data name="visual.tone.critical" xml:space="preserve"><value>Critical</value></data>
+  <data name="visual.duration.ms" xml:space="preserve"><value>{n} ms</value><comment>A duration in milliseconds.</comment></data>
+  <data name="visual.duration.s" xml:space="preserve"><value>{n} s</value><comment>A duration in seconds.</comment></data>
+  <data name="visual.duration.min" xml:space="preserve"><value>{n} min</value><comment>A duration in minutes.</comment></data>
+  <data name="visual.duration.h" xml:space="preserve"><value>{n} h</value><comment>A duration in hours.</comment></data>
+  <data name="visual.code" xml:space="preserve"><value>{text} ({code})</value><comment>An error code with Windows' text for it: "Access is denied. (0x5)".</comment></data>
+  <data name="visual.timeline" xml:space="preserve"><value>Timeline</value><comment>The screen reader name of a visualisation's timeline.</comment></data>
+  <data name="visual.timeline.full" xml:space="preserve"><value>The timeline is full: some lanes or bars are left out. Choose a shorter time range to see them.</value></data>
+  <data name="visual.bar.unfinished" xml:space="preserve"><value>not finished</value><comment>Said of a bar on a timeline whose end is not in the log.</comment></data>
+  <data name="visual.chart" xml:space="preserve"><value>Chart</value><comment>The screen reader name of a visualisation's chart that has no heading.</comment></data>
+  <data name="visual.chart.full" xml:space="preserve"><value>Only the newest bars are shown. Choose a shorter time range to see the others.</value></data>
+  <data name="visual.chart.tallest" xml:space="preserve"><value>The tallest bar</value><comment>The tooltip of the value written above a chart: what its tallest bar stands for.</comment></data>
+  <data name="visual.chart.from" xml:space="preserve"><value>{from} to {to}</value><comment>The time a bar of a chart counts: two times.</comment></data>
+  <data name="visual.event.missing" xml:space="preserve"><value>This event is not in the list of events (a search or level filter may hide it).</value></data>
 </root>

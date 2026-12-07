@@ -256,7 +256,8 @@ pub fn field_cell(def: &Definition, field: &Field, event: &Event, translate: &dy
     let own = field
         .data
         .iter()
-        .find_map(|name| event.data(name).map(Element::all_text))
+        // (The first of the names that has a value: a field that is there but empty is no value.)
+        .find_map(|name| event.data(name).map(Element::all_text).filter(|v| !v.trim().is_empty()))
         .or_else(|| if field.path.is_empty() { None } else { event.path(&field.path) })
         .filter(|v| !v.trim().is_empty());
     // The other field's own value, not its text: this field names the values itself.

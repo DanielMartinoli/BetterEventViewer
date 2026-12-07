@@ -2,7 +2,8 @@
 //! standard dialogs, per-monitor DPI awareness, long paths), the icon and the version
 //! information, with the version and author from Cargo.toml. Also embeds the string tables:
 //! every `Strings/<language>/Resources.resw` becomes part of the executable (see
-//! src/strings.rs).
+//! src/strings.rs). The visualisation definitions (src/visuals) and their string files are
+//! embedded the same way.
 //!
 //! The Windows SDK's rc.exe compiles app.rc into a .res file that is given to the linker, with
 //! /MANIFEST:NO so the linker adds no manifest of its own. The build needs the MSVC toolchain.
@@ -31,12 +32,50 @@ fn embed_languages() {
     std::fs::write(PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("languages.rs"), code).unwrap();
 }
 
+/// Writes visuals.rs: `VISUALS`, the (name, XML) of every visualisation definition in
+/// src/visuals, and `VISUAL_STRINGS`, the (language, name, resw text) of every
+/// `Strings/<language>/Visualisations/<name>.resw`.
+fn embed_visuals() {
+    println!("cargo:rerun-if-changed=src/visuals");
+    let ui = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let files = |dir: PathBuf, extension: &str| -> Vec<(String, PathBuf)> {
+        let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == extension))
+            .map(|p| (p.file_stem().unwrap().to_string_lossy().into_owned(), p))
+            .collect();
+        out.sort();
+        out
+    };
+    let mut code = String::from("pub const VISUALS: &[(&str, &str)] = &[\n");
+    for (name, path) in files(ui.join("src/visuals"), "xml") {
+        println!("cargo:rerun-if-changed={}", path.display());
+        code.push_str(&format!("    ({name:?}, include_str!({:?})),\n", path.display().to_string()));
+    }
+    code.push_str("];\npub const VISUAL_STRINGS: &[(&str, &str, &str)] = &[\n");
+    let mut tags: Vec<PathBuf> = std::fs::read_dir(ui.join("Strings")).expect("the Strings folder").flatten().map(|e| e.path()).collect();
+    tags.sort();
+    for tag in tags.iter().filter(|t| t.is_dir()) {
+        for (name, path) in files(tag.join("Visualisations"), "resw") {
+            println!("cargo:rerun-if-changed={}", path.display());
+            let tag = tag.file_name().unwrap().to_string_lossy();
+            code.push_str(&format!("    ({tag:?}, {name:?}, include_str!({:?})),\n", path.display().to_string()));
+        }
+    }
+    code.push_str("];\n");
+    std::fs::write(PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("visuals.rs"), code).unwrap();
+}
+
 /// The year of first publication, for the copyright in the executable's version information
 /// (the same notice as LICENSE). The author is the package's `authors` in Cargo.toml.
 const COPYRIGHT_YEAR: &str = "2026";
 
 fn main() {
     embed_languages();
+    embed_visuals();
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=app.manifest");
     println!("cargo:rerun-if-changed=packaging/app.ico");

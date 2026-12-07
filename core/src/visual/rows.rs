@@ -102,6 +102,27 @@ impl<'a> Rows<'a> {
         }
     }
 
+    /// What tells a row from the others of its set, and stays the same when the log is read
+    /// again: a group's value, a span's start event, an event's record.
+    pub fn id(&self, set: &str, index: usize) -> String {
+        let event = |i: usize| format!("{}#{}", self.events[i].channel, self.events[i].record_id);
+        match self.made(set) {
+            None => event(index),
+            Some(Made::Spans(s)) => event(s[index].start),
+            Some(Made::Groups(g)) => g[index].key.key().to_lowercase(),
+        }
+    }
+
+    /// When a row is: its start, its end if it has one, and whether it is a span (which has
+    /// an end, or has not ended yet). None for a group, which is at no one time.
+    pub fn times(&self, set: &str, index: usize) -> Option<(u64, Option<u64>, bool)> {
+        match self.made(set) {
+            None => Some((self.events[index].time, None, false)),
+            Some(Made::Spans(s)) => Some((self.events[s[index].start].time, s[index].end.map(|e| self.events[e].time), true)),
+            Some(Made::Groups(_)) => None,
+        }
+    }
+
     /// A row's tone.
     pub fn tone(&self, set: &str, index: usize) -> Tone {
         match self.made(set) {
@@ -167,24 +188,29 @@ impl<'a> Rows<'a> {
                 Include::All => between.collect(),
                 Include::Same(fields) => {
                     let own = key_of(start, fields);
-                    between.filter(|&i| key_of(i, fields) == own).collect()
+                    // A span with none of those values has nothing to tell its events by.
+                    if own.iter().all(String::is_empty) { Vec::new() } else { between.filter(|&i| key_of(i, fields) == own).collect() }
                 }
             };
-            span.tone = match (&def.tone, end) {
-                // A start with no end is an unfinished span.
-                (_, None) => Tone::Warning,
-                (Some(field), Some(end)) => {
-                    let of = |i: usize| self.event_cell(i, field).tone;
-                    of(end).or_else(|| of(start)).unwrap_or(Tone::Info)
-                }
+        }
+        for span in &mut spans {
+            // The worst of the tones its tone fields have.
+            let named = def.tone.iter().filter_map(|field| self.span_cell(span, field).tone).max();
+            let tone = match (named, span.end) {
+                // A start with no end is an unfinished span: a warning, or worse if its
+                // tone field says so (a start that is itself a failure).
+                (named, None) => named.unwrap_or(Tone::Warning).max(Tone::Warning),
+                (Some(tone), Some(_)) => tone,
+                (None, Some(_)) if !def.tone.is_empty() => Tone::Info,
                 // With no field named, the worst level among the span's own events.
-                (None, Some(end)) => [start, end]
+                (None, Some(end)) => [span.start, end]
                     .into_iter()
                     .chain(span.detail.iter().copied())
                     .map(|i| Tone::of_level(self.events[i].level))
                     .max()
                     .unwrap_or(Tone::Info),
             };
+            span.tone = tone;
         }
         if !def.filter.is_empty() {
             let keep: Vec<bool> = spans.iter().map(|s| def.filter.iter().all(|c| holds(&self.span_cell(s, &c.field), c))).collect();
@@ -201,8 +227,15 @@ impl<'a> Rows<'a> {
             "Start" => Cell::of(Value::Time(start)),
             "End" => end.map(|t| Cell::of(Value::Time(t))).unwrap_or_default(),
             "Duration" => end.map(|t| Cell::of(Value::Duration(t.saturating_sub(start) as i64))).unwrap_or_default(),
-            // A span's other fields come from its end event, else its start event.
-            _ => s.end.map(|e| self.event_cell(e, field)).filter(|c| !c.is_empty()).unwrap_or_else(|| self.event_cell(s.start, field)),
+            // A span's other fields come from its end event, else its start event, else the
+            // last of its detail events that has the field.
+            _ => [s.end, Some(s.start)]
+                .into_iter()
+                .flatten()
+                .chain(s.detail.iter().rev().copied())
+                .map(|i| self.event_cell(i, field))
+                .find(|c| !c.is_empty())
+                .unwrap_or_default(),
         }
     }
 
@@ -226,7 +259,10 @@ impl<'a> Rows<'a> {
         }
         for g in &mut groups {
             let tones: Vec<Tone> = g.members.iter().map(|&m| self.tone(&def.of, m)).collect();
-            g.tone = tones.iter().copied().max().unwrap_or(Tone::Info);
+            // The worst of its rows. Information says nothing either way, so rows that are fine
+            // make a group fine even when others are only information.
+            let rank = |t: &Tone| if *t == Tone::Info { 0 } else { 1 + *t as u8 };
+            g.tone = tones.iter().copied().max_by_key(rank).unwrap_or(Tone::Info);
             g.totals = def
                 .totals
                 .iter()

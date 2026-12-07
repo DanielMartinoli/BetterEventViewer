@@ -96,6 +96,42 @@ fn main() {
                 let tiles: Vec<String> = tiles.iter().map(|t| format!("{} {}", t.label, t.value)).collect();
                 println!("\n[ {} ]", tiles.join(" ]  [ "));
             }
+            Item::Timeline(t) => {
+                println!(
+                    "
+timeline {} to {}",
+                    time::display_local(t.start, true),
+                    time::display_local(t.end, true)
+                );
+                for lane in &t.lanes {
+                    println!("  lane {}", show(&lane.name));
+                    for b in lane.bars.iter().take(limit) {
+                        let took = b.end.map_or("…".to_string(), |e| format!("{:.1} ms", (e - b.start) as f64 / 10_000.0));
+                        println!("    {} {} {} | {}", tone(b.tone), time::display_local(b.start, true), took, show(&b.label));
+                    }
+                }
+                if t.truncated {
+                    println!("(lanes or bars left out: the timeline is full)");
+                }
+            }
+            Item::Chart(c) => {
+                println!(
+                    "
+chart {} (tallest {})",
+                    c.title, c.max
+                );
+                for b in c.columns.iter().take(limit.max(12)) {
+                    let parts: Vec<String> = b.parts.iter().map(|(t, n)| format!("{}{n}", tone(*t).trim())).collect();
+                    println!(
+                        "    {} {} | {} {} {}",
+                        tone(b.tone),
+                        time::display_local(b.time, false),
+                        show(&b.value),
+                        show(&b.label),
+                        parts.join(" ")
+                    );
+                }
+            }
             Item::Table(t) => {
                 println!("\n     {}", t.columns.join(" | "));
                 print_rows(&t.rows, 0, limit);

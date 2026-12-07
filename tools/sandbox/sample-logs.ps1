@@ -9,11 +9,18 @@
       and answered from the cache).
     - CAPI2: turns the log on, then checks a web site's certificate, a signed file and a certificate
       nothing trusts.
+    - Scheduled tasks: turns the history log on and runs a few tasks: one that works, one whose
+      action returns an error, one that cannot start, one that takes a while.
     - Device management: a sandbox is not enrolled, so it has no syncs. This writes sync events
       under the provider's own identity, with the IDs and values its manifest declares, so Windows
       formats them with the real templates.
+    - Group Policy: sets a local policy with one registry setting and applies policy a few times,
+      once with a policy file that cannot be read.
+    - Start-up and shutdown: with -Restarts, leaves a task behind that restarts the sandbox that
+      many times and then saves that log and the Group Policy log to the folder shared with the
+      host (-Shared). The restart itself is asked for by run-sample-logs.ps1.
 #>
-param([string]$Out = 'C:\bev\out')
+param([string]$Out = 'C:\bev\out', [int]$Restarts = 0, [string]$Shared = 'C:\sbx\out\restart')
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force $Out | Out-Null
 function Note($s) { Add-Content (Join-Path $Out 'log.txt') $s; Write-Host $s }
@@ -70,6 +77,27 @@ wevtutil epl $dns "$Out\dns.evtx" /ow:true "/q:*[EventData[$mine]]"
 wevtutil epl $capi "$Out\capi2.evtx" /ow:true
 Note "dns.evtx: $((Get-WinEvent -Path "$Out\dns.evtx" | Measure-Object).Count) events; capi2.evtx: $((Get-WinEvent -Path "$Out\capi2.evtx" | Measure-Object).Count) events"
 
+# Scheduled tasks: a task that works (run twice), one whose action returns an error, one
+# whose program does not exist (it cannot start), and one that takes a few seconds.
+$tasks = 'Microsoft-Windows-TaskScheduler/Operational'
+wevtutil sl $tasks /e:true /q:true; Note "Task Scheduler log on: $LASTEXITCODE"
+$sampleTasks = [ordered]@{
+    'Backup files'  = @('cmd.exe', '/c exit 0')
+    'Sync settings' = @('cmd.exe', '/c exit 3')
+    'Clean up'      = @('C:\Sample\missing.exe', '')
+    'Build index'   = @('cmd.exe', '/c ping -n 3 127.0.0.1 >nul')
+}
+foreach ($t in $sampleTasks.Keys) {
+    $exe, $arguments = $sampleTasks[$t]
+    $action = if ($arguments) { New-ScheduledTaskAction -Execute $exe -Argument $arguments } else { New-ScheduledTaskAction -Execute $exe }
+    Register-ScheduledTask -TaskName $t -TaskPath '\Sample\' -Action $action -Force | Out-Null
+}
+foreach ($t in @($sampleTasks.Keys) + 'Backup files') { Start-ScheduledTask -TaskPath '\Sample\' -TaskName $t; Start-Sleep -Seconds 2 }
+Start-Sleep -Seconds 5
+$mine = ($sampleTasks.Keys | ForEach-Object { "Data='\Sample\$_'" }) -join ' or '
+wevtutil epl $tasks "$Out\tasks.evtx" /ow:true "/q:*[EventData[Data[@Name='TaskName'] and ($mine)]]"
+Note "tasks.evtx: $((Get-WinEvent -Path "$Out\tasks.evtx" | Measure-Object).Count) events"
+
 # Device management: sync events under the provider's own identity.
 Add-Type -AssemblyName System.Core
 $name = 'Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider'
@@ -121,3 +149,74 @@ Write-Sample 208 $enrollment, $server, '1.2', '1.2', 0, 0, 0, 0, 3, 0
 Start-Sleep -Seconds 2
 wevtutil epl $log "$Out\device-management-sync.evtx" /ow:true
 Get-WinEvent -Path "$Out\device-management-sync.evtx" -Oldest | ForEach-Object { Note "$($_.Id) $($_.LevelDisplayName): $($_.Message)" }
+
+# Group Policy: a local policy with one registry setting, so that applying policy has an
+# extension to run, then policy applied by hand a few times: as it is, and once with a
+# policy file that cannot be read (the extension fails). The restarts below add the runs
+# Windows does by itself: at start-up, at sign-in.
+function Set-SamplePolicy([switch]$Broken, [int]$Version) {
+    $dir = "$env:WINDIR\System32\GroupPolicy"
+    New-Item -ItemType Directory -Force "$dir\Machine" | Out-Null
+    if ($Broken) {
+        [IO.File]::WriteAllBytes("$dir\Machine\Registry.pol", [byte[]](1..64))
+    } else {
+        # A registry policy file: "PReg", version 1, then [key;value;type;size;data] in UTF-16.
+        $u = [Text.Encoding]::Unicode
+        $b = New-Object System.Collections.Generic.List[byte]
+        $b.AddRange([byte[]](0x50, 0x52, 0x65, 0x67, 1, 0, 0, 0))
+        $b.AddRange($u.GetBytes('[')); $b.AddRange($u.GetBytes("Software\Policies\Sample`0")); $b.AddRange($u.GetBytes(';'))
+        $b.AddRange($u.GetBytes("Setting`0")); $b.AddRange($u.GetBytes(';'))
+        $b.AddRange([BitConverter]::GetBytes([int]4)); $b.AddRange($u.GetBytes(';'))    # REG_DWORD
+        $b.AddRange([BitConverter]::GetBytes([int]4)); $b.AddRange($u.GetBytes(';'))    # its size
+        $b.AddRange([BitConverter]::GetBytes([int]$Version)); $b.AddRange($u.GetBytes(']'))
+        [IO.File]::WriteAllBytes("$dir\Machine\Registry.pol", $b.ToArray())
+    }
+    # The registry extension and the tool that wrote the policy, and a version that has changed.
+    Set-Content "$dir\gpt.ini" "[General]`r`ngPCMachineExtensionNames=[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{D02B1F72-3407-48AE-BA88-E8213C6761F1}]`r`nVersion=$Version" -Encoding ASCII
+}
+Set-SamplePolicy -Version 1
+gpupdate /force | Out-Null; Note "gpupdate (policy set): $LASTEXITCODE"
+Start-Sleep -Seconds 3
+Set-SamplePolicy -Broken -Version 2
+gpupdate /target:computer /force | Out-Null; Note "gpupdate (policy file broken): $LASTEXITCODE"
+Start-Sleep -Seconds 3
+Set-SamplePolicy -Version 3
+gpupdate /target:computer /force | Out-Null; Note "gpupdate (policy mended): $LASTEXITCODE"
+
+# Start-up and shutdown times are only logged by starting up and shutting down, and the test
+# agent does not come back after a restart. So a task that runs at start-up waits for Windows
+# to log the start-up, restarts again until there are enough of them, then saves the two logs
+# to the folder the sandbox shares with the host, where run-sample-logs.ps1 waits for them.
+if ($Restarts -gt 0) {
+    $after = @'
+param([int]$Restarts, [string]$Shared, [string]$Since)
+$state = 'C:\Windows\Temp\sample-restarts.txt'
+$done = if (Test-Path $state) { [int](Get-Content $state) } else { 0 }
+$perf = 'Microsoft-Windows-Diagnostics-Performance/Operational'
+$boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+New-Item -ItemType Directory -Force $Shared | Out-Null
+# Windows logs a start-up (event 100) a minute or two after the desktop shows.
+for ($i = 0; $i -lt 48; $i++) {
+    $logged = Get-WinEvent -FilterHashtable @{ LogName = $perf; Id = 100; StartTime = $boot } -ErrorAction SilentlyContinue
+    if ($logged) { break }
+    Start-Sleep -Seconds 10
+}
+Add-Content "$Shared\log.txt" "start-up $($done + 1) of $Restarts`: logged=$([bool]$logged) after $($i * 10) s"
+if ($done + 1 -lt $Restarts) {
+    Set-Content $state ($done + 1)
+    shutdown /r /t 5
+    return
+}
+# Only what this sandbox logged: both logs also hold events from when its image was made.
+$mine = "*[System[TimeCreated[@SystemTime>='$Since']]]"
+wevtutil epl $perf "$Shared\boot.evtx" /ow:true "/q:$mine"
+wevtutil epl 'Microsoft-Windows-GroupPolicy/Operational' "$Shared\group-policy.evtx" /ow:true "/q:$mine"
+Set-Content "$Shared\done.txt" (Get-Date)
+'@
+    Set-Content 'C:\Windows\Temp\sample-after-restart.ps1' $after
+    # When this sandbox started, a little early to be sure of its first events.
+    $since = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.AddMinutes(-2).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.000Z')
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File C:\Windows\Temp\sample-after-restart.ps1 -Restarts $Restarts -Shared `"$Shared`" -Since $since"
+    Register-ScheduledTask -TaskName 'Sample after restart' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+    Note "armed for $Restarts restarts; logs go to $Shared"
+}

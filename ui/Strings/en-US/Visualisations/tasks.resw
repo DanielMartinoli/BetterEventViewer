@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Scheduled tasks" visualisation (ui/src/visuals/tasks.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\tasks.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>Scheduled tasks</value></data>
+  <data name="tasks" xml:space="preserve"><value>Tasks</value></data>
+  <data name="runs" xml:space="preserve"><value>Runs</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="col.name" xml:space="preserve"><value>Task</value></data>
+  <data name="col.longest" xml:space="preserve"><value>Longest</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last run</value></data>
+  <data name="col.result" xml:space="preserve"><value>Last result</value></data>
+  <data name="result.ok" xml:space="preserve"><value>OK</value></data>
+  <data name="step.started" xml:space="preserve"><value>Run started</value></data>
+  <data name="step.nostart" xml:space="preserve"><value>Could not start</value></data>
+  <data name="step.finished" xml:space="preserve"><value>Run finished</value></data>
+  <data name="step.stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="step.action.started" xml:space="preserve"><value>Action started</value></data>
+  <data name="step.action.completed" xml:space="preserve"><value>Action completed</value></data>
+  <data name="step.action.failed" xml:space="preserve"><value>Action failed</value></data>
+  <data name="step.action.nostart" xml:space="preserve"><value>Action could not start</value></data>
+  <data name="step.busy" xml:space="preserve"><value>Not started again: still running</value></data>
+  <data name="step.timeout" xml:space="preserve"><value>Stopped: took too long</value></data>
+</root>

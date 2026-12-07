@@ -197,7 +197,9 @@ pub struct Spans {
     pub end: IdSet,
     pub key: Vec<String>,
     pub include: Include,
-    pub tone: Option<String>,
+    /// The fields whose tones make the span's: the worst of them. Empty for the worst level
+    /// among the span's events.
+    pub tone: Vec<String>,
     pub filter: Vec<Cond>,
 }
 
@@ -281,12 +283,38 @@ pub struct Table {
     pub level: Level,
 }
 
+/// `Timeline`: rows as bars on a time axis.
+#[derive(Debug, Clone)]
+pub struct Timeline {
+    pub of: String,
+    /// The field whose values are the lanes; None for one lane.
+    pub lane: Option<String>,
+    /// The field that names a bar.
+    pub label: Option<String>,
+    pub filter: Vec<Cond>,
+}
+
+/// `Chart`: rows as bars side by side, oldest first.
+#[derive(Debug, Clone)]
+pub struct Chart {
+    pub of: String,
+    /// The field a bar is as tall as: one bar per row. None counts rows over time.
+    pub value: Option<String>,
+    /// The field that names a bar (with `value`).
+    pub label: Option<String>,
+    /// The chart's heading.
+    pub title: Option<Label>,
+    pub filter: Vec<Cond>,
+}
+
 /// An element of the page.
 #[derive(Debug, Clone)]
 pub enum Show {
     Section(Label),
     Text(Label),
     Tiles(Vec<Tile>),
+    Timeline(Timeline),
+    Chart(Chart),
     Table(Table),
 }
 
@@ -363,6 +391,8 @@ impl Definition {
         for s in &self.page {
             match s {
                 Show::Section(l) | Show::Text(l) => add(&mut out, Some(l)),
+                Show::Timeline(_) => {}
+                Show::Chart(c) => add(&mut out, c.title.as_ref()),
                 Show::Tiles(tiles) => tiles.iter().for_each(|t| add(&mut out, Some(&t.label))),
                 Show::Table(t) => level(&mut out, &t.level),
             }
@@ -674,10 +704,8 @@ impl Reader<'_> {
                 Include::Same(fields)
             }
         };
-        let tone = e.attr("tone").map(str::to_string);
-        if let Some(t) = &tone {
-            self.known(e, def, EVENTS, std::slice::from_ref(t), "tone")?;
-        }
+        let tone = Self::names(e.attr("tone").unwrap_or_default());
+        self.known(e, def, EVENTS, &tone, "tone")?;
         let spans = Spans {
             name,
             start: self.ids(e, "start")?.unwrap_or_default(),
@@ -770,7 +798,7 @@ impl Reader<'_> {
     }
 
     fn page(&self, e: &Element, def: &Definition) -> Res<Vec<Show>> {
-        self.check(e, &["Section", "Text", "Tiles", "Table"])?;
+        self.check(e, &["Section", "Text", "Tiles", "Table", "Timeline", "Chart"])?;
         let mut out = Vec::new();
         for c in &e.children {
             out.push(match c.name.as_str() {
@@ -804,6 +832,48 @@ impl Reader<'_> {
                         return self.err(c, "<Tiles> has no <Tile>");
                     }
                     Show::Tiles(tiles)
+                }
+                "Timeline" => {
+                    self.check(c, &[])?;
+                    let of = self.set_name(c, def, "of")?.to_string();
+                    let field = |attr: &str| -> Res<Option<String>> {
+                        match c.attr(attr) {
+                            None => Ok(None),
+                            Some(f) => {
+                                self.known(c, def, &of, &[f.to_string()], attr)?;
+                                Ok(Some(f.to_string()))
+                            }
+                        }
+                    };
+                    if matches!(def.set(&of), Some(Set::Groups(_))) {
+                        return self.err(c, format!("a timeline shows spans or events, and \"{of}\" is groups, which are at no one time"));
+                    }
+                    Show::Timeline(Timeline { lane: field("lane")?, label: field("label")?, filter: self.filter(c, def, &of)?, of })
+                }
+                "Chart" => {
+                    self.check(c, &[])?;
+                    let of = self.set_name(c, def, "of")?.to_string();
+                    let field = |attr: &str| -> Res<Option<String>> {
+                        match c.attr(attr) {
+                            None => Ok(None),
+                            Some(f) => {
+                                self.known(c, def, &of, &[f.to_string()], attr)?;
+                                Ok(Some(f.to_string()))
+                            }
+                        }
+                    };
+                    let (value, label) = (field("value")?, field("label")?);
+                    if value.is_none() && matches!(def.set(&of), Some(Set::Groups(_))) {
+                        return self.err(
+                            c,
+                            format!("a chart with no value=\"…\" counts rows over time, and \"{of}\" is groups, which are at no one time"),
+                        );
+                    }
+                    if label.is_some() && value.is_none() {
+                        return self
+                            .err(c, "label=\"…\" names the bars of a chart with value=\"…\": a chart that counts rows has none to name");
+                    }
+                    Show::Chart(Chart { value, label, title: c.attr("title").map(Label::read), filter: self.filter(c, def, &of)?, of })
                 }
                 _ => {
                     self.check(c, &["Column", "Row"])?;
@@ -842,6 +912,8 @@ pub const VOCABULARY: &[(&str, &[&str])] = &[
     ("Text", &["text"]),
     ("Tiles", &[]),
     ("Tile", &["label", "count", "tone", "distinct", "where"]),
+    ("Timeline", &["of", "lane", "label", "where"]),
+    ("Chart", &["of", "value", "label", "title", "where"]),
     ("Table", &["of", "sort", "where"]),
     ("Column", &["field", "label"]),
     ("Row", &["sort"]),

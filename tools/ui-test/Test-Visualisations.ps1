@@ -1,0 +1,227 @@
+<#
+.SYNOPSIS
+    Drives the app through every visualisation, on the sample logs made for them
+    (core\tests\samples), and reports what is wrong. Build the app first (cargo build).
+.DESCRIPTION
+    For each sample log it starts a test instance on the saved log, opens the visualisation's
+    tab and checks: the tab is there, the tiles have numbers, the table has the rows the
+    first tile counts, a row opens and closes with the arrow keys, the preview pane shows a
+    row's event, Enter goes to that event in the list of events, and the app logged no error
+    (%TEMP%\BetterEventViewer.log). It does this in English and in the pseudo-locale, then
+    once more in the light theme and in a narrow window.
+
+    It only ever touches the instances it starts, with settings files of its own
+    (settings-Visual*.ini), never the person's.
+.PARAMETER Pictures
+    A folder for a picture of each run (default target\visual-test).
+.PARAMETER Only
+    Run just these samples, for example -Only dns,tasks.
+.EXAMPLE
+    .\tools\ui-test\Test-Visualisations.ps1
+#>
+param([string]$Pictures = 'target\visual-test', [string[]]$Only)
+
+$ErrorActionPreference = 'Stop'
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+Set-Location $repo
+Import-Module (Join-Path $PSScriptRoot 'UiTest.psm1') -Force
+$module = Get-Module UiTest
+$appLog = Join-Path $env:TEMP 'BetterEventViewer.log'
+New-Item -ItemType Directory -Force $Pictures | Out-Null
+
+# The sample logs, and for each page: which of its items are its tiles and its (first) table,
+# which row of the table opens (none when its rows open to nothing), whether the first tile
+# counts the table's rows, and which item is a timeline or chart. A chart whose bars count rows
+# over time has Counts: such a bar stands for no one event.
+$samples = @(@(
+        @{ Log = 'dns'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'capi2'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
+        @{ Log = 'tasks'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
+        @{ Log = 'device-management-sync'; Tiles = 0; Bars = 1; Table = 2; Open = 1; Counted = $true }
+        @{ Log = 'group-policy'; Tiles = 0; Bars = 1; Table = 2; Open = $null; Counted = $true }
+        @{ Log = 'boot'; Tiles = 0; Bars = 1; Table = 4; Open = $null; Counted = $true }
+    ) | Where-Object { -not $Only -or $Only -contains $_.Log })
+
+$script:failures = @()
+$script:checks = 0
+function Check([bool]$ok, [string]$what) {
+    $script:checks++
+    if (-not $ok) { $script:failures += "$script:run`: $what"; Write-Host "  FAILED: $what" -ForegroundColor Red }
+}
+
+function Element([string]$id) { & $module { param($i) try { Find-UiElement 0 $i } catch { $null } } $id }
+function Name([string]$id) { $e = Element $id; if ($e) { $e.Current.Name } else { $null } }
+function Rows([string]$list) {
+    $l = Element $list
+    if (-not $l) { return @() }
+    @($l.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition))
+}
+function Selected($e) { try { $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected } catch { $false } }
+function Wait-Until([scriptblock]$done, [int]$seconds = 15) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) { if (& $done) { return $true }; Start-Sleep -Milliseconds 200 }
+    $false
+}
+function Key([int]$vk) { Send-AppKey -Vk $vk; Start-Sleep -Milliseconds 500 }
+
+# Settings files of the test's own: the app's defaults, a light theme, a narrow window.
+$data = Join-Path $env:LOCALAPPDATA 'BetterEventViewer'
+New-Item -ItemType Directory -Force $data | Out-Null
+Set-Content (Join-Path $data 'settings-Visual.ini') "WindowSize=1500x1000`nTheme=Dark"
+Set-Content (Join-Path $data 'settings-VisualLight.ini') "WindowSize=1500x1000`nTheme=Light"
+Set-Content (Join-Path $data 'settings-VisualNarrow.ini') "WindowSize=620x900`nTheme=Dark`nTreePane=0"
+
+function Test-Sample($sample, [string]$language, [string]$settings) {
+    $script:run = "$($sample.Log) $language $settings".Trim() -replace '\s+', ' '
+    Write-Host "== $script:run"
+    try { Stop-TestApp } catch {}
+    Remove-Item $appLog -ErrorAction SilentlyContinue
+    $path = Join-Path $repo "core\tests\samples\$($sample.Log).evtx"
+    $arguments = "/l:`"$path`""
+    if ($language) { $arguments += " /lang:$language" }
+    Start-TestApp -AppArgs $arguments -Settings $settings | Out-Null
+
+    # The tab strip comes once the log is read: Events, then the visualisation.
+    Check (Wait-Until { Element 'VTab1' }) 'the log has a visualisation tab'
+    if (-not (Element 'VTab1')) { return }
+    Check (Selected (Element 'VTab0')) 'the Events tab is selected first'
+    (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $list = "VList$($sample.Table)"
+    Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the table has rows'
+    $info = Name 'VInfo'
+    Check ($info -match '\d') "the tab says what was read ('$info')"
+
+    # Tiles: numbers, each named with its label. The first counts the table's rows.
+    $first = Name "VT$($sample.Tiles)_0"
+    Check ($first -match '\d+$') "the first tile has a number ('$first')"
+    $count = if ($first -match '(\d+)$') { [int]$Matches[1] } else { -1 }
+    $rows = Rows $list
+    if ($sample.Counted -and $settings -ne 'VisualNarrow') { Check ($rows.Count -eq $count) "the table has the $count rows the first tile counts (it has $($rows.Count))" }
+    Check (-not (Rows $list | Where-Object { -not $_.Current.Name })) 'every row has a name for screen readers'
+
+    $open = 0x27; $close = 0x25   # the arrow that points into the rows, and the other
+    if ($language -eq 'qps-plocm') { $open = 0x25; $close = 0x27 }
+    if ($null -ne $sample.Open) {
+        # Open a row with the keyboard, then close it.
+        $at = $sample.Open
+        $rows[$at].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $rows[$at].SetFocus()
+        Start-Sleep -Milliseconds 400
+        $closed = (Rows $list).Count
+        Key $open
+        $opened = Rows $list
+        Check ($opened.Count -gt $closed) "the arrow key opens the row ($closed rows, then $($opened.Count))"
+        Check (Selected $opened[$at]) 'the opened row is still selected'
+        Key 0x28   # Down: its first detail row
+        Check (Selected (Rows $list)[$at + 1]) 'Down selects the first row under it'
+        Check (Wait-Until { (Name 'Title') -match '\d' } 8) "the preview pane shows the row's event ('$(Name 'Title')')"
+        Get-AppScreenshot -Out (Join-Path $Pictures "$($script:run -replace ' ', '-').png") | Out-Null
+        Key $close   # back to the row it is under
+        Check (Selected (Rows $list)[$at]) 'the other arrow key goes to the row above'
+        Key $close   # close it
+        Check ((Rows $list).Count -eq $closed) 'and then closes the row'
+        # Enter on a row that stands for an event goes to it in the list of events.
+        Key $open; Key 0x28; Key 0x0D
+    } else {
+        # The table's rows open to nothing: each stands for an event itself.
+        $rows[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $rows[0].SetFocus()
+        Start-Sleep -Milliseconds 400
+        Check (Wait-Until { (Name 'Title') -match '\d' } 8) "the preview pane shows the row's event ('$(Name 'Title')')"
+        Get-AppScreenshot -Out (Join-Path $Pictures "$($script:run -replace ' ', '-').png") | Out-Null
+        Key 0x0D
+    }
+    Check (Wait-Until { Selected (Element 'VTab0') } 5) 'Enter goes to the Events tab'
+    Check ((Name 'Title') -match '\d') 'with the event shown'
+
+    if ($null -ne $sample.Bars) {
+        # A timeline or chart: one tab stop, the arrow keys go from bar to bar, each bar has
+        # a name, the preview pane shows its event and Enter goes to it.
+        (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $item = $sample.Bars
+        Check (Wait-Until { Element "VBar${item}_0" }) 'the timeline or chart has bars'
+        $last = 0; while (Element "VBar${item}_$($last + 1)") { $last++ }
+        $bar = Element "VBar${item}_$last"
+        Check ([bool]$bar.Current.Name) 'a bar has a name for screen readers'
+        Check ($bar.Current.IsKeyboardFocusable) 'the newest bar is where the Tab key stops'
+        if ($last -gt 0) { Check (-not (Element "VBar${item}_0").Current.IsKeyboardFocusable) 'and the others are not tab stops' }
+        $bar.SetFocus()
+        Start-Sleep -Milliseconds 600
+        Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -eq "VBar${item}_$last") 'a bar takes the keyboard focus'
+        if (-not $sample.Counts) { Check (Wait-Until { (Name 'Title') -match '\d' } 8) "the preview pane shows the bar's event" }
+        if ($last -gt 0) {
+            Key 0x24   # Home
+            Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -match "^VBar${item}_") 'Home stays among the bars'
+            $first = [System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId
+            Key 0x23   # End
+            Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -ne $first) 'End goes to another bar'
+            Key $close
+            Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -match "^VBar${item}_") 'the arrow keys stay among the bars'
+        }
+        Key 0x0D
+        if ($sample.Counts) { Start-Sleep -Milliseconds 600; Check (Selected (Element 'VTab1')) 'Enter on a bar that counts events stays on the tab' }
+        else { Check (Wait-Until { Selected (Element 'VTab0') } 5) 'Enter on a bar goes to the Events tab' }
+    }
+
+    # Back on the visualisation, the time range can be changed without an error.
+    (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the tab shows again'
+    $range = Element 'VRange'
+    if ($range) {
+        $range.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+        Start-Sleep -Milliseconds 500
+        $options = @($range.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ListItem))))
+        Check ($options.Count -eq 5) "the time range has five choices (it has $($options.Count))"
+        if ($options.Count -gt 0) {
+            # The first is the last hour: a sample log has nothing that new, unless it was
+            # made within the hour.
+            $options[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            try { $range.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
+            $newest = (Get-WinEvent -Path $path -MaxEvents 1).TimeCreated
+            if ($newest -lt (Get-Date).AddMinutes(-65)) { Check (Wait-Until { (Rows $list).Count -eq 0 } 8) 'a range with no events shows no rows' }
+            else { Start-Sleep -Seconds 2 }
+            $range.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+            Start-Sleep -Milliseconds 500
+            $options = @($range.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ListItem))))
+            $options[$options.Count - 1].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            try { $range.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
+            Check (Wait-Until { (Rows $list).Count -gt 0 } 8) 'and everything shows them again'
+        }
+    } else { Check $false 'the time range box is there' }
+
+    # F5 reads the log again and the tab with it.
+    Key 0x74
+    Check (Wait-Until { (Rows $list).Count -gt 0 } 10) 'F5 reads the tab again'
+
+    $errors = if (Test-Path $appLog) { @(Get-Content $appLog) } else { @() }
+    Check ($errors.Count -eq 0) "the app logged nothing (it logged: $(($errors | Select-Object -First 2) -join ' | '))"
+    if ($language) {
+        # In the pseudo-locale every text of ours is in brackets: a plain tab name or heading
+        # is text that is not in a string table.
+        Check ((Name 'VTab1') -match '^\[') "the tab's name is translated ('$(Name 'VTab1')')"
+        Check ((Name 'VInfo') -match '^\[') "the status line is translated ('$(Name 'VInfo')')"
+    }
+}
+
+try {
+    foreach ($s in $samples) {
+        Test-Sample $s '' 'Visual'
+        Test-Sample $s 'qps-ploc' 'Visual'
+    }
+    if ($samples.Count -gt 0) {
+        Test-Sample $samples[0] '' 'VisualLight'
+        Test-Sample $samples[0] '' 'VisualNarrow'
+        Test-Sample $samples[0] 'qps-plocm' 'Visual'
+    }
+} finally {
+    try { Stop-TestApp } catch {}
+}
+
+Write-Host ''
+if ($script:failures.Count -eq 0) {
+    Write-Host "Visualisations: $script:checks checks passed. Pictures: $Pictures" -ForegroundColor Green
+    exit 0
+}
+Write-Host "Visualisations: $($script:failures.Count) of $script:checks checks FAILED:" -ForegroundColor Red
+$script:failures | ForEach-Object { Write-Host "  $_" }
+exit 1

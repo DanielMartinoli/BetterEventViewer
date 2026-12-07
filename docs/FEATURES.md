@@ -71,6 +71,21 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   the box. Its menu has Match case, Match whole word and recent searches; matches are highlighted in the preview.
 - **Ask Copilot** (the ✨ button in the preview, or an event's context menu): sends the event to the Microsoft Copilot app
   (`ms-copilot:`), or to Copilot on the web when the app is not installed, and copies the question to the clipboard.
+- **Visualisations**: some logs have a second tab beside their events that shows what the log is about, not one
+  event after another. Each is read from the open log (with its filter, for a time range of its own), follows the
+  log as new events arrive, and leads back to the events: select a row or bar to see its event in the preview pane,
+  press Enter to go to it in the list.
+  - **DNS lookups** (the DNS client log): every name looked up, with how many lookups failed and the slowest; a
+    name opens to its lookups, and a lookup to what happened: the cache, each server asked and what it answered.
+  - **Certificates** (CAPI2): every certificate Windows checked, with its failed checks and why.
+  - **Scheduled tasks** (the Task Scheduler's history): every task with its runs, the ones that failed (also when
+    Windows logs them as completed) and how long they took.
+  - **Group Policy**: each time policy was applied, on a timeline for the computer and for users, with why it ran,
+    which extension was slow and which failed.
+  - **Device policy syncs** (a managed PC's device management log): each sync on a timeline, with its result.
+    Made from the log's documented events; not yet tried on a managed PC.
+  - **Start-up and shutdown** (Diagnostics-Performance, which needs administrator rights): how long each took, as
+    charts, and what Windows blamed for the slow ones.
 - **Level chips** with live counts: click to show one level, Ctrl+click to combine.
 - **Live updates**: new events appear at the top as they are logged (a pull subscription per view).
 - **Quick filters** from any event: only this Event ID, only this source, hide this Event ID.
@@ -95,8 +110,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
 - **Keyboard**: everything the mouse does. F6 / Shift+F6 move between the log tree, the content, the preview and
   the search box. Shift+F10 or the Menu key opens the context menu of the
   selected log, event or column header. The pane splitters take focus and move with the arrow keys; Ctrl+Left /
-  Ctrl+Right resize the focused column. Tabs (the event details, Filter, Help) are one tab stop each: Left and Right switch tabs. A dialog's long text scrolls with the arrow keys.
-- **Screen readers**: every control has a name; icons are hidden from the accessibility tree. An event row reads as
+  Ctrl+Right resize the focused column. Tabs (the event details, Filter, Help) are one tab stop each: Left and Right switch tabs. A dialog's long text scrolls with the arrow keys. In a visualisation, Right opens a row and Left closes it, as in the tree; a timeline or chart is one tab stop, with the arrow keys, Home and End between its bars; Enter goes to the row's or bar's event.
+- **Screen readers**: every control has a name; icons are hidden from the accessibility tree. A visualisation's rows read as their status and cells, and whether they are open; its bars as what, when, how long and how it went, and every bar's row is also in a table. An event row reads as
   its level, time, source, event ID, task and message. Tree rows say their event count and whether a folder is
   expanded; column headers say how the list is sorted. What changes away from the focus is announced (UI
   Automation notifications): a log finishing loading, how many events a search leaves, the result Find Next

@@ -153,6 +153,9 @@ fn groups_total_their_rows_and_the_model_orders_them() {
     // A row knows the event it stands for: a span, its end.
     assert_eq!(a.children[1].event.as_ref().map(|e| e.record_id), Some(5));
     assert!(t.rows[0].event.is_none());
+    // Rows are told apart by what they are, not where they are.
+    assert_eq!(t.rows[0].id, "b.example");
+    assert_eq!(a.children[1].id, "Test/Operational#1");
 }
 
 #[test]
@@ -216,6 +219,14 @@ fn spans_without_a_key_and_with_all_events() {
     // The second session took a second, and `where` leaves it out.
     assert_eq!(rows.len("Sessions"), 1);
     assert_eq!(rows.detail("Sessions", 0), [1, 2]);
+    // A field that is there but empty is no value: the next name is read.
+    let named = Definition::parse(
+        r#"<Visualisation name="x"><AppliesTo channel="a" /><Field name="Who" data="FriendlyName, Name" />
+           <Page><Table of="events"><Column field="Who" label="w" /></Table></Page></Visualisation>"#,
+    )
+    .unwrap();
+    let blank = [event(1, 4, 1, &[("FriendlyName", " "), ("Name", "file.exe")])];
+    assert_eq!(Rows::new(&named, &blank, &key).cell("events", 0, "Who").key(), "file.exe");
     // With no tone named, a span has the worst level among its events.
     assert_eq!(rows.tone("Sessions", 0), Tone::Bad);
     // A field for some IDs only is empty for the others.
@@ -370,5 +381,135 @@ fn the_reference_page_lists_every_element_and_attribute() {
         for a in *attributes {
             assert!(section.contains(&format!("`{a}`")), "docs/VISUALISATIONS.md: the {element} section doesn't mention `{a}`");
         }
+    }
+}
+
+const SESSIONS: &str = r#"<Visualisation name="x">
+  <AppliesTo channel="Test/Operational" />
+  <Field name="Server" data="Server" />
+  <Field name="Result" data="Result" as="win32">
+    <Value is="0" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Took" data="Took" as="duration" />
+  <Spans name="Sessions" start="208" end="209" key="Server" tone="Result" />
+  <Groups name="Servers" of="Sessions" by="Server"><Count name="Count" /></Groups>
+  <Page>
+    <Timeline of="Sessions" lane="Server" label="Result" />
+    <Timeline of="events" where="EventID = 300" />
+    <Chart of="events" where="EventID = 300" value="Took" label="Server" title="$(took)" />
+    <Chart of="events" />
+    <Chart of="Servers" value="Count" label="Server" />
+    <Table of="Sessions"><Column field="Start" label="s" /></Table>
+  </Page>
+</Visualisation>"#;
+
+fn sessions() -> Vec<Event> {
+    vec![
+        event(208, 4, 0, &[("Server", "one")]),
+        event(208, 4, 10, &[("Server", "two")]),
+        event(209, 4, 60, &[("Server", "one"), ("Result", "0")]),
+        event(300, 3, 70, &[("Server", "one"), ("Took", "1500")]),
+        event(209, 4, 90, &[("Server", "two"), ("Result", "5")]),
+        event(300, 2, 100, &[("Server", "two"), ("Took", "250")]),
+        event(300, 4, 110, &[("Server", "two")]),
+        event(208, 4, 3000, &[("Server", "one")]),
+    ]
+}
+
+#[test]
+fn timelines_place_rows_in_lanes() {
+    let def = Definition::parse(SESSIONS).unwrap();
+    let model = build(&def, &sessions(), false, &key);
+    let Item::Timeline(t) = &model.items[0] else { panic!("a timeline") };
+    // A lane for each server, in the order they first appear; bars oldest first.
+    let lanes: Vec<(String, usize)> = t.lanes.iter().map(|l| (l.name.key(), l.bars.len())).collect();
+    assert_eq!(lanes, [("one".to_string(), 2), ("two".to_string(), 1)]);
+    let (first, open) = (&t.lanes[0].bars[0], &t.lanes[0].bars[1]);
+    assert_eq!((first.tone, first.end.map(|e| e - first.start)), (Tone::Good, Some(60 * 10_000_000)));
+    assert_eq!(t.lanes[1].bars[0].tone, Tone::Bad);
+    // Several tone fields: the worst of their tones. Here the result is fine and the time
+    // it took is not.
+    let both = SESSIONS
+        .replace(
+            r#"<Field name="Took" data="Took" as="duration" />"#,
+            r#"<Field name="Took" data="Took" as="duration"><Otherwise tone="warning" /></Field>"#,
+        )
+        .replace(r#"tone="Result" />"#, r#"include="all" tone="Result, Took" />"#);
+    let slow = [
+        event(208, 4, 0, &[("Server", "one")]),
+        event(300, 4, 5, &[("Took", "9")]),
+        event(209, 4, 9, &[("Server", "one"), ("Result", "0")]),
+    ];
+    let worst = build(&Definition::parse(&both).unwrap(), &slow, false, &key);
+    let Item::Timeline(w) = &worst.items[0] else { panic!("a timeline") };
+    assert_eq!(w.lanes[0].bars[0].tone, Tone::Warning);
+    // A span that has not ended has no end, and is still a span: it runs on to the axis's end.
+    assert_eq!((open.end, open.span, open.tone), (None, true, Tone::Warning));
+    assert_eq!((t.start, t.end), (first.start, open.start));
+    assert!(first.event.is_some() && !t.truncated);
+    // Events are marks: no end, not spans. `where` leaves rows out, and no `lane` is one lane.
+    let Item::Timeline(marks) = &model.items[1] else { panic!("a timeline") };
+    assert_eq!(marks.lanes.len(), 1);
+    assert!(marks.lanes[0].bars.len() == 3 && marks.lanes[0].bars.iter().all(|b| b.end.is_none() && !b.span));
+}
+
+#[test]
+fn timelines_keep_the_newest_bars_and_a_few_lanes() {
+    let def = Definition::parse(SESSIONS).unwrap();
+    let many: Vec<Event> =
+        (0..super::model::MAX_LANES as u32 + 3).map(|n| event(208, 4, n, &[("Server", &format!("server {n}"))])).collect();
+    let Item::Timeline(t) = &build(&def, &many, false, &key).items[0] else { panic!("a timeline") };
+    assert_eq!((t.lanes.len(), t.truncated), (super::model::MAX_LANES, true));
+    let marks: Vec<Event> = (0..super::model::MAX_BARS as u32 + 5).map(|n| event(300, 4, n, &[])).collect();
+    let Item::Timeline(t) = &build(&def, &marks, false, &key).items[1] else { panic!("a timeline") };
+    assert_eq!((t.lanes[0].bars.len(), t.truncated), (super::model::MAX_BARS, true));
+    // The oldest are the ones left out.
+    assert_eq!(t.lanes[0].bars[0].id, "Test/Operational#5");
+}
+
+#[test]
+fn charts_show_a_value_per_row_or_count_rows_over_time() {
+    let def = Definition::parse(SESSIONS).unwrap();
+    let model = build(&def, &sessions(), false, &key);
+    // With a value: a bar for each row that has it, as tall as it, in the row's tone.
+    let Item::Chart(values) = &model.items[2] else { panic!("a chart") };
+    assert_eq!((values.title.as_str(), values.counts, values.columns.len()), ("[took]", false, 2));
+    assert_eq!(values.max, 1500 * 10_000);
+    let bars: Vec<(i64, Tone, String)> = values.columns.iter().map(|b| (b.height, b.tone, b.label.key())).collect();
+    assert_eq!(bars, [(1500 * 10_000, Tone::Warning, "one".to_string()), (250 * 10_000, Tone::Bad, "two".to_string())]);
+    assert!(values.columns[0].event.is_some());
+    // Without: rows counted over time. Fifty minutes are too many bars of a minute, so each
+    // stands for five, the empty ones too.
+    let Item::Chart(counts) = &model.items[3] else { panic!("a chart") };
+    assert!(counts.counts && counts.columns.len() == 11, "{} bars", counts.columns.len());
+    assert_eq!(counts.columns.iter().map(|b| b.height).sum::<i64>(), 8);
+    // The first has everything but the last start, split by tone with the worst first.
+    assert_eq!(counts.columns[0].parts, [(Tone::Bad, 1), (Tone::Warning, 1), (Tone::Info, 5)]);
+    assert_eq!((counts.columns[0].tone, counts.columns[0].height, counts.max), (Tone::Bad, 7, 7));
+    assert!(counts.columns[1].height == 0 && counts.columns[1].until - counts.columns[1].time == 300 * 10_000_000);
+    assert_eq!(counts.columns[10].height, 1);
+    // Groups can be charted by a value: a bar for each.
+    let Item::Chart(groups) = &model.items[4] else { panic!("a chart") };
+    assert_eq!(
+        groups.columns.iter().map(|b| (b.label.key(), b.height)).collect::<Vec<_>>(),
+        [("one".to_string(), 2), ("two".to_string(), 1)]
+    );
+}
+
+#[test]
+fn timelines_and_charts_are_checked() {
+    let cases: &[(&str, &str)] = &[
+        (r#"<Timeline of="Servers" />"#, "groups, which are at no one time"),
+        (r#"<Chart of="Servers" />"#, "counts rows over time"),
+        (r#"<Chart of="events" label="Server" />"#, "none to name"),
+        (r#"<Timeline of="Sessions" lane="Nothing" />"#, "\"Nothing\" is not a field"),
+        (r#"<Chart of="events" value="Count" />"#, "\"Count\" is not a field"),
+        (r#"<Timeline of="Sessions" colour="red" />"#, "no attribute \"colour\""),
+    ];
+    for (element, message) in cases {
+        let source = SESSIONS.replace("<Page>", &format!("<Page>\n{element}"));
+        let e = Definition::parse(&source).expect_err(element);
+        assert!(e.message.contains(message), "{element}\n  gave: {e}");
     }
 }

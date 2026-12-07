@@ -231,6 +231,58 @@ fn pseudo(s: &str) -> String {
     out
 }
 
+// VISUALS: &[(name, XML)], every definition in src/visuals. VISUAL_STRINGS: &[(tag, name, resw
+// text)], every Strings/<tag>/Visualisations/<name>.resw. Both found at build time.
+include!(concat!(env!("OUT_DIR"), "/visuals.rs"));
+
+/// The visualisation definitions that ship with the app: (name, XML).
+pub fn visual_definitions() -> &'static [(&'static str, &'static str)] {
+    VISUALS
+}
+
+/// A visualisation's own text in the app's language, and in English to fall back on.
+fn visual_tables() -> &'static HashMap<&'static str, (Table, Table)> {
+    static TABLES: OnceLock<HashMap<&'static str, (Table, Table)>> = OnceLock::new();
+    TABLES.get_or_init(|| {
+        let language = &catalog().language;
+        // A language's table for one visualisation: the embedded file, with the entries of
+        // one beside the executable on top (as for Resources.resw).
+        let table = |tag: &str, name: &str| -> Table {
+            let mut table = VISUAL_STRINGS
+                .iter()
+                .find(|(t, n, _)| t.eq_ignore_ascii_case(tag) && *n == name)
+                .map(|(_, _, text)| parse(text))
+                .unwrap_or_default();
+            let external = strings_dir().map(|d| d.join(tag).join("Visualisations").join(format!("{name}.resw")));
+            if let Some(text) = external.and_then(|p| std::fs::read_to_string(p).ok()) {
+                table.extend(parse(text.trim_start_matches('\u{FEFF}')));
+            }
+            table
+        };
+        VISUALS
+            .iter()
+            .map(|(name, _)| {
+                let english = table(SOURCE_LANGUAGE, name);
+                let strings = if language.to_ascii_lowercase().starts_with("qps-ploc") {
+                    english.iter().map(|(k, v)| (*k, leak(pseudo(v)))).collect()
+                } else if language.eq_ignore_ascii_case(SOURCE_LANGUAGE) {
+                    Table::new()
+                } else {
+                    table(language, name)
+                };
+                (*name, (strings, english))
+            })
+            .collect()
+    })
+}
+
+/// The text for a key of a visualisation definition: from the definition's own string file
+/// (`Strings/<language>/Visualisations/<name>.resw`), else from the app's table.
+pub fn visual(name: &str, key: &str) -> String {
+    let own = visual_tables().get(name).and_then(|(strings, english)| strings.get(key).or_else(|| english.get(key)).copied());
+    own.unwrap_or_else(|| t(key)).to_string()
+}
+
 /// The translator given to the engine: None lets it use its own English text.
 fn lookup(key: &str) -> Option<&'static str> {
     let c = catalog();

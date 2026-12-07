@@ -22,6 +22,14 @@ instance it started (or `-ProcessId`), never on another running copy.
 | `Send-AppKey -Vk code [-Times]` | Post a key to the app (0x0D Enter, 0x1B Esc, 0x75 F6, 0x5D Menu). |
 | `Send-AppText -Text text` | Type into whatever has focus inside the app. |
 
+`ui-test\Test-Visualisations.ps1` uses the module to drive the app through every
+visualisation on its sample log (`core\tests\samples`): the tab, the tiles, opening and
+closing rows with the keyboard, the bars of a timeline or chart, the preview pane, Enter to
+the event, the time range and F5, in English, the pseudo-locale, the light theme, a narrow
+window and a right-to-left layout. It prints what failed and exits 1 if anything did; pictures
+of each run go to `target\visual-test`. Run it after changing `ui/src/visual.rs`, a
+definition or the engine: `build.ps1 -Check` doesn't (it needs the app on screen).
+
 `AGENTS.md` has an example and the rules (and what cannot be tested this way).
 
 ## `uia-listen\`
@@ -88,13 +96,18 @@ on a real PC: it changes the logs, tasks and services.
 ## `sandbox\`: sample logs
 
 `run-sample-logs.ps1` makes the logs the visualisations are tested with
-(`docs/specs/visualisations.md`) in a fresh sandbox with network access, runs
-`sample-logs.ps1` there and copies the saved logs to `target\sample-logs`:
+(`docs/VISUALISATIONS.md`) in a fresh sandbox with network access: it runs
+`sample-logs.ps1` there and copies the saved logs to `target\sample-logs`
+(`-Install` also copies them to `core\tests\samples`, where the tests read them). It
+takes about a quarter of an hour, most of it restarting the sandbox for the last two logs:
 
 | Log | How it is made |
 | --- | --- |
 | `dns.evtx` | Turns on the DNS client log and looks up example names (found, not found, both address types, answered from the cache). Only those lookups are kept. For the cache answers it adds a name to the sandbox's hosts file and asks a public DNS server (1.1.1.1) for one name twice: the sandbox's own server gives answers no time to live, so Windows keeps none of them. |
 | `capi2.evtx` | Turns on the CAPI2 log, then checks a web site's certificate, a signed file and a certificate nothing trusts. |
+| `tasks.evtx` | Turns on the Task Scheduler's history log and runs four tasks made for it: one that works (twice), one whose action returns an error, one whose program doesn't exist, one that takes a few seconds. Only those tasks are kept. |
+| `group-policy.evtx` | Sets a local policy with one registry setting and applies policy by hand: as it is, and once with a policy file that can't be read, so that applying it fails. The restarts below add the runs Windows does itself, at start-up and at sign-in. |
+| `boot.evtx` | Start-up times are only logged by starting up. The sandbox is restarted three times; a task left in it waits each time for Windows to log the start-up, and after the last one saves this log and the Group Policy log to the folder the sandbox shares with this PC (the test agent doesn't come back after a restart). Both logs are saved without the events from when the sandbox's image was made. |
 | `device-management-sync.evtx` | A sandbox isn't enrolled, so this writes sync events under the device management provider's own identity, as its manifest declares them. They are made up: a real sync may log more, or in another order. |
 
 Everything in them is made up or public, so they can be shared; real logs of these kinds are a
