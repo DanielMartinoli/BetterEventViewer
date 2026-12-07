@@ -21,7 +21,8 @@ maintained by the people and agents who work on the app.
 | --- | --- |
 | Who writes definitions | We do. They ship with the app and are not user-facing. They must be human-readable and maintainable. |
 | Format | XML. |
-| DNS lookups | Grouped by domain name, not drawn as lanes: every event in that log is Information, so its levels tell nothing, and the name is what you troubleshoot by. |
+| DNS lookups | Grouped by domain name, not drawn as lanes: every event in that log is Information, so its levels tell nothing, and the name is what you troubleshoot by. Three levels: a name opens to its lookups, a lookup to what happened during it (the cache, each server asked and its answer). |
+| Device management samples | There is no enrolled device to take a log from. Sample events are generated in Windows Sandbox (see Testing). |
 | The Overview | A future goal: it moves to this engine after 1.1, not in it. |
 
 ## Goals
@@ -57,8 +58,11 @@ none look exactly as they do today.
 │                                                              │
 │    Name                 Lookups  Failed  Slowest  Last       │
 │  ˅ intranet.example          14      14     3 ms  14:02:09   │
-│        14:02:09  A      Name error      3 ms                 │
-│        14:01:51  AAAA   Name error      2 ms                 │
+│    ˅ 14:02:09  A      Name error      3 ms                   │
+│          14:02:09.101  Not in the cache                      │
+│          14:02:09.102  Sent to server   192.0.2.53           │
+│          14:02:09.104  Server answered  192.0.2.53  No name  │
+│    › 14:01:51  AAAA   Name error      2 ms                   │
 │  › example.com               96       0    41 ms  14:02:11   │
 │  › update.example.net        22       1   812 ms  13:58:40   │
 └─────────────────────────────────────────────────────────────┘
@@ -89,10 +93,14 @@ A complete example, the DNS lookups case:
   <AppliesTo channel="Microsoft-Windows-DNS-Client/Operational" />
 
   <!-- Which events to read, and how far back by default.
-       3006: a query is called. 3008: it completed, with its status and results. -->
-  <Events ids="3006,3008" last="1h" />
+       3006: a query is called. 3008: it completed, with its status and results.
+       Between them, for the same name: 3016/3018 the cache is asked and answers,
+       3009 a network query starts, 3010 the query is sent to a server, 3011 that server
+       answers, 3019/3020 the query on the wire and its response. -->
+  <Events ids="3006,3008-3011,3016,3018-3020" last="1h" />
 
-  <!-- Named values. "data" is a field of the event's own data, by its template name. -->
+  <!-- Named values. "data" is a field of the event's own data, by its template name;
+       several names mean the first of them the event has. -->
   <Field name="Name" data="QueryName" />
   <Field name="Type" data="QueryType">
     <Value is="1" text="A" />
@@ -100,14 +108,26 @@ A complete example, the DNS lookups case:
     <Value is="5" text="CNAME" />
     <Value is="65" text="HTTPS" />
   </Field>
-  <Field name="Status" data="QueryStatus" ids="3008" as="win32">
+  <Field name="Status" data="QueryStatus, ResponseStatus, Status" as="win32">
     <Value is="0" tone="good" />
     <Otherwise tone="bad" />
   </Field>
-  <Field name="Results" data="QueryResults" ids="3008" />
+  <Field name="Results" data="QueryResults" />
+  <Field name="Server" data="DnsServerIpAddress, DNSServerAddress" />
+  <!-- What each event is, in words: a name for its event ID. -->
+  <Field name="Step" of="EventID">
+    <Value is="3016" text="$(visual.dns.step.cache.asked)" />
+    <Value is="3018" text="$(visual.dns.step.cache.answered)" />
+    <Value is="3009" text="$(visual.dns.step.network)" />
+    <Value is="3010" text="$(visual.dns.step.sent)" />
+    <Value is="3011" text="$(visual.dns.step.answered)" />
+    <Value is="3019" text="$(visual.dns.step.wire.asked)" />
+    <Value is="3020" text="$(visual.dns.step.wire.answered)" />
+  </Field>
 
-  <!-- A lookup starts with 3006 and ends with the 3008 for the same name and type. -->
-  <Spans name="Lookups" start="3006" end="3008" key="Name, Type" tone="Status" />
+  <!-- A lookup starts with 3006 and ends with the 3008 for the same name and type. The
+       other events for that name in between are what happened during it. -->
+  <Spans name="Lookups" start="3006" end="3008" key="Name, Type" include="Name" tone="Status" />
 
   <!-- The lookups for one name, with what you would ask about it. -->
   <Groups name="Names" of="Lookups" by="Name">
@@ -123,19 +143,27 @@ A complete example, the DNS lookups case:
       <Tile label="$(visual.dns.lookups)" count="Lookups" />
       <Tile label="$(visual.dns.failed)" count="Lookups" tone="bad" />
     </Tiles>
-    <!-- Names with failures first, then the busiest. Each opens to its lookups, newest first. -->
-    <Table of="Names" sort="Failed desc, Lookups desc" expand="rows">
+    <!-- Names with failures first, then the busiest. -->
+    <Table of="Names" sort="Failed desc, Lookups desc">
       <Column field="Name" label="$(visual.dns.col.name)" />
       <Column field="Lookups" label="$(visual.dns.lookups)" />
       <Column field="Failed" label="$(visual.dns.failed)" />
       <Column field="Slowest" label="$(visual.dns.col.slowest)" />
       <Column field="LastSeen" label="$(visual.dns.col.last)" />
+      <!-- A name opens to its lookups, newest first. -->
       <Row>
         <Column field="Start" />
         <Column field="Type" />
         <Column field="Status" />
         <Column field="Duration" />
         <Column field="Results" />
+        <!-- A lookup opens to what happened during it, in order. -->
+        <Row>
+          <Column field="Time" />
+          <Column field="Step" />
+          <Column field="Server" />
+          <Column field="Status" />
+        </Row>
       </Row>
     </Table>
   </Page>
@@ -162,7 +190,11 @@ Every event already has its system values as fields without declaring them: `Tim
 
 A `Field` reads one more value:
 
-- `data="QueryName"`: a field of the event's data, by the name its publisher gives it.
+- `data="QueryName"`: a field of the event's data, by the name its publisher gives it. Several
+  names (`data="QueryStatus, ResponseStatus"`) mean the first of them the event has, for a
+  value that different events of a log call different things.
+- `of="EventID"`: another field's value under a new name, usually to give its values names
+  (what each event ID means, in words).
 - `path="UserData/*/Certificate/@subjectName"`: a path into the event's XML, for events whose
   data is nested (CAPI2). Paths are element names separated by `/`, `*` for any one element, and
   `@name` for an attribute at the end. Nothing else of XPath.
@@ -195,8 +227,9 @@ make others, and one can build on the other (DNS: lookups, then names).
 - A span's other fields come from its end event, else its start event.
 - A start with no end becomes an unfinished span (tone `warning`). An end with no start is
   dropped.
-- `include="all"`: the events between a span's start and end become its detail rows (what
-  happened during a sync).
+- `include`: which events between a span's start and end become its detail rows. `all` is
+  every event read (what happened during a sync); a field list (`include="Name"`) is those
+  with the span's own values of those fields (the other events for the same name).
 
 **`Groups`** gathers the rows of another set that share a value (`by`), with totals: `Count`
 (optionally of one tone), `First`, `Last`, `Min`, `Max`, `Sum`, `Distinct`. A group keeps its
@@ -215,7 +248,7 @@ layout (as the Overview does today: tiles wrap, table rows stack).
 | --- | --- |
 | `Section label="…"` | A heading. |
 | `Tiles` / `Tile` | Numbers with labels: a count of a row set (optionally of one tone), or a distinct count. |
-| `Table of="…"` / `Column` | Rows with columns, sortable, virtual like the event list. `expand="rows"` makes each row open to its detail rows (a group's members, a span's events), drawn with the columns in `Row`. |
+| `Table of="…"` / `Column` | Rows with columns, sortable, virtual like the event list. A `Row` inside it makes each row open to its detail rows (a group's members, a span's events), drawn with that `Row`'s columns. A `Row` may hold another, for a third level. |
 | `Timeline of="…" lane="…" label="…"` | Spans as bars (and single events as marks) on a time axis, one lane per value of `lane`, with a cap on lanes. |
 | `Chart of="…"` | Rows counted over time, as bars, each bar split by tone. The app picks the bar width from the range. |
 | `Text` | A line of explanation. |
@@ -223,9 +256,13 @@ layout (as the Overview does today: tiles wrap, table rows stack).
 ## The three first cases
 
 **DNS lookups** (`Microsoft-Windows-DNS-Client/Operational`): the example above. One row per
-name, failures first, each opening to its lookups. The log has more events that carry the name
-(cache lookups, the query sent to each server and its response); the first version uses the
-two that describe a whole lookup. See the questions.
+name, failures first. A name opens to its lookups, and a lookup to what happened during it:
+whether the cache had it, each server asked and what it answered. That answers "which server
+gave the wrong answer" without leaving the tab.
+
+That log is off by default and off on this PC, so I have read its event templates but not a
+real sequence. Which events fall between a lookup's start and end, and in what order, is
+checked against a log made in Windows Sandbox before the definition is written.
 
 **Device policy syncs** (`Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider`):
 
@@ -242,7 +279,7 @@ two that describe a whole lookup. See the questions.
 <Page>
   <Tiles> … syncs, failed … </Tiles>
   <Timeline of="Sessions" label="Server" />
-  <Table of="Sessions" expand="rows"> … </Table>
+  <Table of="Sessions"> … <Row> … </Row> </Table>
 </Page>
 ```
 
@@ -324,11 +361,19 @@ visualisation reads leaves the device.
   device management logs name the device and its organisation. Samples are made in Windows
   Sandbox (turn the log on there, look up `example.com`), never copied from a real PC, and the
   same goes for screenshots.
+- **Device management events are generated.** A sandbox isn't enrolled, so it logs no syncs,
+  and there is no enrolled device to take a log from. A small test tool, run as administrator
+  in the sandbox, writes sync events under the provider's own identity (a start, the events
+  of a session, an end with a status), so Windows formats them with the provider's real
+  templates; the log is then saved as a file. This is not tried yet. If Windows refuses it,
+  the definition is built from the event templates alone, and says in the feature list that
+  it has not been tried against a managed device.
 
 ## Steps
 
 0. **Measure and collect.** Time reading event data as XML (`examples/bench.rs`). Make sample
-   DNS and CAPI2 logs in Windows Sandbox. Check the CAPI2 paths.
+   DNS and CAPI2 logs in Windows Sandbox, and try generating device management events there.
+   Check the CAPI2 paths and the order of a DNS lookup's events.
 1. **Engine and tab.** Definitions, fields, spans, groups; the tab with tiles and tables that
    open; selection to the preview pane; the range control; the reference page. Ships *DNS
    lookups* and *Certificates*.
@@ -350,12 +395,11 @@ Each step is a pull request of its own that leaves the app working.
 - **The search box and level chips** filtering a visualisation.
 - **Live updates** of an open visualisation.
 
-## Questions for you
+## Not yet known
 
-1. **Device management samples.** A sandbox isn't enrolled, so it logs no syncs. Can you save a
-   log from a managed device for me to test with (kept out of the repository), or should I
-   build that definition from the event templates alone and you test it?
-2. **DNS: how deep?** Each name opens to its lookups. Should a lookup also open to the rest of
-   what the log has for it (the cache lookup, each server asked and what it answered)? That is
-   useful for "which server gave the wrong answer", and it makes the table three levels deep.
-   I'd start with two and add the third once the first is in your hands.
+No questions are open. Four things in this spec are assumptions until step 0 checks them:
+
+1. **Speed.** Reading event data as XML for tens of thousands of events is not measured.
+2. **CAPI2 paths.** Written from memory of the event format.
+3. **DNS event order.** Read from the templates, not from a real lookup.
+4. **Generating device management events.** Not tried.
