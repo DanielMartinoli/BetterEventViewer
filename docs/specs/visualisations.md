@@ -611,6 +611,10 @@ How what was built differs from the sections above, which are kept as they were 
   2, Failed 2"); a table is named by the section it is in. What is drawn only to be seen (a
   row's cells, headings, axis values, the values over bars, icons) is kept out of the
   accessibility tree, as it is in the rows', tiles' and bars' names already.
+- **Contrast themes** fill bars, and draw a selected tab's line, in the theme's highlight
+  colour: WinUI's accent fill is the window's own colour there, so they would vanish. A
+  bar's worse parts are the theme's text colour. A value over a bar has the window's colour
+  behind it, as grid lines are the full text colour there and would strike through it.
 - **Zooming** a timeline is still not there: many short bars far apart are slivers at the
   same spot. The worse are drawn over the better, so a failure stays in sight, and the
   table under it has every row.

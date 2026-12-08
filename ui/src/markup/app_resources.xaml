@@ -8,6 +8,10 @@
             <StaticResource x:Key="RowHoverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="RowPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
             <SolidColorBrush x:Key="RowOutlineBrush" Color="Transparent" />
+            <!-- A mark in the accent colour (as WinUI's accent fill): a selected tab's line, a chart's bars. -->
+            <SolidColorBrush x:Key="MarkBrush" Color="{ThemeResource SystemAccentColorLight2}" />
+            <!-- Behind a value written over a chart's grid lines. -->
+            <SolidColorBrush x:Key="PlotLabelBackgroundBrush" Color="Transparent" />
             <!-- XML highlighting (xml_view.rs). -->
             <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FF808080" />
             <SolidColorBrush x:Key="XmlNameBrush" Color="#FF569CD6" />
@@ -23,6 +27,8 @@
             <StaticResource x:Key="RowHoverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
             <StaticResource x:Key="RowPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
             <SolidColorBrush x:Key="RowOutlineBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="MarkBrush" Color="{ThemeResource SystemAccentColorDark1}" />
+            <SolidColorBrush x:Key="PlotLabelBackgroundBrush" Color="Transparent" />
             <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FF800000" />
             <SolidColorBrush x:Key="XmlNameBrush" Color="#FF800000" />
             <SolidColorBrush x:Key="XmlAttributeBrush" Color="#FFC50000" />
@@ -39,6 +45,10 @@
             <SolidColorBrush x:Key="RowHoverBrush" Color="Transparent" />
             <SolidColorBrush x:Key="RowPressedBrush" Color="Transparent" />
             <SolidColorBrush x:Key="RowOutlineBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <!-- (The accent fill is the window's own colour here, so a mark in it would vanish.) -->
+            <SolidColorBrush x:Key="MarkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <!-- Grid lines are the full text colour here, so they would strike through a value. -->
+            <SolidColorBrush x:Key="PlotLabelBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <!-- XML: the theme's text colour, values in its link colour, which it also keeps
                  readable on the window's background. -->
             <SolidColorBrush x:Key="XmlDelimiterBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -205,7 +215,7 @@
                             <ContentPresenter x:Name="ContentPresenter" Content="{TemplateBinding Content}" HorizontalAlignment="Center"
                                               Foreground="{TemplateBinding Foreground}" />
                             <Rectangle x:Name="Line" Height="3" Width="18" RadiusX="1.5" RadiusY="1.5" Margin="0,5,0,0" Opacity="0"
-                                       Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                                       Fill="{ThemeResource MarkBrush}" />
                         </StackPanel>
                     </Grid>
                 </ControlTemplate>
@@ -330,7 +340,7 @@
                         <Border x:Name="Outline" BorderBrush="{ThemeResource RowOutlineBrush}" BorderThickness="2" CornerRadius="4"
                                 IsHitTestVisible="False" Visibility="Collapsed" />
                         <Rectangle x:Name="Pill" Width="3" Height="14" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="3,0,0,0"
-                                   VerticalAlignment="Center" Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                                   VerticalAlignment="Center" Fill="{ThemeResource MarkBrush}" Visibility="Collapsed" />
                         <ContentPresenter x:Name="ContentPresenter" Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}"
                                           HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"

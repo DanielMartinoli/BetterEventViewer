@@ -1631,7 +1631,7 @@ impl Main {
                     [name.clone(), label, self.format_time(b.start), took, tone].into_iter().filter(|s| !s.is_empty()).collect();
                 let say = esc(&say.join(", "));
                 let (brush, height) = match b.tone {
-                    Tone::Good | Tone::Info => ("AccentFillColorDefaultBrush", 12),
+                    Tone::Good | Tone::Info => ("MarkBrush", 12),
                     Tone::Warning => ("SystemFillColorCautionBrush", 20),
                     Tone::Bad | Tone::Critical => ("SystemFillColorCriticalBrush", 20),
                 };
@@ -1763,7 +1763,7 @@ impl Main {
             for (p, (tone, size)) in parts.iter().enumerate() {
                 part_rows.push_str(&format!(r#"<RowDefinition Height="{size:.6}*" MinHeight="2" />"#));
                 let brush = match tone {
-                    Tone::Good | Tone::Info => "AccentFillColorDefaultBrush",
+                    Tone::Good | Tone::Info => "MarkBrush",
                     Tone::Warning => "SystemFillColorCautionBrush",
                     Tone::Bad | Tone::Critical => "SystemFillColorCriticalBrush",
                 };
@@ -1785,7 +1785,9 @@ impl Main {
                 format!(
                     r#"<StackPanel VerticalAlignment="Bottom" Spacing="1" Margin="0,0,0,3" AutomationProperties.AccessibilityView="Raw">
                            {icon}
-                           <TextBlock Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                           <Border HorizontalAlignment="Center" Padding="2,0" Background="{{ThemeResource PlotLabelBackgroundBrush}}" AutomationProperties.AccessibilityView="Raw">
+                               <TextBlock Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" AutomationProperties.AccessibilityView="Raw" />
+                           </Border>
                        </StackPanel>"#,
                     esc(&value)
                 )
