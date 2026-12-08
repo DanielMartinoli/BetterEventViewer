@@ -587,20 +587,30 @@ How what was built differs from the sections above, which are kept as they were 
   keyboard stays on its bar. "Live updates" is no longer a future goal.
 - **Preview pane.** A row's or bar's event is shown by selecting it in the list of events
   when the list has it, else by reading it from the log. Enter goes to it in the list, and
-  says so when a search or the level chips hide it there.
-- **Time range.** A saved log opens on "Everything": its events are as old as the file.
+  says so when a search or the level chips hide it there. The pane is the page's while the
+  tab shows: it is empty until a row or bar is selected, and empty again for a row of many
+  events (a name's lookups) or a chart's bar of a count; back on the Events tab it shows the
+  list's event again.
+- **Time range.** A saved log opens on "Any time": its events are as old as the file.
 - **Tables** are virtual lists of the visible rows, as the event list is. A table wider than
   the tab scrolls sideways, headings and rows together; rows are not stacked in a narrow
-  tab. Tiles wrap.
+  tab. Tiles wrap, and share the tab's width. A page taller than the tab scrolls; a page
+  with one table makes it as tall as the room left, with five rows at the least, so its rows
+  scroll and not the page.
 - **How timelines and charts look.** WinUI has no chart control, so they are built from its
   own parts: a card each, the type ramp's sizes, the accent colour for bars. Status colours
   are kept for what is wrong. On a timeline a bar with a warning or a failure has that
   status's colour and is taller than the others; on a chart a bar's status is the icon over
   it, with its value, and a count's worse parts are in their colours. A chart has a value
-  axis with lines at its top value, half of it and nothing, and each bar's time under it
+  axis with lines at a round value over its tallest bar (in the unit its values are shown
+  in: 50 s, 50 h), half of it and nothing, and each bar's time under it
   while there is room. The selected bar has a ring. Two charts sit side by side in a wide
   tab. Every bar also says its status in its tooltip and its name for screen readers, and
   every definition with a timeline or chart has the same rows in a table.
+- **Screen readers** hear a top-level row with its columns' names ("name.invalid, Lookups
+  2, Failed 2"); a table is named by the section it is in. What is drawn only to be seen (a
+  row's cells, headings, axis values, the values over bars, icons) is kept out of the
+  accessibility tree, as it is in the rows', tiles' and bars' names already.
 - **Zooming** a timeline is still not there: many short bars far apart are slivers at the
   same spot. The worse are drawn over the better, so a failure stays in sight, and the
   table under it has every row.

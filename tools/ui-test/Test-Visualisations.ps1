@@ -88,6 +88,8 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     $list = "VList$($sample.Table)"
     Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the table has rows'
+    # The preview pane is the page's: the Events tab's event goes until one is selected here.
+    Check (-not ((Name 'Title') -match '\d')) "the preview pane shows no event yet ('$(Name 'Title')')"
     $info = Name 'VInfo'
     Check ($info -match '\d') "the tab says what was read ('$info')"
 
