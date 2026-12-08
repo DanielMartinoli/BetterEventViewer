@@ -99,3 +99,47 @@ pub fn name_to_sid(server: Option<&str>, account: &str) -> Option<String> {
     };
     (ok != 0).then(|| sid_string(&sid[..sid_len as usize]))
 }
+
+/// A SID's bytes from its string form ("S-1-5-18").
+pub fn sid_bytes(text: &str) -> Option<Vec<u8>> {
+    let mut parts = text.trim().split('-');
+    if !parts.next()?.eq_ignore_ascii_case("S") {
+        return None;
+    }
+    let revision: u8 = parts.next()?.parse().ok()?;
+    let authority: u64 = parts.next()?.parse().ok()?;
+    let subs: Vec<u32> = parts.map(|p| p.parse().ok()).collect::<Option<_>>()?;
+    if authority >= 1 << 48 || subs.len() > 15 {
+        return None;
+    }
+    let mut sid = vec![revision, subs.len() as u8];
+    sid.extend_from_slice(&authority.to_be_bytes()[2..]);
+    for s in subs {
+        sid.extend_from_slice(&s.to_le_bytes());
+    }
+    Some(sid)
+}
+
+/// "DOMAIN\user" for a SID in its string form; None when it is not a SID or has no account
+/// here (another computer's user in a saved log).
+pub fn account_of(server: Option<&str>, sid: &str) -> Option<String> {
+    let bytes = sid_bytes(sid)?;
+    let name = account_name(server, &bytes);
+    (!name.eq_ignore_ascii_case(sid.trim())).then(|| name.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sids_go_to_bytes_and_back() {
+        for sid in ["S-1-5-18", "S-1-5-21-1004336348-1177238915-682003330-512", "S-1-15-2-1"] {
+            assert_eq!(sid_string(&sid_bytes(sid).unwrap()), sid);
+        }
+        assert!(sid_bytes("S-1-5-x").is_none() && sid_bytes("user").is_none() && sid_bytes("").is_none());
+        // The same on every Windows, whatever its language calls it.
+        assert!(account_of(None, "S-1-5-18").is_some());
+        assert!(account_of(None, "S-1-5-21-1-2-3-4").is_none());
+    }
+}

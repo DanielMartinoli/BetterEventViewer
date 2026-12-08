@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use super::definition::{Compare, Cond, Definition, Groups, Include, Op, Set, Spans, Tone};
-use super::event::{self, Cell, Event, Value, parse_number};
+use super::event::{self, Cell, Context, Event, Value, parse_number};
 
 /// A span: indexes into the events read.
 #[derive(Debug, Clone)]
@@ -51,6 +51,10 @@ pub struct Rows<'a> {
     pub events: &'a [Event],
     /// Each event's defined fields, in the definition's order.
     cells: Vec<Vec<Cell>>,
+    /// Each event's user.
+    users: Vec<Cell>,
+    /// With a search: whether each event is wanted.
+    wanted: Option<Vec<bool>>,
     /// The definition's sets, in its order.
     made: Vec<Made>,
 }
@@ -58,8 +62,36 @@ pub struct Rows<'a> {
 impl<'a> Rows<'a> {
     /// `events` must be oldest first.
     pub fn new(def: &'a Definition, events: &'a [Event], translate: &dyn Fn(&str) -> String) -> Rows<'a> {
-        let cells = events.iter().map(|e| def.fields.iter().map(|f| event::field_cell(def, f, e, translate)).collect()).collect();
-        let mut rows = Rows { def, events, cells, made: Vec::new() };
+        Rows::with(def, events, &Context::new(translate))
+    }
+
+    /// `events` must be oldest first. With a search (`Context::wanted`), the rows of every
+    /// set are the wanted ones: an event that is wanted, a span with a wanted event among
+    /// its own (the span keeps all of them, for what happened around the one searched for),
+    /// a group of the wanted rows.
+    pub fn with(def: &'a Definition, events: &'a [Event], ctx: &Context) -> Rows<'a> {
+        let cells: Vec<Vec<Cell>> = events.iter().map(|e| def.fields.iter().map(|f| event::field_cell(def, f, e, ctx)).collect()).collect();
+        let users: Vec<Cell> = events.iter().map(|e| event::system_cell(e, "User", ctx).unwrap_or_default()).collect();
+        let wanted = ctx.wanted.map(|wanted| {
+            events
+                .iter()
+                .enumerate()
+                .map(|(i, e)| {
+                    // What the search reads: each field's value, and its text where it has one.
+                    let mut text = String::new();
+                    for c in cells[i].iter().chain(std::iter::once(&users[i])).filter(|c| !c.is_empty()) {
+                        text.push_str(&c.key());
+                        text.push('\n');
+                        if let Some(t) = &c.text {
+                            text.push_str(t);
+                            text.push('\n');
+                        }
+                    }
+                    wanted(e, &text)
+                })
+                .collect()
+        });
+        let mut rows = Rows { def, events, cells, users, wanted, made: Vec::new() };
         for set in &def.sets {
             let made = match set {
                 Set::Spans(s) => Made::Spans(rows.spans(s)),
@@ -68,6 +100,11 @@ impl<'a> Rows<'a> {
             rows.made.push(made);
         }
         rows
+    }
+
+    /// With a search: how many events it wants.
+    pub fn wanted(&self) -> Option<usize> {
+        self.wanted.as_ref().map(|w| w.iter().filter(|&&w| w).count())
     }
 
     fn made(&self, set: &str) -> Option<&Made> {
@@ -80,6 +117,9 @@ impl<'a> Rows<'a> {
     }
 
     fn event_cell(&self, index: usize, field: &str) -> Cell {
+        if field == "User" {
+            return self.users[index].clone();
+        }
         match self.events[index].system(field) {
             Some(c) => c,
             None => self.def.fields.iter().position(|f| f.name == field).map(|f| self.cells[index][f].clone()).unwrap_or_default(),
@@ -152,6 +192,10 @@ impl<'a> Rows<'a> {
 
     /// Whether a row passes a `where`.
     pub fn passes(&self, set: &str, index: usize, filter: &[Cond]) -> bool {
+        // (Spans and groups are made of wanted rows only; events are told apart here.)
+        if self.made(set).is_none() && self.wanted.as_ref().is_some_and(|w| !w[index]) {
+            return false;
+        }
         filter.iter().all(|c| holds(&self.cell(set, index, &c.field), c))
     }
 
@@ -216,8 +260,13 @@ impl<'a> Rows<'a> {
             };
             span.tone = tone;
         }
-        if !def.filter.is_empty() {
-            let keep: Vec<bool> = spans.iter().map(|s| def.filter.iter().all(|c| holds(&self.span_cell(s, &c.field), c))).collect();
+        if !def.filter.is_empty() || self.wanted.is_some() {
+            let wanted = |s: &Span| match &self.wanted {
+                None => true,
+                Some(w) => [Some(s.start), s.end].into_iter().flatten().chain(s.detail.iter().copied()).any(|i| w[i]),
+            };
+            let keep: Vec<bool> =
+                spans.iter().map(|s| wanted(s) && def.filter.iter().all(|c| holds(&self.span_cell(s, &c.field), c))).collect();
             let mut keep = keep.into_iter();
             spans.retain(|_| keep.next().unwrap_or(true));
         }

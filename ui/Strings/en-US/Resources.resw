@@ -763,6 +763,9 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="visual.reading" xml:space="preserve"><value>Reading…</value></data>
   <data name="visual.read.one" xml:space="preserve"><value>{n} event, read at {time}</value></data>
   <data name="visual.read.other" xml:space="preserve"><value>{n} events, read at {time}</value></data>
+  <data name="visual.matching.one" xml:space="preserve"><value>{n} matches the search.</value><comment>After "12 events, read at 10:15": how many of those events the search box's text matches.</comment></data>
+  <data name="visual.matching.other" xml:space="preserve"><value>{n} match the search.</value><comment>After "12 events, read at 10:15": how many of those events the search box's text matches.</comment></data>
+  <data name="visual.nomatch" xml:space="preserve"><value>No events for this match the search.</value></data>
   <data name="visual.capped" xml:space="preserve"><value>Only the newest {count} events were read. Choose a shorter time range to see all of it.</value></data>
   <data name="visual.truncated" xml:space="preserve"><value>This table is full: some rows are left out.</value></data>
   <data name="visual.empty" xml:space="preserve"><value>There are no events for this in the time range.</value></data>

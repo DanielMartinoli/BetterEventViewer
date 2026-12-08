@@ -43,7 +43,8 @@ maintained by the people and agents who work on the app.
 - Scripting, regular expressions over messages, or XAML in definitions.
 - Joining events across logs.
 - Zooming and panning a timeline, and live updates of a visualisation, in the first version.
-- The search box and level chips filtering a visualisation (Filter Current Log does).
+- The level chips filtering a visualisation (Filter Current Log does, and the search box:
+  see "As built").
 - The Overview (a future goal, below).
 - The on-device AI experiment. This feature uses no model.
 
@@ -607,8 +608,24 @@ How what was built differs from the sections above, which are kept as they were 
   with several values, `Spans start`/`end` as ID lists, `Spans tone` with several fields, a
   span's fields from its detail events, `Chart value`, `label` and `title`, `Tile distinct`.
 
-Not done, and not planned for 1.1: `sid` values shown as account names (they are shown as
-SIDs), the search box and level chips filtering a visualisation, zooming.
+Added after the three steps:
+
+- **The search box narrows a visualisation.** It keeps the rows the search wants: an event
+  that matches, a span with a matching event among its own (the span stays whole, so what
+  happened around the match is still there), a group of the matching rows, with its totals
+  counted again. Tiles, charts and timelines are made of the same rows, so everything on the
+  page agrees. Words are looked for in what the visualisation shows of an event (its fields'
+  values and the names the definition gives them); `id:`, `source:`, `level:`, `log:`,
+  `computer:`, `user:` and `time:` work as in the event list, and so do `-exclusions` and
+  the Match Case and Whole Word options. The events are kept from the last reading, so
+  typing reads nothing again. Enter does nothing more: there is no "next result".
+- **The level chips are hidden** while a visualisation shows: its rows are not events of one
+  level.
+- **SIDs are shown as accounts**: the `User` of an event and any field `as="sid"`. The SID
+  stays the value (what rows are grouped and compared by); a SID with no account on the
+  computer read (another PC's user in a saved log) is shown as it is.
+
+Not done, and not planned for 1.1: zooming a timeline.
 
 ## Future goals
 
@@ -620,7 +637,7 @@ SIDs), the search box and level chips filtering a visualisation, zooming.
   provides. That removes `render_overview` and the history sections' markup (roughly 350 lines
   of `format!`), not `evtcore::history`. It must look and behave as it does now, so it is a
   change of its own with screenshots compared at each width.
-- **The search box and level chips** filtering a visualisation.
+- **The level chips** filtering a visualisation, if a use for it turns up.
 
 ## Step 0 results
 

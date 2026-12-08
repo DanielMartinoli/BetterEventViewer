@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use super::definition::{Definition, VOCABULARY};
-use super::event::{Event, Value};
-use super::model::{Item, TableModel, build};
+use super::event::{Context, Event, Value};
+use super::model::{Item, TableModel, build, build_with};
 use super::rows::Rows;
 use super::{Label, Tone};
 use crate::xml;
@@ -579,4 +579,64 @@ fn the_reference_pages_example_works() {
     let documents = &folders.rows[1];
     assert_eq!(documents.children.iter().map(|r| r.tone).collect::<Vec<_>>(), [Tone::Info, Tone::Good]);
     assert_eq!(documents.children[1].children.len(), 1, "the file that was skipped");
+}
+
+#[test]
+fn a_search_narrows_every_row_set() {
+    let def = Definition::parse(LOOKUPS).unwrap();
+    let events = lookups();
+    // The search is the caller's: it is asked about each event, with its fields' text.
+    let wanted = |e: &Event, text: &str| text.contains("b.example") && e.id != 0;
+    let ctx = Context { wanted: Some(&wanted), ..Context::new(&key) };
+    let rows = Rows::with(&def, &events, &ctx);
+    // One lookup of b.example is left, whole: its start, its end and the event between.
+    assert_eq!(rows.len("Lookups"), 1);
+    assert_eq!(rows.detail("Lookups", 0), [3]);
+    assert_eq!(rows.len("Names"), 1);
+    assert_eq!(rows.cell("Names", 0, "Lookups").value, Value::Number(1));
+    // Events are told apart one by one.
+    let passing = (0..events.len()).filter(|&i| rows.passes("events", i, &[])).count();
+    assert_eq!(passing, 3);
+    // Everything on the page is made of those rows.
+    let model = build_with(&def, &events, false, &ctx);
+    let Item::Tiles(tiles) = &model.items[0] else { panic!("tiles") };
+    assert_eq!(tiles.iter().map(|t| t.value).collect::<Vec<_>>(), [1, 1]);
+    assert_eq!(table(&model.items[1]).rows.len(), 1);
+    // A span is wanted for any of its events: here only the one between its start and end
+    // has the text (a name the search finds, not a value).
+    let asked = |_: &Event, text: &str| text.contains("[asked]");
+    let rows = Rows::with(&def, &events, &Context { wanted: Some(&asked), ..Context::new(&key) });
+    assert_eq!(rows.len("Lookups"), 2);
+}
+
+#[test]
+fn sids_are_shown_as_accounts() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x"><AppliesTo channel="a" />
+           <Field name="Who" data="TargetSid" as="sid" />
+           <Groups name="People" of="events" by="Who"><Count name="Events" /></Groups>
+           <Page><Table of="People"><Column field="Who" label="w" /></Table></Page></Visualisation>"#,
+    )
+    .unwrap();
+    let events = [
+        event(1, 4, 1, &[("TargetSid", "S-1-5-18")]),
+        event(1, 4, 2, &[("TargetSid", "S-1-5-18")]),
+        event(1, 4, 3, &[("TargetSid", "S-1-5-21-9")]),
+    ];
+    let account = |sid: &str| (sid == "S-1-5-18").then(|| "NT AUTHORITY/SYSTEM".to_string());
+    let ctx = Context { account: Some(&account), ..Context::new(&key) };
+    let rows = Rows::with(&def, &events, &ctx);
+    // The SID stays the value (what rows are grouped by); the account is what is shown. A SID
+    // with no account is shown as it is.
+    assert_eq!(rows.len("People"), 2);
+    let who = rows.cell("People", 0, "Who");
+    assert_eq!((who.key(), who.text.as_deref()), ("S-1-5-18".to_string(), Some("NT AUTHORITY/SYSTEM")));
+    assert_eq!(rows.cell("People", 1, "Who").text, None);
+    // Without anything to ask, SIDs are shown as they are.
+    assert_eq!(Rows::new(&def, &events, &key).cell("events", 0, "Who").text, None);
+    // A search finds the account's name.
+    let named = |_: &Event, text: &str| text.contains("SYSTEM");
+    let found = Rows::with(&def, &events, &Context { account: Some(&account), wanted: Some(&named), translate: &key });
+    assert_eq!(found.cell("People", 0, "Events").value, Value::Number(2));
+    assert_eq!(found.len("People"), 1);
 }

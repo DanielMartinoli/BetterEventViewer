@@ -74,7 +74,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
 - **Visualisations**: some logs have a second tab beside their events that shows what the log is about, not one
   event after another. Each is read from the open log (with its filter, for a time range of its own), follows the
   log as new events arrive, and leads back to the events: select a row or bar to see its event in the preview pane,
-  press Enter to go to it in the list.
+  press Enter to go to it in the list. The search box narrows the tab to what matches (the level chips are the
+  event list's, and step aside).
   - **DNS lookups** (the DNS client log): every name looked up, with how many lookups failed and the slowest; a
     name opens to its lookups, and a lookup to what happened: the cache, each server asked and what it answered.
   - **Certificates** (CAPI2): every certificate Windows checked, with its failed checks and why.

@@ -34,9 +34,9 @@ New-Item -ItemType Directory -Force $Pictures | Out-Null
 # counts the table's rows, and which item is a timeline or chart. A chart whose bars count rows
 # over time has Counts: such a bar stands for no one event.
 $samples = @(@(
-        @{ Log = 'dns'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'dns'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true; Search = 'name.invalid'; Found = 1 }
         @{ Log = 'capi2'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
-        @{ Log = 'tasks'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
+        @{ Log = 'tasks'; Tiles = 0; Table = 1; Open = 0; Counted = $true; Search = 'id:101'; Found = 1 }
         @{ Log = 'device-management-sync'; Tiles = 0; Bars = 1; Table = 2; Open = 1; Counted = $true }
         @{ Log = 'group-policy'; Tiles = 0; Bars = 1; Table = 2; Open = $null; Counted = $true }
         @{ Log = 'boot'; Tiles = 0; Bars = 1; Table = 4; Open = $null; Counted = $true }
@@ -193,6 +193,27 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     Key 0x74
     Check (Wait-Until { (Rows $list).Count -gt 0 } 10) 'F5 reads the tab again'
 
+    # The level chips are the event list's: a visualisation's rows are not events of one level.
+    $chips = { @(1..5 | Where-Object { Element "Chip$_" }).Count }
+    Check ((& $chips) -eq 0) 'the level chips are hidden on a visualisation'
+    if ($settings -ne 'VisualNarrow') {
+        # The search box narrows the visualisation: its rows, and the tiles that count them.
+        $all = (Rows $list).Count
+        Set-UiValue -Id SearchBox -Value 'no-such-thing-anywhere'
+        Check (Wait-Until { (Rows $list).Count -eq 0 -and -not (Element "VT$($sample.Tiles)_0") } 8) 'a search that matches nothing leaves no page'
+        Check ((Name 'VInfo') -match '\b0\b') "and the tab says nothing matches ('$(Name 'VInfo')')"
+        if ($sample.Search) {
+            Set-UiValue -Id SearchBox -Value $sample.Search
+            Check (Wait-Until { (Rows $list).Count -eq $sample.Found } 8) "searching for '$($sample.Search)' leaves $($sample.Found) of the $all rows (it leaves $((Rows $list).Count))"
+            $tile = Name "VT$($sample.Tiles)_0"
+            Check ($tile -match "\b$($sample.Found)$") "and the first tile counts them ('$tile')"
+            Key 0x0D   # Enter in the box: nothing to go to, and nothing breaks
+            Check ((Selected (Element 'VTab1')) -and (Rows $list).Count -eq $sample.Found) 'Enter leaves the visualisation as it is'
+        }
+        Set-UiValue -Id SearchBox -Value ''
+        Check (Wait-Until { (Rows $list).Count -eq $all } 8) "an empty search shows all $all rows again (it shows $((Rows $list).Count))"
+    }
+
     $errors = if (Test-Path $appLog) { @(Get-Content $appLog) } else { @() }
     Check ($errors.Count -eq 0) "the app logged nothing (it logged: $(($errors | Select-Object -First 2) -join ' | '))"
     if ($language) {
@@ -201,6 +222,8 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
         Check ((Name 'VTab1') -match '^\[') "the tab's name is translated ('$(Name 'VTab1')')"
         Check ((Name 'VInfo') -match '^\[') "the status line is translated ('$(Name 'VInfo')')"
     }
+    (Element 'VTab0').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Check (Wait-Until { (& $chips) -gt 0 } 5) 'and the chips are back on the Events tab'
 }
 
 try {

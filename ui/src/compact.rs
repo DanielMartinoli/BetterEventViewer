@@ -145,7 +145,8 @@ impl Main {
     }
 
     /// The search box, or in a narrow window the button that stands for it, and the level
-    /// chips: there for an event list only. The box stays open while it has text, so a
+    /// chips: there for an event list only (a visualisation has the search, not the chips:
+    /// its rows are not events of one level). The box stays open while it has text, so a
     /// search in force is never hidden.
     pub fn apply_search_layout(&self) {
         let table = self.overview.panel.get() == Panel::Table;
@@ -153,7 +154,7 @@ impl Main {
         let open = !self.compact.get().chips || self.search_open.get() || has_text;
         let _ = find::<FrameworkElement>(&self.root, "SearchArea").SetVisibility(visibility(table && open));
         let _ = find::<FrameworkElement>(&self.root, "SearchToggle").SetVisibility(visibility(table && !open));
-        let _ = find::<FrameworkElement>(&self.root, "Chips").SetVisibility(visibility(table));
+        let _ = find::<FrameworkElement>(&self.root, "Chips").SetVisibility(visibility(table && !self.visual.is_active()));
     }
 
     /// Opens the search box if it is folded into its button.
