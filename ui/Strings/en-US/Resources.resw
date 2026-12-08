@@ -759,7 +759,7 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="visual.range.day" xml:space="preserve"><value>Last 24 hours</value></data>
   <data name="visual.range.week" xml:space="preserve"><value>Last 7 days</value></data>
   <data name="visual.range.month" xml:space="preserve"><value>Last 30 days</value></data>
-  <data name="visual.range.all" xml:space="preserve"><value>Everything</value></data>
+  <data name="visual.range.all" xml:space="preserve"><value>Any time</value></data>
   <data name="visual.reading" xml:space="preserve"><value>Reading…</value></data>
   <data name="visual.read.one" xml:space="preserve"><value>{n} event, read at {time}</value></data>
   <data name="visual.read.other" xml:space="preserve"><value>{n} events, read at {time}</value></data>
@@ -770,7 +770,7 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="visual.truncated" xml:space="preserve"><value>This table is full: some rows are left out.</value></data>
   <data name="visual.empty" xml:space="preserve"><value>There are no events for this in the time range.</value></data>
   <data name="visual.failed" xml:space="preserve"><value>The log could not be read: {error}</value></data>
-  <data name="visual.table" xml:space="preserve"><value>{name}: rows</value><comment>The screen reader name of a visualisation's table. {name} is the visualisation, such as DNS lookups.</comment></data>
+  <data name="visual.table" xml:space="preserve"><value>{name}: rows</value><comment>The screen reader name of a visualisation's table. {name} is the visualisation, such as DNS lookups, or the section of it the table is in, such as Start-ups.</comment></data>
   <data name="visual.table.help" xml:space="preserve"><value>Right opens a row, Left closes it. Enter shows the row's event in the list of events.</value></data>
   <data name="visual.row.open" xml:space="preserve"><value>open</value><comment>Said after a row that is open (its rows are shown under it).</comment></data>
   <data name="visual.row.closed" xml:space="preserve"><value>closed</value><comment>Said after a row that can be opened.</comment></data>

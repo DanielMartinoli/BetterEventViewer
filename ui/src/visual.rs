@@ -40,6 +40,12 @@ const INDENT: f64 = 18.0;
 const TILE_WIDTH: f64 = 168.0;
 /// The width a chart needs to be read: two sit side by side in a tab twice as wide.
 const CHART_WIDTH: f64 = 340.0;
+/// The fewest rows' height a table is left (its headings and five rows): a page shorter
+/// than that scrolls instead.
+const TABLE_LEAST: f64 = 6.5;
+/// Room at the page's right for its scroll bar, so that it covers nothing (and as wide as
+/// the tab's padding at its left).
+const GUTTER: f64 = 12.0;
 /// How long new events are waited for before the tab is read again: a burst is one reading.
 const LIVE_DELAY: Duration = Duration::from_millis(1500);
 
@@ -120,6 +126,8 @@ struct Page {
     shape: String,
     root: FrameworkElement,
     tables: Vec<Rc<TableView>>,
+    /// A page of one table: its grid, and the row of the table, which takes the room left.
+    fill: Option<(Grid, u32)>,
 }
 
 pub struct Visual {
@@ -278,16 +286,18 @@ impl Main {
             Value::Time(t) => self.format_time(*t),
             Value::Duration(ticks) => {
                 let ms = *ticks as f64 / time::TICKS_PER_MS as f64;
+                // To a tenth, but a whole number without one: "2 s", "2.5 s".
+                let tenth = |n: f64| strings::decimal(n, if (n * 10.0).round() % 10.0 == 0.0 { 0 } else { 1 });
                 if ms < 10.0 {
-                    tr!("visual.duration.ms", n = strings::decimal(ms, 1))
+                    tr!("visual.duration.ms", n = tenth(ms))
                 } else if ms < 1000.0 {
                     tr!("visual.duration.ms", n = strings::decimal(ms, 0))
                 } else if ms < 60_000.0 {
-                    tr!("visual.duration.s", n = strings::decimal(ms / 1000.0, 1))
+                    tr!("visual.duration.s", n = tenth(ms / 1000.0))
                 } else if ms < 3_600_000.0 {
-                    tr!("visual.duration.min", n = strings::decimal(ms / 60_000.0, 1))
+                    tr!("visual.duration.min", n = tenth(ms / 60_000.0))
                 } else {
-                    tr!("visual.duration.h", n = strings::decimal(ms / 3_600_000.0, 1))
+                    tr!("visual.duration.h", n = tenth(ms / 3_600_000.0))
                 }
             }
             Value::Size(n) => strings::size((*n).max(0) as u64),
@@ -402,6 +412,8 @@ impl Main {
         let _ = v.panel.SetVisibility(visibility(definition.is_some()));
         let _ = self.table.scroller.SetVisibility(visibility(definition.is_none()));
         let Some(definition) = definition else {
+            // The preview pane shows the list's event again.
+            self.show_preview(self.table.selected_event.get());
             // Back on the list: what it says when it shows nothing.
             let empty = !self.table.loading.get() && !self.table.failed.get() && self.table.view.borrow().is_empty();
             let _ = self.content_message.SetVisibility(visibility(empty));
@@ -413,6 +425,8 @@ impl Main {
             return;
         };
         let _ = self.content_message.SetVisibility(Visibility::Collapsed);
+        // The pane shows what is selected on the page, and nothing is yet.
+        self.clear_visual_preview();
         // A saved log's events are as old as the log: all of it is read. A live log starts
         // with the range its definition names.
         let file = self.current().is_some_and(|c| matches!(c.base, Base::File(_)));
@@ -429,9 +443,10 @@ impl Main {
         let ranges: String = Range::EVERY.iter().map(|r| format!(r#"<ComboBoxItem Content="{}" />"#, esc(r.name()))).collect();
         let selected = Range::EVERY.iter().position(|r| *r == v.range.get()).unwrap_or(0);
         let markup = format!(
-            r#"<Grid {{NS}} Padding="12,8,12,4" RowSpacing="8">
+            r#"<Grid {{NS}} Padding="12,8,0,4" RowSpacing="8">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Grid ColumnSpacing="10">
+                <!-- (The page has a gutter at its right for its scroll bar: this lines up with it.) -->
+                <Grid ColumnSpacing="10" Margin="0,0,{GUTTER},0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <TextBlock x:Name="VInfo" Style="{{StaticResource CaptionTextBlockStyle}}" VerticalAlignment="Center" TextWrapping="Wrap"
                                Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
@@ -580,9 +595,11 @@ impl Main {
         *v.page.borrow_mut() = None;
         *v.model.borrow_mut() = None;
         let markup = format!(
-            r#"<TextBlock {{NS}} Text="{}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" TextWrapping="Wrap"
+            r#"<TextBlock {{NS}} Text="{}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,24,{right},24" TextWrapping="Wrap"
                          TextAlignment="Center" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
-            esc(text)
+            esc(text),
+            // (In the middle of the page, whose gutter is at its right.)
+            right = 24.0 + GUTTER,
         );
         if let (Some(body), Ok(message)) = (v.body.borrow().as_ref(), load::<FrameworkElement>(&markup)) {
             let _ = body.Children().and_then(|c| {
@@ -698,7 +715,7 @@ impl Main {
             let place = format!(r#"Grid.Row="{row}" Grid.Column="{column}" Grid.ColumnSpan="{span}""#);
             if column == 0 {
                 rows.push_str(if matches!(item, Item::Table(_)) && !several {
-                    r#"<RowDefinition Height="*" MinHeight="120" />"#
+                    r#"<RowDefinition Height="*" />"#
                 } else {
                     r#"<RowDefinition Height="Auto" />"#
                 });
@@ -725,7 +742,7 @@ impl Main {
                             let icon = t.tone.map_or(String::new(), |tone| {
                                 let (glyph, brush) = tone_glyph(tone);
                                 format!(
-                                    r#"<TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" />"#
+                                    r#"<TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" AutomationProperties.AccessibilityView="Raw" />"#
                                 )
                             });
                             format!(
@@ -748,15 +765,11 @@ impl Main {
                             )
                         })
                         .collect();
+                    // (The tiles share the tab's width, so that they line up with the cards
+                    // under them.)
                     format!(
-                        // (The tiles share the tab's width up to a limit, and stay at its start:
-                        // the second column takes what is over.)
-                        r#"<Grid {place}>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="1000*" MaxWidth="{:.0}" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <Grid ColumnSpacing="8" RowSpacing="8">
-                                <Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions><Grid.RowDefinitions>{lines}</Grid.RowDefinitions>{cards}</Grid>
-                        </Grid>"#,
-                        per_line as f64 * 220.0 * self.text_scale.get().max(1.0)
+                        r#"<Grid {place} ColumnSpacing="8" RowSpacing="8">
+                            <Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions><Grid.RowDefinitions>{lines}</Grid.RowDefinitions>{cards}</Grid>"#
                     )
                 }
                 Item::Table(table) => {
@@ -767,13 +780,14 @@ impl Main {
                         .enumerate()
                         .map(|(c, h)| {
                             format!(
-                                r#"<TextBlock x:Name="VH{i}_{c}" Width="80" Text="{}" Style="{{StaticResource Cell}}" FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
+                                r#"<TextBlock x:Name="VH{i}_{c}" Width="80" Text="{}" Style="{{StaticResource Cell}}" FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}"
+                                           AutomationProperties.AccessibilityView="Raw" />"#,
                                 esc(h)
                             )
                         })
                         .collect();
                     let cells: String = (0..MAX_COLUMNS)
-                        .map(|c| format!(r#"<TextBlock Width="{{Binding [W{c}]}}" Text="{{Binding [C{c}]}}" Style="{{StaticResource Cell}}" />"#))
+                        .map(|c| format!(r#"<TextBlock Width="{{Binding [W{c}]}}" Text="{{Binding [C{c}]}}" Style="{{StaticResource Cell}}" AutomationProperties.AccessibilityView="Raw" />"#))
                         .collect();
                     let icons: String = TONES
                         .iter()
@@ -781,12 +795,12 @@ impl Main {
                         .map(|(n, tone)| {
                             let (glyph, brush) = tone_glyph(*tone);
                             format!(
-                                r#"<TextBlock Grid.Column="1" Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="13" Foreground="{{ThemeResource {brush}}}" Visibility="{{Binding [T{n}]}}" />"#
+                                r#"<TextBlock Grid.Column="1" Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="13" Foreground="{{ThemeResource {brush}}}" Visibility="{{Binding [T{n}]}}" AutomationProperties.AccessibilityView="Raw" />"#
                             )
                         })
                         .collect();
                     format!(
-                        r#"<ScrollViewer x:Name="VScroll{i}" {place} HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto"
+                        r#"<ScrollViewer x:Name="VScroll{i}" {place} HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.AccessibilityView="Raw"
                                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                           <Grid x:Name="VTable{i}" HorizontalAlignment="Left">
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -806,7 +820,7 @@ impl Main {
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="16" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                             <Grid x:Name="VChevron" Background="Transparent" Visibility="{{Binding [ChevronVis]}}">
                                                 <TextBlock Text="{{Binding [Chevron]}}" Style="{{StaticResource Glyph}}" FontSize="9" IsHitTestVisible="False"
-                                                           Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                                                           Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />
                                             </Grid>
                                             {icons}
                                             <StackPanel Grid.Column="2" Orientation="Horizontal">{cells}</StackPanel>
@@ -818,24 +832,39 @@ impl Main {
                                        Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
                           </Grid>
                         </ScrollViewer>"#,
-                        name = esc(&tr!("visual.table", name = model.name)),
+                        // (Named by the section it is in, when the page has sections: a page
+                        // may have more than one table.)
+                        name = esc(&tr!(
+                            "visual.table",
+                            name = model.items[..i]
+                                .iter()
+                                .rev()
+                                .find_map(|x| if let Item::Section(s) = x { Some(s.as_str()) } else { None })
+                                .unwrap_or(&model.name)
+                        )),
                     )
                 }
             });
         }
-        let page = format!(
-            r#"<Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-               <Grid.RowDefinitions>{rows}</Grid.RowDefinitions>{items}"#
-        );
-        let markup = if several {
-            format!(
-                r#"<ScrollViewer {{NS}} VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-                    <Grid RowSpacing="8" ColumnSpacing="8" Margin="0,0,14,8">{page}</Grid></ScrollViewer>"#
-            )
-        } else {
-            format!(r#"<Grid {{NS}} RowSpacing="8" ColumnSpacing="8">{page}</Grid>"#)
+        // The page scrolls when the tab is too short for it. One table's row is as tall as the
+        // tab leaves it (`fit_visual_height`), so that its rows scroll, not the page.
+        let table_row = places.iter().zip(&model.items).find(|(_, i)| matches!(i, Item::Table(_))).map(|(p, _)| p.0);
+        let fill = if several { None } else { table_row };
+        let height = match fill {
+            Some(_) => format!(r#" Height="{:.0}""#, self.visual_page_room().max(TABLE_LEAST * row_height)),
+            None => String::new(),
         };
+        let markup = format!(
+            r#"<ScrollViewer {{NS}} VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                <Grid x:Name="VPage" RowSpacing="8" ColumnSpacing="8" Margin="0,0,{GUTTER},8"{height}>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>{rows}</Grid.RowDefinitions>{items}
+                </Grid>
+            </ScrollViewer>"#
+        );
         let root: FrameworkElement = load(&markup).ok()?;
+        let grid: Grid = find(&root, "VPage");
+        let fill = fill.map(|row| (grid, row as u32));
         let mut tables = Vec::new();
         for (item, shown) in model.items.iter().enumerate() {
             let Item::Table(table) = shown else { continue };
@@ -856,7 +885,33 @@ impl Main {
             self.wire_visual_list(&view);
             tables.push(view);
         }
-        Some(Page { definition, shape: self.visual_shape(model), root, tables })
+        Some(Page { definition, shape: self.visual_shape(model), root, tables, fill })
+    }
+
+    /// The height the tab has for its page.
+    fn visual_page_room(&self) -> f64 {
+        let body = self.visual.body.borrow().as_ref().and_then(|b| b.ActualHeight().ok()).unwrap_or(0.0);
+        (body - 8.0).floor()
+    }
+
+    /// Makes a page of one table as tall as the tab, or taller when the table would be left
+    /// too few rows: then the page scrolls.
+    fn fit_visual_height(&self) {
+        let page = self.visual.page.borrow();
+        let Some((grid, fill)) = page.as_ref().and_then(|p| p.fill.as_ref()) else { return };
+        let room = self.visual_page_room();
+        if room <= 0.0 {
+            return;
+        }
+        let Ok(rows) = grid.RowDefinitions() else { return };
+        let count = rows.Size().unwrap_or(0);
+        let others: f64 = (0..count).filter(|r| r != fill).filter_map(|r| rows.GetAt(r).and_then(|d| d.ActualHeight()).ok()).sum();
+        let spacing = 8.0 * f64::from(count.saturating_sub(1));
+        let least = TABLE_LEAST * ROW_HEIGHT * self.text_scale.get().max(1.0);
+        let height = room.max((others + spacing + least).ceil());
+        if differs(grid.Height().unwrap_or(f64::NAN), height) {
+            let _ = grid.SetHeight(height);
+        }
     }
 
     /// Draws a model on the page (built first, if it is not the page of this model's kind).
@@ -957,6 +1012,7 @@ impl Main {
         for t in v.tables() {
             self.fit_visual_table(&t);
         }
+        self.fit_visual_height();
     }
 
     /// Makes a table as wide as its widest rows need, and at least as wide as the tab: it
@@ -972,7 +1028,7 @@ impl Main {
             .map(|(depth, columns)| depth as f64 * INDENT + columns.iter().sum::<f64>() + around)
             .fold(0.0, f64::max);
         let width = needed.max(view.scroller.ActualWidth().unwrap_or(0.0)).floor();
-        if width > 0.0 && (view.frame.Width().unwrap_or(0.0) - width).abs() >= 1.0 {
+        if width > 0.0 && differs(view.frame.Width().unwrap_or(f64::NAN), width) {
             let _ = view.frame.SetWidth(width);
         }
     }
@@ -982,14 +1038,25 @@ impl Main {
         self.visual.model.borrow().clone().filter(|m| matches!(m.items.get(view.item), Some(Item::Table(_))))
     }
 
-    /// What a screen reader says for a row.
-    fn visual_row_say(&self, row: &RowModel, depth: usize, open: Option<bool>) -> String {
+    /// What a screen reader says for a row. A top-level row says its columns' names with their values ("name.invalid, Lookups 2,
+    /// Failed 2"); the first is what the row is, and needs none. The rows inside have columns
+    /// of their own, without names.
+    fn visual_row_say(&self, table: &TableModel, row: &RowModel, depth: usize, open: Option<bool>) -> String {
         let mut parts: Vec<String> = Vec::new();
         let tone = tone_name(row.tone);
         if !tone.is_empty() {
             parts.push(tone.to_string());
         }
-        parts.extend(row.cells.iter().map(|c| self.visual_cell(c)).filter(|s| !s.is_empty()));
+        for (c, cell) in row.cells.iter().enumerate() {
+            let value = self.visual_cell(cell);
+            if value.is_empty() {
+                continue;
+            }
+            match table.columns.get(c).filter(|h| depth == 0 && c > 0 && !h.is_empty()) {
+                Some(heading) => parts.push(format!("{heading} {value}")),
+                None => parts.push(value),
+            }
+        }
         match open {
             Some(true) => parts.push(tr!("visual.row.open").to_string()),
             Some(false) => parts.push(tr!("visual.row.closed").to_string()),
@@ -1020,7 +1087,7 @@ impl Main {
             ("Indent".into(), bbox(Thickness { Left: depth as f64 * INDENT, Top: 0.0, Right: 0.0, Bottom: 0.0 })),
             ("Chevron".into(), bstr(chevron(open == Some(true)))),
             ("ChevronVis".into(), bbox(visibility(open.is_some()))),
-            ("Say".into(), bstr(&self.visual_row_say(row, depth, open))),
+            ("Say".into(), bstr(&self.visual_row_say(table, row, depth, open))),
         ];
         for (n, tone) in TONES.iter().enumerate() {
             // Information is the ordinary case: it has no icon.
@@ -1115,7 +1182,7 @@ impl Main {
         };
         self.fill_visual_table(view, Some(ids));
         self.focus_visual_row(view);
-        self.announce(&self.visual_row_say(row, path.len() - 1, Some(now_open)), "visual", false);
+        self.announce(&self.visual_row_say(table, row, path.len() - 1, Some(now_open)), "visual", false);
     }
 
     fn focus_visual_row(&self, view: &TableView) {
@@ -1147,7 +1214,13 @@ impl Main {
         let version = v.preview_version.get() + 1;
         v.preview_version.set(version);
         if let Some(index) = self.visual_event_index(event) {
-            return self.select_event(index, false);
+            // (Selecting the event the list has selected already changes nothing in it.)
+            let already = self.table.selected_event.get() == Some(index);
+            self.select_event(index, false);
+            if already {
+                self.show_preview(Some(index));
+            }
+            return;
         }
         let Some(current) = self.current() else { return };
         let origin = match &current.base {
@@ -1171,6 +1244,13 @@ impl Main {
                 None => m.preview.view.clear(),
             }
         });
+    }
+
+    /// The preview pane shows nothing: what is selected has no one event.
+    fn clear_visual_preview(&self) {
+        let v = &self.visual;
+        v.preview_version.set(v.preview_version.get() + 1);
+        self.preview.view.clear();
     }
 
     /// Enter or a double-click on a row: its event, in the list of events.
@@ -1226,6 +1306,9 @@ impl Main {
                 && let Some(event) = row_at(table, &path).and_then(|r| r.event.as_ref())
             {
                 m.preview_visual_event(event);
+            } else {
+                // (A row of many events, such as a name's lookups, has no one event to show.)
+                m.clear_visual_preview();
             }
             Ok(())
         }));
@@ -1427,8 +1510,9 @@ impl Main {
             }
             bars.events.get(bar).cloned().flatten()
         };
-        if let Some(event) = event {
-            self.preview_visual_event(&event);
+        match event {
+            Some(event) => self.preview_visual_event(&event),
+            None => self.clear_visual_preview(),
         }
     }
 
@@ -1590,8 +1674,8 @@ impl Main {
                 <Grid.RowDefinitions>{rows}<RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 {drawn}
                 <Grid Grid.Row="{axis}" Grid.Column="1" Margin="0,2,0,0">
-                    <TextBlock Text="{from}" Style="{{StaticResource CaptionTextBlockStyle}}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
-                    <TextBlock Text="{to}" Style="{{StaticResource CaptionTextBlockStyle}}" HorizontalAlignment="Right" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                    <TextBlock Text="{from}" Style="{{StaticResource CaptionTextBlockStyle}}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock Text="{to}" Style="{{StaticResource CaptionTextBlockStyle}}" HorizontalAlignment="Right" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />
                 </Grid>
                 {full}
             </Grid>"#,
@@ -1608,10 +1692,32 @@ impl Main {
     /// under it while there is room. A bar is the accent colour: a row's status is the icon
     /// over its bar, and a count's worse parts are in their status's colour.
     fn draw_visual_chart(&self, root: &FrameworkElement, item: usize, c: &visual::ChartModel) {
-        let max = c.max.max(1) as f64;
-        // Room above the tallest bar for what is written over it.
-        let top = max * 0.25;
         let labelled = c.columns.len() <= 12;
+        let sample = c.columns.iter().find(|b| b.height > 0).map(|b| b.value.value.clone()).unwrap_or(Value::Number(0));
+        // The axis goes up to a round value at or over the tallest bar, in the unit its values
+        // are shown in: 50 s, not 55.6 h.
+        let peak = c.max.max(0);
+        let step = match sample {
+            Value::Duration(_) => {
+                let ms = time::TICKS_PER_MS as i64;
+                [3_600_000 * ms, 60_000 * ms, 1_000 * ms].into_iter().find(|unit| peak >= *unit).unwrap_or(ms)
+            }
+            Value::Size(_) => {
+                let mut unit = 1i64;
+                while peak >= unit.saturating_mul(1024) && unit < 1 << 40 {
+                    unit *= 1024;
+                }
+                unit
+            }
+            _ => 1,
+        };
+        let axis = axis_top((peak + step - 1) / step).saturating_mul(step);
+        let (max, peak) = (axis as f64, peak as f64);
+        // Room over the axis for its top value, and over the tallest bar for what is written
+        // over it: its value, and an icon over that when a bar has a status.
+        let icons = !c.counts && c.columns.iter().any(|b| b.height > 0 && b.tone >= Tone::Warning);
+        let over = if icons { 0.24 } else { 0.14 };
+        let top = if labelled { ((over * max - (max - peak)) / (1.0 - over)).max(0.06 * max) } else { 0.06 * max };
         let (mut ids, mut starts, mut events, mut lane) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut bars = String::new();
         for (n, b) in c.columns.iter().enumerate() {
@@ -1658,7 +1764,7 @@ impl Main {
             let icon = if !c.counts && b.tone >= Tone::Warning {
                 let (glyph, brush) = tone_glyph(b.tone);
                 format!(
-                    r#"<TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" HorizontalAlignment="Center" Foreground="{{ThemeResource {brush}}}" />"#
+                    r#"<TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" HorizontalAlignment="Center" Foreground="{{ThemeResource {brush}}}" AutomationProperties.AccessibilityView="Raw" />"#
                 )
             } else {
                 String::new()
@@ -1667,7 +1773,7 @@ impl Main {
                 format!(
                     r#"<StackPanel VerticalAlignment="Bottom" Spacing="1" Margin="0,0,0,3" AutomationProperties.AccessibilityView="Raw">
                            {icon}
-                           <TextBlock Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" HorizontalAlignment="Center" />
+                           <TextBlock Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
                        </StackPanel>"#,
                     esc(&value)
                 )
@@ -1693,9 +1799,8 @@ impl Main {
         }
         let count = c.columns.len().max(1);
         let columns = r#"<ColumnDefinition Width="*" MaxWidth="72" />"#.repeat(count);
-        // The value axis: the tallest bar's value, half of it and nothing, each on a line.
+        // The value axis: its top, half of it and nothing, each on a line.
         let unit = |n: i64| -> String {
-            let sample = c.columns.iter().find(|b| b.height > 0).map(|b| b.value.value.clone()).unwrap_or(Value::Number(0));
             self.visual_cell(&visual::Cell::of(match sample {
                 Value::Duration(_) => Value::Duration(n),
                 Value::Size(_) => Value::Size(n),
@@ -1715,19 +1820,19 @@ impl Main {
         let mark = |row: usize, bottom: bool, text: String| {
             format!(
                 r#"<TextBlock Grid.Row="{row}" Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" HorizontalAlignment="Right" VerticalAlignment="{}"
-                              Margin="0,-8,0,-8" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
+                              Margin="0,-8,0,-8" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />"#,
                 esc(&text),
                 if bottom { "Bottom" } else { "Top" }
             )
         };
-        let marks = format!("{}{}{}", mark(1, false, unit(c.max)), mark(2, false, unit(c.max / 2)), mark(2, true, "0".to_string()));
+        let marks = format!("{}{}{}", mark(1, false, unit(axis)), mark(2, false, unit(axis / 2)), mark(2, true, "0".to_string()));
         let lines = format!("{}{}{}", line(1, false), line(2, false), line(2, true));
         // Under the bars: each bar's time (or its label, for bars that are at no time) while
         // there is room for them, else the first and the last time.
         let caption = |column: usize, span: usize, align: &str, text: &str| {
             format!(
                 r#"<TextBlock Grid.Column="{column}" Grid.ColumnSpan="{span}" Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                              HorizontalAlignment="{align}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
+                              HorizontalAlignment="{align}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />"#,
                 esc(text)
             )
         };
@@ -1768,5 +1873,41 @@ impl Main {
         );
         let markup = Self::visual_card(&esc(&name), &inner);
         self.show_visual_bars(root, &format!("VChart{item}"), item, &markup, vec![lane], ids, starts, events);
+    }
+}
+
+/// Whether a size set on an element is not (about) the one wanted. A size never set is NaN,
+/// which is not near anything.
+fn differs(now: f64, wanted: f64) -> bool {
+    now.is_nan() || (now - wanted).abs() >= 1.0
+}
+
+/// The top of a chart's value axis: a round value at or over the tallest bar (2, 4, 6, 8,
+/// then 10, 20, 30, 40, 50, 60, 80, 100…), whose half is a whole number too.
+fn axis_top(max: i64) -> i64 {
+    if max <= 2 {
+        return 2;
+    }
+    if max < 10 {
+        return max + max % 2;
+    }
+    let mut power = 1i64;
+    while power.saturating_mul(10) <= max {
+        power *= 10;
+    }
+    [1, 2, 3, 4, 5, 6, 8, 10].iter().map(|step| step * power).find(|top| *top >= max).unwrap_or(10 * power)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::axis_top;
+
+    #[test]
+    fn an_axis_ends_at_a_round_value_over_the_tallest_bar() {
+        let tops: Vec<i64> = [0, 1, 2, 3, 7, 8, 9, 10, 11, 22, 44, 61, 100, 101, 44_300, 999_999].into_iter().map(axis_top).collect();
+        assert_eq!(tops, [2, 2, 2, 4, 8, 8, 10, 10, 20, 30, 50, 80, 100, 200, 50_000, 1_000_000]);
+        for top in tops {
+            assert_eq!(top % 2, 0, "half of {top} is a whole number");
+        }
     }
 }
