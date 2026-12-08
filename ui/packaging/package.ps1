@@ -1,75 +1,93 @@
 <#
 .SYNOPSIS
-    Builds BetterEventViewer and packs it as an MSIX bundle, for testing or for the Microsoft Store.
+    Builds BetterEventViewer as an MSIX package: a Dev build to try on this PC (the default), or
+    the bundle for the Microsoft Store (-Store).
 
 .DESCRIPTION
-    One step from source to an installable bundle:
+    A Dev build is what you run after changing the app, to try it installed:
 
-      1. Builds the release executable (after running the engine and app tests).
+      .\package.ps1 -Register
+
+    It builds the release executable for this PC's architecture only, lays out the package
+    folder (target\msix\<architecture>\layout) and, with -Register, installs that folder for the
+    current user. It runs no tests and packs nothing, so it is quick. The Dev package has its own
+    identity (Name "BetterEventViewer", not the Store's) and is called "BetterEventViewer Dev" in
+    Start, so it installs beside the app from the Microsoft Store.
+
+    The Store release is built only when asked for, with -Store: the tests, both architectures,
+    the Store identity (from store-identity.json) and one bundle for Partner Center in
+    dist\store. See docs/STORE.md.
+
+    What every build does:
+
+      1. Builds the release executable.
       2. Lays out each architecture's package: the app, its logos, and the Windows App SDK
          runtime it uses (WinUI 3, Foundation, InteractiveExperiences, DWriteCore). The runtime
-         is part of the package, so installing the bundle needs nothing else.
+         is part of the package, so installing it needs nothing else.
       3. Writes the package manifest (with the runtime's activatable classes) and resources.pri
          (the logos, the manifest's texts, and the runtime's XAML resources).
-      4. Packs each architecture with makeappx and bundles them.
+
+    -Store and -Bundle then pack each architecture with makeappx and bundle them.
 
     The tools and the runtime come from the NuGet cache (%USERPROFILE%\.nuget\packages, or
     NUGET_PACKAGES) when they are there, and are downloaded from nuget.org otherwise.
 
-    Output: dist\BetterEventViewer_<version>_<architectures>.msixbundle at the repository root.
-    Working files: target\msix\.
-
-    The bundle is unsigned. Windows installs a package that contains an app only when it is
+    A bundle is unsigned. Windows installs a package that contains an app only when it is
     signed with a certificate the computer trusts (the -AllowUnsigned route is only for packages
-    without an app), so to install the bundle, sign it with signtool using a certificate whose
-    subject is -Publisher. Until then, -Register installs the built package folder for testing,
-    which Windows allows with Developer Mode on (Settings > System > For developers).
-
-    For the Microsoft Store, -Store builds the bundle with the app's Store identity instead (from
-    store-identity.json). It stays unsigned: Partner Center takes it as it is, and the Store signs
-    it when it publishes it. See docs/STORE.md.
+    without an app), so to install a Dev bundle, sign it with signtool using a certificate whose
+    subject is -Publisher. -Register needs no signing: Windows installs a package folder with
+    Developer Mode on (Settings > System > For developers). The Store bundle stays unsigned:
+    Partner Center takes it as it is, and the Store signs it when it publishes it.
 
 .PARAMETER Architectures
-    The architectures to build and bundle. Default: x64 and arm64, in one bundle that installs
-    natively on both kinds of PC. Both are built with the MSVC toolchain, on either kind of PC:
-    each needs Visual Studio's MSVC build tools for it (x64/x86, ARM64); rust-toolchain.toml
-    installs both Rust targets. -Architectures x64 (or arm64) builds only that one.
+    The architectures to build. Default: this PC's own for a Dev build; x64 and arm64 for
+    -Store. Both are built with the MSVC toolchain, on either kind of PC: each needs Visual
+    Studio's MSVC build tools for it (x64/x86, ARM64); rust-toolchain.toml installs both Rust
+    targets.
 
 .PARAMETER Version
-    The package version (four numbers). Default: the version in ui\Cargo.toml, with .0 added.
+    The package version (four numbers). Default: the version in Cargo.toml, with .0 added.
 
 .PARAMETER Register
-    After building, installs the package folder for the current user (replacing an installed
-    copy), as Visual Studio does when debugging a packaged app. Needs Developer Mode.
+    After building, installs the Dev package folder for the current user (replacing an installed
+    Dev copy; the Store's app is a different package and stays), as Visual Studio does when
+    debugging a packaged app. Needs Developer Mode. A build made while a Dev copy is registered
+    from this folder registers the new one too, with or without -Register.
+
+.PARAMETER Bundle
+    Also packs the Dev build: dist\BetterEventViewer-Dev_<version>_<architectures>.msixbundle,
+    for the sandbox test (tools\sandbox\run-admin-test.ps1) or to sign and install on another PC.
 
 .PARAMETER Store
-    Builds the bundle to upload to Partner Center: the identity (Name, Publisher,
-    PublisherDisplayName) comes from store-identity.json, the version's last number must be 0
-    (the Store's own), and the bundle goes to dist\store.
+    Builds the bundle to upload to Partner Center: x64 and arm64, after running the tests. The
+    identity (Name, Publisher, PublisherDisplayName) comes from store-identity.json, the
+    version's last number must be 0 (the Store's own), and the bundle goes to dist\store.
 
-.EXAMPLE
-    .\package.ps1
+.PARAMETER SkipTests
+    With -Store: skips the tests before building. (A Dev build runs none: build.ps1 -Check does.)
+
 .EXAMPLE
     .\package.ps1 -Register
 .EXAMPLE
-    .\package.ps1 -Version 0.2.0.0 -SkipTests
+    .\package.ps1 -Bundle
+.EXAMPLE
+    .\package.ps1 -Bundle -Architectures x64, arm64
 .EXAMPLE
     .\package.ps1 -Store
-.EXAMPLE
-    .\package.ps1 -Architectures x64 -SkipTests
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('x64', 'arm64')]
-    [string[]]$Architectures = @('x64', 'arm64'),
+    [string[]]$Architectures,
     [string]$Version,
     [string]$Name = 'BetterEventViewer',
-    # The subject of the certificate the bundle will be signed with.
+    # The subject of the certificate a Dev bundle will be signed with.
     [string]$Publisher = 'CN=BetterEventViewer',
     [string]$PublisherDisplayName = 'Daniel Martinoli',
     [string]$OutDir,
     [switch]$SkipTests,
     [switch]$Register,
+    [switch]$Bundle,
     [switch]$Store
 )
 
@@ -99,7 +117,10 @@ $packaging = $PSScriptRoot
 $ui = Split-Path $packaging -Parent
 $repo = Split-Path $ui -Parent
 if (-not $OutDir) { $OutDir = Join-Path $repo 'dist' }
-$work = Join-Path $repo 'target\msix'
+# Working files. The Store build has its own folder, so it leaves a registered Dev package's
+# files alone.
+$cache = Join-Path $repo 'target\msix'
+$work = if ($Store) { Join-Path $cache 'store' } else { $cache }
 $started = Get-Date
 . (Join-Path $repo 'tools\build\msvc.ps1')
 
@@ -116,17 +137,17 @@ function Invoke-Tool([string]$exe, [string[]]$arguments) {
     }
 }
 
-# A NuGet package's folder: from the NuGet cache, or downloaded from nuget.org into $work.
+# A NuGet package's folder: from the NuGet cache, or downloaded from nuget.org into target\msix.
 function Get-NuGetPackage([string]$id, [string]$version) {
     $lower = $id.ToLowerInvariant()
     $cache = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
     $dir = Join-Path $cache "$lower\$version"
     if (Test-Path (Join-Path $dir '*.nuspec')) { return $dir }
-    $dir = Join-Path $work "nuget\$lower\$version"
+    $dir = Join-Path $cache "nuget\$lower\$version"
     if (Test-Path (Join-Path $dir '*.nuspec')) { return $dir }
     $url = "https://api.nuget.org/v3-flatcontainer/$lower/$version/$lower.$version.nupkg"
     Write-Host "    downloading $id $version from nuget.org"
-    $file = Join-Path $work "nuget\$lower.$version.nupkg"
+    $file = Join-Path $cache "nuget\$lower.$version.nupkg"
     New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
@@ -172,8 +193,13 @@ function Copy-Payload([string]$from, [string]$to) {
     }
 }
 
+# True when a path is a folder or in it.
+function Test-Under([string]$path, [string]$folder) {
+    $path -and ($path.TrimEnd('\') + '\').StartsWith($folder.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)
+}
+
 # ---------------------------------------------------------------------------------------------
-# Version, tools, runtime
+# Version, what to build, tools, runtime
 # ---------------------------------------------------------------------------------------------
 
 if (-not $Version) {
@@ -183,7 +209,7 @@ if (-not $Version) {
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "The version must be four numbers (got $Version)" }
 if ($Store) {
-    if ($Register) { throw '-Store builds the bundle for Partner Center; build without -Store to register a test copy.' }
+    if ($Register) { throw '-Store builds the bundle for Partner Center; build without -Store to register a Dev copy.' }
     # The fourth number is the Store's: a submitted package has 0 there.
     if ($Version.Split('.')[3] -ne '0') { throw "A Store package's version ends in .0 (got $Version)" }
     if ($Version.Split('.')[0] -eq '0') { throw "A Store package's version cannot start with 0 (got $Version)" }
@@ -197,9 +223,49 @@ if ($Store) {
     $Publisher = $identity.Publisher
     $PublisherDisplayName = $identity.PublisherDisplayName
     if (-not $PSBoundParameters.ContainsKey('OutDir')) { $OutDir = Join-Path $OutDir 'store' }
+    # The name the Store has reserved; both kinds of PC, in one bundle.
+    $DisplayName = 'BetterEventViewer'
+    if (-not $Architectures) { $Architectures = @('x64', 'arm64') }
+    $Bundle = $true
+} else {
+    # What Start shows, so the Dev build is not taken for the Store's app beside it.
+    $DisplayName = 'BetterEventViewer Dev'
+    if (-not $Architectures) { $Architectures = @(Get-HostArch) }
 }
-$archList = ($Architectures | Sort-Object -Unique)
-Write-Host "BetterEventViewer $Version for $($archList -join ', ')" -ForegroundColor White
+$archList = @($Architectures | Sort-Object -Unique)
+$kind = if ($Store) { 'Store release' } else { 'Dev build' }
+Write-Host "BetterEventViewer $Version, $kind for $($archList -join ', ')" -ForegroundColor White
+
+# A Dev copy that is installed now. One registered from this build's folder runs from the files
+# this build replaces: it is removed before they are (keeping its data: settings, custom views)
+# and the new build is registered in its place, so it is never left without its files.
+$replaced = @()
+$inPlace = @()
+if (-not $Store) {
+    if ($PSVersionTable.PSEdition -eq 'Core' -and -not (Get-Command Add-AppxPackage -ErrorAction SilentlyContinue)) {
+        Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue
+    }
+    $replaced = @(Get-AppxPackage -Name $Name -ErrorAction SilentlyContinue)
+    $inPlace = @($replaced | Where-Object { Test-Under $_.InstallLocation $work })
+    if ($inPlace -and -not $Register) {
+        Write-Host '    The Dev package is registered from this folder: the new build will be registered too.'
+        $Register = $true
+    }
+    if (-not $Register) { $replaced = @() }
+    if ($Register) {
+        $devMode = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue
+        if (-not $devMode -or -not ($devMode.PSObject.Properties.Name -contains 'AllowDevelopmentWithoutDevLicense') -or $devMode.AllowDevelopmentWithoutDevLicense -ne 1) {
+            throw 'Registering an unsigned package folder needs Developer Mode (Settings > System > For developers).'
+        }
+        # Checked before building: removing a package ends the app, and someone may be using it.
+        $running = @(Get-Process BetterEventViewer -ErrorAction SilentlyContinue)
+        foreach ($p in $replaced) {
+            if ($running | Where-Object { Test-Under $_.Path $p.InstallLocation }) {
+                throw "BetterEventViewer is running from the installed Dev package ($($p.InstallLocation)). Close it, then build again."
+            }
+        }
+    }
+}
 
 Step 'Tools and Windows App SDK runtime'
 $makeappx = Find-Tool 'makeappx.exe'
@@ -221,7 +287,7 @@ if (-not (Test-Path (Join-Path $packaging 'Assets\Square44x44Logo.scale-100.png'
 
 Add-CargoToPath
 Assert-Msvc $archList
-if (-not $SkipTests) {
+if ($Store -and -not $SkipTests) {
     Step 'Tests'
     Invoke-Cargo $repo @('test', '--workspace', '--quiet')
 }
@@ -245,22 +311,12 @@ foreach ($arch in $archList) {
 $languages = @(Get-ChildItem (Join-Path $ui 'Strings') -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Resources.resw') } |
     ForEach-Object { $_.Name } | Sort-Object { if ($_ -eq 'en-US') { 0 } else { 1 } }, { $_ })
 $msixDir = Join-Path $work 'packages'
-Reset-Directory $msixDir
+if ($Bundle) { Reset-Directory $msixDir }
 $ns = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10'
 
-# A copy installed with -Register runs from the package folder this build replaces: it is
-# removed first (and registered again by -Register), so it is never left without its files.
-# Its data (settings, custom views) is kept for the copy registered next.
-$registered = @(Get-AppxPackage -Name $Name -ErrorAction SilentlyContinue |
-    Where-Object { $_.InstallLocation -and $_.InstallLocation.StartsWith($work, [StringComparison]::OrdinalIgnoreCase) })
-if ($registered) {
-    $running = @(Get-Process BetterEventViewer -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($work, [StringComparison]::OrdinalIgnoreCase) })
-    if ($running) { throw 'BetterEventViewer is running from the registered test package. Close it, then build again.' }
-    foreach ($p in $registered) {
-        Write-Host "    removing the registered test package $($p.PackageFullName)"
-        Remove-AppxPackage -Package $p.PackageFullName -PreserveApplicationData
-    }
-    if (-not $Register) { Write-Host '    (run with -Register to install the new build)' }
+foreach ($p in $inPlace) {
+    Write-Host "    removing the registered Dev package $($p.PackageFullName)"
+    Remove-AppxPackage -Package $p.PackageFullName -PreserveApplicationData
 }
 
 foreach ($arch in $archList) {
@@ -288,7 +344,7 @@ foreach ($arch in $archList) {
 
     Step "Manifest ($arch)"
     $text = Get-Content (Join-Path $packaging 'AppxManifest.xml') -Raw -Encoding UTF8
-    $values = @{ Name = $Name; Publisher = $Publisher; PublisherDisplayName = $PublisherDisplayName; Version = $Version; Architecture = $arch }
+    $values = @{ Name = $Name; DisplayName = $DisplayName; Publisher = $Publisher; PublisherDisplayName = $PublisherDisplayName; Version = $Version; Architecture = $arch }
     foreach ($k in $values.Keys) { $text = $text.Replace("{{$k}}", [System.Security.SecurityElement]::Escape($values[$k])) }
     $manifest = New-Object System.Xml.XmlDocument
     $manifest.PreserveWhitespace = $false
@@ -351,6 +407,7 @@ foreach ($arch in $archList) {
     $pc.Save($config)
     Invoke-Tool $makepri @('new', '/pr', $priRoot, '/cf', $config, '/mn', (Join-Path $layout 'AppxManifest.xml'), '/of', (Join-Path $layout 'resources.pri'), '/o')
 
+    if (-not $Bundle) { continue }
     Step "Pack ($arch)"
     $msix = Join-Path $msixDir "${Name}_${Version}_$arch.msix"
     Invoke-Tool $makeappx @('pack', '/d', $layout, '/p', $msix, '/o')
@@ -358,28 +415,28 @@ foreach ($arch in $archList) {
 }
 
 # ---------------------------------------------------------------------------------------------
-# Bundle
+# Bundle, register
 # ---------------------------------------------------------------------------------------------
 
-Step 'Bundle'
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$bundle = Join-Path $OutDir "${Name}_${Version}_$($archList -join '_').msixbundle"
-Invoke-Tool $makeappx @('bundle', '/d', $msixDir, '/p', $bundle, '/bv', $Version, '/o')
-$size = (Get-Item $bundle).Length / 1MB
+$made = Join-Path $work "$($archList[0])\layout"
+$size = $null
+if ($Bundle) {
+    Step 'Bundle'
+    New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+    # (A Dev bundle says so in its name; its packages have the Name a registered copy has.)
+    $file = if ($Store) { $Name } else { "$Name-Dev" }
+    $made = Join-Path $OutDir "${file}_${Version}_$($archList -join '_').msixbundle"
+    Invoke-Tool $makeappx @('bundle', '/d', $msixDir, '/p', $made, '/bv', $Version, '/o')
+    $size = (Get-Item $made).Length / 1MB
+}
 
 if ($Register) {
     Step 'Register'
-    $devMode = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue
-    if (-not $devMode -or -not ($devMode.PSObject.Properties.Name -contains 'AllowDevelopmentWithoutDevLicense') -or $devMode.AllowDevelopmentWithoutDevLicense -ne 1) {
-        throw 'Registering an unsigned package folder needs Developer Mode (Settings > System > For developers).'
-    }
-    if ($PSVersionTable.PSEdition -eq 'Core' -and -not (Get-Command Add-AppxPackage -ErrorAction SilentlyContinue)) {
-        Import-Module Appx -UseWindowsPowerShell -WarningAction SilentlyContinue
-    }
     Get-AppxPackage -Name $Name | ForEach-Object {
         Write-Host "    removing $($_.PackageFullName)"
-        # A copy registered from a build folder keeps its data; an installed one cannot.
-        if ($_.InstallLocation -and $_.InstallLocation.StartsWith($work, [StringComparison]::OrdinalIgnoreCase)) {
+        # A copy registered from a build folder (this one or another) keeps its data; an
+        # installed one cannot.
+        if ($_.IsDevelopmentMode) {
             Remove-AppxPackage -Package $_.PackageFullName -PreserveApplicationData
         } else {
             Remove-AppxPackage -Package $_.PackageFullName
@@ -390,13 +447,20 @@ if ($Register) {
     elseif ($archList -contains 'x64') { 'x64' }
     else { throw 'This PC cannot run the arm64 package: build x64 too to register it.' }
     Add-AppxPackage -Register (Join-Path $work "$hostArch\layout\AppxManifest.xml")
-    Write-Host "    registered $((Get-AppxPackage -Name $Name).PackageFullName). Start it from Start, or run: BetterEventViewer"
+    Write-Host "    registered $((Get-AppxPackage -Name $Name).PackageFullName). Start `"$DisplayName`" from Start, or run: BetterEventViewer"
 }
 
 Write-Host ''
-Write-Host ("Done in {0:N0} s: {1} ({2:N1} MB)" -f ((Get-Date) - $started).TotalSeconds, $bundle, $size) -ForegroundColor Green
+$seconds = ((Get-Date) - $started).TotalSeconds
+if ($Bundle) {
+    Write-Host ("Done in {0:N0} s: {1} ({2:N1} MB)" -f $seconds, $made, $size) -ForegroundColor Green
+} else {
+    Write-Host ("Done in {0:N0} s: {1}" -f $seconds, $made) -ForegroundColor Green
+}
 if ($Store) {
     Write-Host "Upload it in Partner Center (the app's submission > Packages). The Store signs it; see docs/STORE.md."
-} else {
-    Write-Host 'The bundle is unsigned: sign it (signtool) to install it, or try the build with -Register (needs Developer Mode).'
+} elseif ($Bundle) {
+    Write-Host 'The Dev bundle is unsigned: sign it (signtool) to install it, or test it in a sandbox (tools\sandbox\run-admin-test.ps1).'
+} elseif (-not $Register) {
+    Write-Host 'The Dev package folder is not installed: run again with -Register (needs Developer Mode).'
 }

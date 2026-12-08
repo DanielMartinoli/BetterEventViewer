@@ -15,7 +15,7 @@
   <Identity Name="{{Name}}" Publisher="{{Publisher}}" Version="{{Version}}" ProcessorArchitecture="{{Architecture}}" />
 
   <Properties>
-    <DisplayName>BetterEventViewer</DisplayName>
+    <DisplayName>{{DisplayName}}</DisplayName>
     <PublisherDisplayName>{{PublisherDisplayName}}</PublisherDisplayName>
     <Description>ms-resource:Resources/manifest.description</Description>
     <Logo>Assets\StoreLogo.png</Logo>
@@ -33,7 +33,7 @@
   <Applications>
     <Application Id="App" Executable="BetterEventViewer.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="BetterEventViewer"
+        DisplayName="{{DisplayName}}"
         Description="ms-resource:Resources/manifest.description"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"

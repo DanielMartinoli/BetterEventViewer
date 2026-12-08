@@ -174,10 +174,12 @@ statics it needs through their vtables (IIDs and slots from Microsoft.UI.Xaml.wi
 
 ## Packaging
 
-`ui/packaging/package.ps1` builds the release executable and packs a self-contained MSIX
-bundle: the Windows App SDK runtime files are copied into the package, their activatable
+`ui/packaging/package.ps1` builds the release executable and lays out a self-contained MSIX
+package: the Windows App SDK runtime files are copied into the package, their activatable
 classes are added to the package manifest, and their resource indexes are merged into the
-package's `resources.pri`. Run from a build folder the app uses the installed runtime instead
+package's `resources.pri`. By default that is a Dev package for this PC, registered from its
+folder (`-Register`); `-Store` builds both architectures with the Store identity and bundles
+them. Run from a build folder the app uses the installed runtime instead
 (`main.rs` checks `platform::is_packaged`). `docs/BUILDING.md` has the details.
 
 ## Decisions worth knowing
