@@ -93,6 +93,27 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 3.0
+
+# Started from a 32-bit program (MSBuild.exe, building the Package project), PowerShell is 32-bit
+# too: it reads the 32-bit registry (no Developer Mode there) and an Arm PC looks like x86. Run
+# again in this PC's own PowerShell, with the same parameters.
+if (-not [Environment]::Is64BitProcess -and [Environment]::Is64BitOperatingSystem) {
+    $line = "& '$($PSCommandPath -replace "'", "''")'"
+    foreach ($k in $PSBoundParameters.Keys) {
+        $v = $PSBoundParameters[$k]
+        if ($v -is [System.Management.Automation.SwitchParameter]) {
+            if ($v) { $line += " -$k" }
+        } else {
+            $values = (@($v) | ForEach-Object { "'" + ("$_" -replace "'", "''") + "'" }) -join ','
+            $line += " -$k $values"
+        }
+    }
+    $native = Join-Path $env:SystemRoot 'Sysnative\WindowsPowerShell\v1.0\powershell.exe'
+    # (Not -EncodedCommand, which makes it write its errors as XML. A " in the command line
+    # reaches it as \".)
+    & $native -NoProfile -ExecutionPolicy Bypass -Command ($line -replace '"', '\"')
+    exit $LASTEXITCODE
+}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # The Windows App SDK components the app uses, at the versions of Windows App SDK 2.5.1
@@ -232,7 +253,8 @@ if ($Store) {
     $DisplayName = 'BetterEventViewer Dev'
     if (-not $Architectures) { $Architectures = @(Get-HostArch) }
 }
-$archList = @($Architectures | Sort-Object -Unique)
+# (Lower case, as the manifest needs: Visual Studio passes its platform, ARM64.)
+$archList = @($Architectures | ForEach-Object { $_.ToLowerInvariant() } | Sort-Object -Unique)
 $kind = if ($Store) { 'Store release' } else { 'Dev build' }
 Write-Host "BetterEventViewer $Version, $kind for $($archList -join ', ')" -ForegroundColor White
 
@@ -256,6 +278,14 @@ if (-not $Store) {
         $devMode = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue
         if (-not $devMode -or -not ($devMode.PSObject.Properties.Name -contains 'AllowDevelopmentWithoutDevLicense') -or $devMode.AllowDevelopmentWithoutDevLicense -ne 1) {
             throw 'Registering an unsigned package folder needs Developer Mode (Settings > System > For developers).'
+        }
+        # The package registered: this PC's own architecture; x64 also runs on an Arm PC
+        # (emulated), arm64 not on an x64 one.
+        $runArch = if ((Get-HostArch) -eq 'arm64' -and $archList -contains 'arm64') { 'arm64' }
+        elseif ($archList -contains 'x64') { 'x64' }
+        else {
+            $why = if ($inPlace) { ' (the Dev package registered from this folder would be replaced by it)' } else { '' }
+            throw "This PC cannot run the arm64 package, so it cannot be registered$why. Build x64 too: -Architectures x64, arm64."
         }
         # Checked before building: removing a package ends the app, and someone may be using it.
         $running = @(Get-Process BetterEventViewer -ErrorAction SilentlyContinue)
@@ -442,11 +472,7 @@ if ($Register) {
             Remove-AppxPackage -Package $_.PackageFullName
         }
     }
-    # This PC's own architecture; x64 also runs on an Arm PC (emulated), arm64 not on an x64 one.
-    $hostArch = if ((Get-HostArch) -eq 'arm64' -and $archList -contains 'arm64') { 'arm64' }
-    elseif ($archList -contains 'x64') { 'x64' }
-    else { throw 'This PC cannot run the arm64 package: build x64 too to register it.' }
-    Add-AppxPackage -Register (Join-Path $work "$hostArch\layout\AppxManifest.xml")
+    Add-AppxPackage -Register (Join-Path $work "$runArch\layout\AppxManifest.xml")
     Write-Host "    registered $((Get-AppxPackage -Name $Name).PackageFullName). Start `"$DisplayName`" from Start, or run: BetterEventViewer"
 }
 

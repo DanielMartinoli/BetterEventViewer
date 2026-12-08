@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The Dev MSIX package, for Visual Studio (BetterEventViewer.sln). Building it runs package.ps1 -Register:
-  a release build for this PC and its package folder installed for the current user (needs
-  Developer Mode). The Store bundle is package.ps1 -Store, from a terminal. It isn't part of the
+  The Dev MSIX package, for Visual Studio (BetterEventViewer.sln). Building it runs package.ps1 -Register
+  for the chosen platform: a release build and its package folder installed for the current user
+  (needs Developer Mode). An x64 PC can't run ARM64, so building ARM64 there stops before compiling.
+  The Store bundle is package.ps1 -Store, from a terminal. It isn't part of the
   solution's build: build it on its own (right-click > Build). Clean does nothing.
   To debug the installed package: Debug > Other Debug Targets > Debug Installed App Package.
 -->
@@ -42,7 +43,7 @@
   </PropertyGroup>
   <Import Project="..\..\tools\build\Cargo.props" />
   <PropertyGroup>
-    <NMakeBuildCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; '$(RepoRoot)ui\packaging\package.ps1' -Register"</NMakeBuildCommandLine>
+    <NMakeBuildCommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; '$(RepoRoot)ui\packaging\package.ps1' -Register -Architectures $(Platform)"</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>$(NMakeBuildCommandLine)</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine></NMakeCleanCommandLine>
   </PropertyGroup>
