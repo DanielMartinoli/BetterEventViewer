@@ -491,7 +491,7 @@ impl Main {
         let session = self.session();
         let target = match current.target(session.computer.as_deref()) {
             Ok(t) => t,
-            Err(e) => return self.show_visual_message(&tr!("visual.failed", error = e)),
+            Err(e) => return self.visual_failed(&tr!("visual.failed", error = e), false),
         };
         let since = v.range.get().ms().map_or(0, |ms| time::now().saturating_sub(ms * time::TICKS_PER_MS));
         if !quiet {
@@ -524,7 +524,7 @@ impl Main {
                     // The search changed while the log was being read.
                     m.visual_search();
                 }
-                Err(e) => m.show_visual_message(&tr!("visual.failed", error = e)),
+                Err(e) => m.visual_failed(&tr!("visual.failed", error = e), e.is_access_denied() && !m.is_elevated),
             }
         });
     }
@@ -558,6 +558,20 @@ impl Main {
             *v.searched.borrow_mut() = searched;
             m.render_visual(index, Rc::new(model), true);
         });
+    }
+
+    /// The log could not be read: nothing says "Reading…" any more, and the page gives way to
+    /// why. `said` when the list of events has the same trouble and says so itself (a log that
+    /// needs administrator rights: its notice has the button to restart with them), so the
+    /// tab does not say it a second time underneath.
+    fn visual_failed(&self, message: &str, said: bool) {
+        if let Some(info) = self.visual.info.borrow().as_ref() {
+            self.set_text(info, "");
+        }
+        if !self.table.loading.get() {
+            let _ = self.progress.SetVisibility(Visibility::Collapsed);
+        }
+        self.show_visual_message(if said { "" } else { message });
     }
 
     /// Shows a line of text in place of the page.
