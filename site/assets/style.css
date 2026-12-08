@@ -63,6 +63,8 @@ p { margin: 0 0 1em; }
 .hero-icon { display: block; margin: 0 auto 20px; width: 80px; height: 80px; }
 .lede { font-size: 1.2rem; color: var(--muted); max-width: 640px; margin: 0 auto 24px; }
 .pill { display: inline-block; padding: 8px 16px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.95rem; }
+a.pill { text-decoration: none; }
+a.pill:hover { text-decoration: underline; }
 .shot-wrap { margin-top: 40px; }
 .shot { display: block; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); }
 

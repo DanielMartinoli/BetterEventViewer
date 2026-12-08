@@ -29,9 +29,9 @@ never had:
 
 BetterEventViewer runs on Windows 11, on x64 and Arm PCs.
 
-**Microsoft Store**: coming soon.
+**Microsoft Store**: [get BetterEventViewer from the Microsoft Store](https://apps.microsoft.com/detail/9NVRNQ4JN7PD).
 
-**Until then, build and install it yourself.** This takes a few minutes the first time:
+**Or build and install it yourself.** This takes a few minutes the first time:
 
 1. Install [Rust](https://rustup.rs). When the installer asks, let it install Visual Studio's
    C++ build tools; if you already have Visual Studio, add its *Desktop development with C++*
