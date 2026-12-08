@@ -11,8 +11,10 @@ pub mod model;
 pub mod rows;
 
 pub use definition::{Definition, Kind, Label, Tone};
-pub use event::{Cell, Event, Value};
-pub use model::{BarModel, ChartModel, ColumnModel, Item, LaneModel, Model, RowModel, TableModel, TileModel, TimelineModel, build};
+pub use event::{Cell, Context, Event, Value};
+pub use model::{
+    BarModel, ChartModel, ColumnModel, Item, LaneModel, Model, RowModel, TableModel, TileModel, TimelineModel, build, build_with,
+};
 
 use crate::query::{self, Target};
 use crate::{Result, Session};

@@ -2,7 +2,7 @@
 //! the events read. The app draws a model; nothing here knows about the UI.
 
 use super::definition::{Chart, Definition, Level, Show, Timeline, Tone};
-use super::event::{Cell, Event};
+use super::event::{Cell, Context, Event};
 use super::rows::Rows;
 
 /// The most rows one table holds, the rows it opens to included. A table that hits it says so.
@@ -63,12 +63,20 @@ pub struct Model {
     pub events: usize,
     /// Whether reading stopped at the definition's cap, with older events unread.
     pub capped: bool,
+    /// With a search: how many of the events read it wants.
+    pub wanted: Option<usize>,
 }
 
 /// Builds the model of a definition from the events read for it (oldest first, see
 /// `visual::read`). `translate` turns a string key into its text.
 pub fn build(def: &Definition, events: &[Event], capped: bool, translate: &dyn Fn(&str) -> String) -> Model {
-    let rows = Rows::new(def, events, translate);
+    build_with(def, events, capped, &Context::new(translate))
+}
+
+/// `build`, with account names and a search (see `Context`).
+pub fn build_with(def: &Definition, events: &[Event], capped: bool, ctx: &Context) -> Model {
+    let translate = ctx.translate;
+    let rows = Rows::with(def, events, ctx);
     let items = def
         .page
         .iter()
@@ -112,7 +120,7 @@ pub fn build(def: &Definition, events: &[Event], capped: bool, translate: &dyn F
             }
         })
         .collect();
-    Model { name: def.name.text(translate), items, events: events.len(), capped }
+    Model { name: def.name.text(translate), items, events: events.len(), capped, wanted: rows.wanted() }
 }
 
 /// The rows of one level: `indexes` of `set`, in the level's order, each with the rows it

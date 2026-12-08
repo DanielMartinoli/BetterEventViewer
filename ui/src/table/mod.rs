@@ -131,7 +131,7 @@ pub struct Table {
     pub search_options: Cell<SearchOptions>,
     pub search_history: RefCell<Vec<String>>,
     /// The search text the list is filtered by now.
-    applied_text: RefCell<String>,
+    pub applied_text: RefCell<String>,
     /// The search text Enter last stepped through (Find Next).
     step_text: RefCell<String>,
     search_version: Cell<u64>,

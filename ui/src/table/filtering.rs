@@ -162,6 +162,7 @@ impl Main {
             }
         }
         self.show_empty_message();
+        self.visual_search();
         self.highlight_preview();
         self.update_view_info();
     }
@@ -296,7 +297,12 @@ impl Main {
 impl Main {
     /// The message in the middle of the list when nothing is shown.
     pub fn show_empty_message(&self) {
-        if self.table.loading.get() || self.table.failed.get() || self.overview.panel.get() != crate::overview::Panel::Table {
+        // (A visualisation says for itself when a search leaves it nothing.)
+        if self.table.loading.get()
+            || self.table.failed.get()
+            || self.overview.panel.get() != crate::overview::Panel::Table
+            || self.visual.is_active()
+        {
             return;
         }
         let total = self.table.events.borrow().len();
@@ -365,6 +371,11 @@ impl Main {
             *self.table.applied_text.borrow_mut() = text.clone();
             *self.table.search.borrow_mut() = Search::parse_with(&text, self.table.search_options.get());
             self.apply_filter(false);
+        }
+        // A visualisation has no next result to go to: the search narrows it, and that is all.
+        if self.visual.is_active() {
+            self.remember_search(&text);
+            return;
         }
         let first = *self.table.step_text.borrow() != text;
         *self.table.step_text.borrow_mut() = text.clone();

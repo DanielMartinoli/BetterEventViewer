@@ -164,6 +164,16 @@ record type such as `AAAA`) may be written as it is.
 `Time`, `EventID`, `Level`, `Provider`, `Log`, `Computer`, `User`, `ProcessID`, `ThreadID`,
 `ActivityID`, `Task`, `Opcode`, `Keywords`.
 
+`User` is the event's SID, shown as its account (as a field `as="sid"` is).
+
+## Search
+
+The app's search box narrows a visualisation with nothing in the definition: every row set
+keeps the rows the search wants (an event that matches, a span with a matching event among
+its own, a group of the matching rows), and tiles, charts and tables are made of those. Words
+are looked for in the values of the definition's fields and the names it gives them, so a
+value is only found if a `Field` reads it.
+
 ## Row sets
 
 Tables and tiles show *row sets*. `events` always exists: one row per event read. `Spans` and
@@ -189,7 +199,8 @@ user's language and formats.
 | `duration` | Milliseconds | ms, s, min or h, whichever fits |
 | `size` | Bytes | Bytes, KB, MB… |
 | `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it and the code; 0 as `0` |
-| `sid`, `guid` | Text | As it is |
+| `sid` | A SID (`S-1-5-18`) | The account's name; the SID itself when it has no account here |
+| `guid` | Text | As it is |
 
 A `Value` or `Otherwise` with `text` replaces what is shown (an error code other than 0 keeps
 its number beside the text); the value itself is still what

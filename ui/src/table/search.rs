@@ -126,6 +126,31 @@ impl Search {
     pub fn matches(&self, e: &EventRecord) -> bool {
         self.terms.iter().all(|t| term_matches(t, e, self.options) != t.negate)
     }
+
+    /// Whether an event read for a visualisation matches. `text` is what the visualisation
+    /// shows of it (its fields' values and their names, one a line): words are looked for
+    /// there, where the event list looks in the message.
+    pub fn matches_visual(&self, e: &evtcore::visual::Event, text: &str) -> bool {
+        let o = self.options;
+        self.terms.iter().all(|t| {
+            let s = |v: &str| text_match(v, &t.raw, &t.text, o);
+            let level = || evtcore::names::level(e.level).is_some_and(|l| s(&l));
+            let found = match t.field {
+                Field::Id => t.ids.as_ref().is_some_and(|ids| ids.matches(e.id)),
+                Field::Source => s(&e.provider),
+                Field::Level => level(),
+                Field::User => s(&e.user) || s(text),
+                Field::Log => s(&e.channel),
+                Field::Computer => s(&e.computer),
+                Field::Time => t.span.is_some_and(|(from, to)| (from..to).contains(&e.time)),
+                Field::Task | Field::Keywords | Field::Message => s(text),
+                Field::Any => {
+                    t.number.is_some_and(|n| n == e.id) || s(text) || s(&e.provider) || level() || s(&e.channel) || s(&e.computer)
+                }
+            };
+            found != t.negate
+        })
+    }
 }
 
 /// The span a `time:` value names: one date or time ("2026-11-11", "2026-11-11T14:30"), or a

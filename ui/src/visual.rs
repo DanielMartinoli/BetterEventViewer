@@ -14,10 +14,11 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use evtcore::visual::model::EventRef;
-use evtcore::visual::{self, Definition, Item, Model, RowModel, TableModel, Tone, Value};
+use evtcore::visual::{self, Context, Definition, Item, Model, RowModel, TableModel, Tone, Value};
 use evtcore::{Origin, time};
 use windows::System::VirtualKey;
 use windows_core::{IInspectable, Interface};
@@ -26,7 +27,7 @@ use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, Thickness, Visib
 
 use crate::rt::{self, bbox, bstr, unbox_i64};
 use crate::strings;
-use crate::table::Base;
+use crate::table::{Base, Search, SearchOptions};
 use crate::vlist::Virtual;
 use crate::window::{Main, ROW_HEIGHT, app};
 use crate::xaml::{self, Row, esc, find, load, visibility};
@@ -135,6 +136,15 @@ pub struct Visual {
     /// Counts reads, so that a slow one that is no longer wanted is dropped.
     version: Cell<u64>,
     model: RefCell<Option<Rc<Model>>>,
+    /// The events the model was made from, kept so that a search needs no second reading,
+    /// and whether reading them stopped at the cap.
+    events: RefCell<Option<(Arc<Vec<visual::Event>>, bool)>>,
+    /// The search the model was made with: its text and options.
+    searched: RefCell<(String, SearchOptions)>,
+    /// Counts searches, so that one overtaken by another is dropped.
+    search_version: Cell<u64>,
+    /// When the events were read.
+    read_at: Cell<u64>,
     page: RefCell<Option<Page>>,
     /// The bars of each timeline and chart on the page, by the item they are.
     bars: RefCell<HashMap<usize, Bars>>,
@@ -166,6 +176,10 @@ impl Visual {
             range: Cell::new(Range::All),
             version: Cell::new(0),
             model: RefCell::new(None),
+            events: RefCell::new(None),
+            searched: RefCell::new((String::new(), SearchOptions::default())),
+            search_version: Cell::new(0),
+            read_at: Cell::new(0),
             page: RefCell::new(None),
             bars: RefCell::new(HashMap::new()),
             info: RefCell::new(None),
@@ -188,6 +202,23 @@ impl Visual {
     fn table(&self, item: usize) -> Option<Rc<TableView>> {
         self.page.borrow().as_ref().and_then(|p| p.tables.iter().find(|t| t.item == item).cloned())
     }
+}
+
+/// The model of a definition for the events read, with the search in force and SIDs as the
+/// accounts `computer` (None for this one) knows them by.
+fn visual_model(
+    name: &'static str,
+    definition: &Definition,
+    events: &[visual::Event],
+    capped: bool,
+    search: &Search,
+    computer: Option<&str>,
+) -> Model {
+    let translate = |key: &str| strings::visual(name, key);
+    let account = |sid: &str| evtcore::users::account_of(computer, sid);
+    let wanted = |e: &visual::Event, text: &str| search.matches_visual(e, text);
+    let ctx = Context { translate: &translate, account: Some(&account), wanted: if search.is_empty() { None } else { Some(&wanted) } };
+    visual::build_with(definition, events, capped, &ctx)
 }
 
 fn chevron(open: bool) -> &'static str {
@@ -279,12 +310,14 @@ impl Main {
         *v.page.borrow_mut() = None;
         v.bars.borrow_mut().clear();
         *v.model.borrow_mut() = None;
+        *v.events.borrow_mut() = None;
         *v.info.borrow_mut() = None;
         *v.body.borrow_mut() = None;
         let _ = v.tabs_host.Children().and_then(|c| c.Clear());
         let _ = v.panel.Children().and_then(|c| c.Clear());
         let _ = v.tabs_host.SetVisibility(Visibility::Collapsed);
         let _ = v.panel.SetVisibility(Visibility::Collapsed);
+        self.apply_search_layout();
     }
 
     /// Shows the tabs of the open view's visualisations, if it has any. Called when a view is
@@ -363,12 +396,17 @@ impl Main {
         }
         v.active.set(definition);
         v.version.set(v.version.get() + 1);
+        *v.events.borrow_mut() = None;
+        // (The level chips are the event list's: they go while a visualisation shows.)
+        self.apply_search_layout();
         let _ = v.panel.SetVisibility(visibility(definition.is_some()));
         let _ = self.table.scroller.SetVisibility(visibility(definition.is_none()));
         let Some(definition) = definition else {
             // Back on the list: what it says when it shows nothing.
             let empty = !self.table.loading.get() && !self.table.failed.get() && self.table.view.borrow().is_empty();
             let _ = self.content_message.SetVisibility(visibility(empty));
+            // (Its text is the list's: a search made on the visualisation may have emptied it.)
+            self.show_empty_message();
             if !self.table.loading.get() {
                 let _ = self.progress.SetVisibility(Visibility::Collapsed);
             }
@@ -462,10 +500,12 @@ impl Main {
             }
             let _ = self.progress.SetVisibility(Visibility::Visible);
         }
+        let (search, searched) = self.visual_search_now();
         rt::spawn(async move {
             let result = rt::background(move || {
                 let (events, capped) = visual::read(&session, &target, &definition, since)?;
-                Ok::<Model, evtcore::Error>(visual::build(&definition, &events, capped, &|key| strings::visual(name, key)))
+                let model = visual_model(name, &definition, &events, capped, &search, session.computer.as_deref());
+                Ok::<_, evtcore::Error>((Arc::new(events), capped, model))
             })
             .await;
             let m = app();
@@ -476,9 +516,47 @@ impl Main {
                 let _ = m.progress.SetVisibility(Visibility::Collapsed);
             }
             match result {
-                Ok(model) => m.render_visual(index, Rc::new(model), quiet),
+                Ok((events, capped, model)) => {
+                    *m.visual.events.borrow_mut() = Some((events, capped));
+                    *m.visual.searched.borrow_mut() = searched;
+                    m.visual.read_at.set(time::now());
+                    m.render_visual(index, Rc::new(model), quiet);
+                    // The search changed while the log was being read.
+                    m.visual_search();
+                }
                 Err(e) => m.show_visual_message(&tr!("visual.failed", error = e)),
             }
+        });
+    }
+
+    /// The search in force: what is in the search box, once it has been applied.
+    fn visual_search_now(&self) -> (Search, (String, SearchOptions)) {
+        (self.table.search.borrow().clone(), (self.table.applied_text.borrow().trim().to_string(), self.table.search_options.get()))
+    }
+
+    /// The search changed: the showing visualisation is made again from the events it has,
+    /// with the rows the search wants. (Called whenever the event list is filtered; nothing
+    /// happens unless the search itself is another.)
+    pub fn visual_search(&self) {
+        let v = &self.visual;
+        let (search, searched) = self.visual_search_now();
+        let (Some(index), Some((events, capped))) = (v.active.get(), v.events.borrow().clone()) else { return };
+        if *v.searched.borrow() == searched {
+            return;
+        }
+        let (version, search_version) = (v.version.get(), v.search_version.get() + 1);
+        v.search_version.set(search_version);
+        let (name, definition) = v.definitions[index].clone();
+        let computer = self.session().computer.clone();
+        rt::spawn(async move {
+            let model = rt::background(move || visual_model(name, &definition, &events, capped, &search, computer.as_deref())).await;
+            let m = app();
+            let v = &m.visual;
+            if v.version.get() != version || v.search_version.get() != search_version || v.active.get() != Some(index) {
+                return;
+            }
+            *v.searched.borrow_mut() = searched;
+            m.render_visual(index, Rc::new(model), true);
         });
     }
 
@@ -771,16 +849,22 @@ impl Main {
     fn render_visual(&self, definition: usize, model: Rc<Model>, quiet: bool) {
         let v = &self.visual;
         let Some(body) = v.body.borrow().clone() else { return };
-        let mut status = trn!("visual.read", model.events, time = self.format_time(time::now()));
+        let mut status = trn!("visual.read", model.events, time = self.format_time(v.read_at.get()));
         if model.capped {
             let cap = v.definitions[definition].1.events.max;
             status = format!("{status}  {}", tr!("visual.capped", count = strings::number(cap as u64)));
+        }
+        if let Some(wanted) = model.wanted {
+            status = format!("{status}  {}", trn!("visual.matching", wanted));
         }
         if let Some(info) = v.info.borrow().as_ref() {
             self.set_text(info, &status);
         }
         if model.events == 0 {
             return self.show_visual_message(tr!("visual.empty"));
+        }
+        if model.wanted == Some(0) {
+            return self.show_visual_message(tr!("visual.nomatch"));
         }
         // What is selected in each table, by identity, read from the model being replaced.
         let selected: Vec<(usize, Vec<String>)> = v

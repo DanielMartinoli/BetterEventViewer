@@ -248,8 +248,41 @@ fn names_value(named: &Named, cell: &Cell, raw: &str) -> bool {
     })
 }
 
-/// The value of a defined field for an event. `translate` turns a string key into its text.
-pub fn field_cell(def: &Definition, field: &Field, event: &Event, translate: &dyn Fn(&str) -> String) -> Cell {
+/// Gives the account a SID (as text, "S-1-5-18") belongs to, when it is known.
+pub type Account<'a> = &'a dyn Fn(&str) -> Option<String>;
+/// A search: whether an event is wanted, given the event and the text of its defined fields
+/// (one a line).
+pub type Wanted<'a> = &'a dyn Fn(&Event, &str) -> bool;
+
+/// What reading events needs from outside the engine.
+pub struct Context<'a> {
+    /// Turns a string key into its text.
+    pub translate: &'a dyn Fn(&str) -> String,
+    /// The account a SID (as text, "S-1-5-18") belongs to, when it is known.
+    pub account: Option<Account<'a>>,
+    /// A search: whether an event is wanted, given the event and the text of its defined
+    /// fields (one a line). None for every event.
+    pub wanted: Option<Wanted<'a>>,
+}
+
+impl<'a> Context<'a> {
+    pub fn new(translate: &'a dyn Fn(&str) -> String) -> Context<'a> {
+        Context { translate, account: None, wanted: None }
+    }
+
+    /// A SID as a cell: the SID is the value (what rows are grouped and compared by), the
+    /// account's name what is shown.
+    fn sid(&self, sid: &str) -> Cell {
+        let mut cell = Cell::text(sid.trim());
+        if !cell.is_empty() {
+            cell.text = self.account.and_then(|account| account(sid.trim())).filter(|name| !name.is_empty());
+        }
+        cell
+    }
+}
+
+/// The value of a defined field for an event.
+pub fn field_cell(def: &Definition, field: &Field, event: &Event, ctx: &Context) -> Cell {
     if field.ids.as_ref().is_some_and(|ids| !ids.matches(event.id)) {
         return Cell::default();
     }
@@ -261,12 +294,12 @@ pub fn field_cell(def: &Definition, field: &Field, event: &Event, translate: &dy
         .or_else(|| if field.path.is_empty() { None } else { event.path(&field.path) })
         .filter(|v| !v.trim().is_empty());
     // The other field's own value, not its text: this field names the values itself.
-    let raw = own.or_else(|| field.of.as_deref().map(|of| cell(def, of, event, translate).key()));
+    let raw = own.or_else(|| field.of.as_deref().map(|of| cell(def, of, event, ctx).key()));
     let Some(raw) = raw.filter(|r| !r.trim().is_empty()) else { return Cell::default() };
-    let mut out = typed(field.kind, &raw);
+    let mut out = if field.kind == Kind::Sid { ctx.sid(&raw) } else { typed(field.kind, &raw) };
     if let Some(named) = field.values.iter().find(|n| names_value(n, &out, &raw)).or(field.otherwise.as_ref()) {
         if let Some(text) = &named.text {
-            out.text = Some(text.text(translate));
+            out.text = Some(text.text(ctx.translate));
         }
         out.tone = named.tone.or(out.tone);
     }
@@ -274,9 +307,14 @@ pub fn field_cell(def: &Definition, field: &Field, event: &Event, translate: &dy
 }
 
 /// The value of any field of an event: one every event has, or a defined one.
-pub fn cell(def: &Definition, name: &str, event: &Event, translate: &dyn Fn(&str) -> String) -> Cell {
-    match event.system(name) {
+pub fn cell(def: &Definition, name: &str, event: &Event, ctx: &Context) -> Cell {
+    match system_cell(event, name, ctx) {
         Some(c) => c,
-        None => def.field(name).map(|f| field_cell(def, f, event, translate)).unwrap_or_default(),
+        None => def.field(name).map(|f| field_cell(def, f, event, ctx)).unwrap_or_default(),
     }
+}
+
+/// One of the fields every event has, with the user as an account.
+pub fn system_cell(event: &Event, name: &str, ctx: &Context) -> Option<Cell> {
+    if name == "User" { Some(ctx.sid(&event.user)) } else { event.system(name) }
 }
