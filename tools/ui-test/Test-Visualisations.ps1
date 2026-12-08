@@ -228,7 +228,42 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     Check (Wait-Until { (& $chips) -gt 0 } 5) 'and the chips are back on the Events tab'
 }
 
+# Custom views (opened from a file with /v:, so nothing is saved): one of a saved log reads all
+# of it, one that leaves out the events rows start with says so, and one of two logs has no tab.
+function Test-Views {
+    $dir = Join-Path $repo $Pictures
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $log = { param($name) Join-Path $repo "core\tests\samples\$name.evtx" }
+    $view = { param($name, [string[]]$logs, [string]$select)
+        $selects = ($logs | ForEach-Object { "<Select Path=`"file://$(& $log $_)`">$select</Select>" }) -join ''
+        $file = Join-Path $dir "$name.xml"
+        Set-Content $file "<ViewerConfig><QueryConfig><QueryNode><Name>$name</Name><QueryList><Query Id=`"0`" Path=`"file://$(& $log $logs[0])`">$selects</Query></QueryList></QueryNode></QueryConfig></ViewerConfig>"
+        $file
+    }
+    $open = { param($file)
+        try { Stop-TestApp } catch {}
+        Start-TestApp -AppArgs "/v:`"$file`"" -Settings 'Visual' | Out-Null
+        Wait-Until { Name 'ViewInfo' } | Out-Null
+    }
+
+    $script:run = 'custom views'
+    Write-Host "== $script:run"
+    & $open (& $view 'DNS view' 'dns' '*')
+    Check (Wait-Until { Element 'VTab1' }) 'a view of a saved log has its visualisation tab'
+    if (Element 'VTab1') {
+        (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Check (Wait-Until { (Rows 'VList2').Count -eq 7 }) "and reads all of the log, as the saved log does ($((Rows 'VList2').Count) rows)"
+    }
+    & $open (& $view 'DNS view of two IDs' 'dns' '*[System[(EventID=3008 or EventID=3020)]]')
+    if (Element 'VTab1') { (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+    Check (Wait-Until { (Name 'VInfo') -match '\d' -and -not (Element 'VT0_0') }) 'a view without the events rows start with shows a message, not zeros'
+    & $open (& $view 'Two logs' @('dns', 'tasks') '*')
+    Start-Sleep -Seconds 2
+    Check (-not (Element 'VTab1')) 'a view of two logs has no visualisation tab'
+}
+
 try {
+    if (-not $Only) { Test-Views }
     foreach ($s in $samples) {
         Test-Sample $s '' 'Visual'
         Test-Sample $s 'qps-ploc' 'Visual'

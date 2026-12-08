@@ -620,6 +620,11 @@ How what was built differs from the sections above, which are kept as they were 
 
 Added after the three steps:
 
+- **Custom views.** A view has a visualisation's tab when every event it shows is from a
+  log the visualisation is for: a view of one log does, a view of several does not. A view
+  of saved logs only is read as a saved log is (all of it, "Any time"), and its events are
+  shown in the preview pane from the file. A view whose filter leaves out the events rows
+  are made from (a lookup's first, say) says so, instead of a page of zeros.
 - **The search box narrows a visualisation.** It keeps the rows the search wants: an event
   that matches, a span with a matching event among its own (the span stays whole, so what
   happened around the match is still there), a group of the matching rows, with its totals

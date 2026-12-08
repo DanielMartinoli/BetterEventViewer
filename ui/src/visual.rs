@@ -429,7 +429,11 @@ impl Main {
         self.clear_visual_preview();
         // A saved log's events are as old as the log: all of it is read. A live log starts
         // with the range its definition names.
-        let file = self.current().is_some_and(|c| matches!(c.base, Base::File(_)));
+        // (So is a custom view of saved logs only.)
+        let file = self.current().is_some_and(|c| {
+            let paths = c.paths();
+            !paths.is_empty() && paths.iter().all(|(_, file)| *file)
+        });
         v.range.set(if file { Range::All } else { Range::covering(v.definitions[definition].1.events.last_ms) });
         self.build_visual_panel();
         self.load_visual(false);
@@ -935,6 +939,12 @@ impl Main {
         if model.wanted == Some(0) {
             return self.show_visual_message(tr!("visual.nomatch"));
         }
+        // Events, but none that make a row: a filter (the view's, or one on the log) may have
+        // left out the events that start one, such as a lookup's first.
+        let tables = model.items.iter().filter_map(|i| if let Item::Table(t) = i { Some(t) } else { None }).collect::<Vec<_>>();
+        if !tables.is_empty() && tables.iter().all(|t| t.rows.is_empty()) {
+            return self.show_visual_message(tr!("visual.norows"));
+        }
         // What is selected in each table, by identity, read from the model being replaced.
         let selected: Vec<(usize, Vec<String>)> = v
             .tables()
@@ -1223,8 +1233,10 @@ impl Main {
             return;
         }
         let Some(current) = self.current() else { return };
-        let origin = match &current.base {
-            Base::File(f) => Origin::File(f.clone()),
+        // From the saved log it is in (a custom view's, when the view has one), else its log.
+        let files: Vec<String> = current.paths().into_iter().filter(|(_, file)| *file).map(|(path, _)| path).collect();
+        let origin = match files.as_slice() {
+            [file] => Origin::File(file.clone()),
             _ => Origin::Channel(event.channel.clone()),
         };
         let session = self.session();
