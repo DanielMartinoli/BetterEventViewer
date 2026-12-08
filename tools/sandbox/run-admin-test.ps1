@@ -2,7 +2,7 @@
 .SYNOPSIS
     Tests the administrator features in a fresh Windows Sandbox, with sandbox-mcp's sbx.
 .DESCRIPTION
-    Signs a copy of the newest bundle in dist with a throwaway self-signed certificate (removed from this PC's
+    Signs a copy of the newest Dev bundle in dist with a throwaway self-signed certificate (removed from this PC's
     store straight after export; only the sandbox trusts it), installs it in a sandbox with no
     network, runs admin-test.ps1 there, copies the results to target\sandbox-out and destroys the
     sandbox.
@@ -10,8 +10,7 @@
     The sandbox runs as an administrator with UAC off, so it tests what the app does elevated,
     not the access-denied messages or Restart as Administrator.
 
-    Build the bundle first: ui\packaging\package.ps1 -Register (without -Register it unregisters
-    a registered copy).
+    Build the bundle first: ui\packaging\package.ps1 -Bundle.
 .PARAMETER Only
     The checks to run (security, properties, enable, clear, task, subscriptions); all by default.
 .PARAMETER Bundle
@@ -33,10 +32,10 @@ $sbx = if ($sbx) { $sbx.Source } else {
 if (-not $sbx) { throw 'sbx not found: install sandbox-mcp (see tools\README.md).' }
 
 if (-not $Bundle) {
-    # The newest bundle with an x64 package (the sandbox is x64): normally the arm64_x64 one.
-    $Bundle = Get-ChildItem (Join-Path $repo 'dist') -Filter 'BetterEventViewer_*x64.msixbundle' -ErrorAction SilentlyContinue |
+    # The newest bundle: a Dev build is for this PC's architecture, which is the sandbox's too.
+    $Bundle = Get-ChildItem (Join-Path $repo 'dist') -Filter 'BetterEventViewer*.msixbundle' -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
-    if (-not $Bundle) { throw 'No bundle in dist: run ui\packaging\package.ps1 first.' }
+    if (-not $Bundle) { throw 'No bundle in dist: run ui\packaging\package.ps1 -Bundle first.' }
 }
 . (Join-Path $repo 'tools\build\msvc.ps1')
 $hostArch = Get-HostArch
@@ -45,7 +44,7 @@ $signtool = Get-ChildItem "$env:USERPROFILE\.nuget\packages\microsoft.windows.sd
 if (-not $signtool) { throw 'signtool not found: package.ps1 downloads it with the SDK build tools.' }
 
 # Sign a copy, with a certificate whose subject is the package's publisher: CN=BetterEventViewer
-# for a test build, the Store's publisher for a -Store one.
+# for a Dev build, the Store's publisher for a -Store one.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::OpenRead($Bundle)
 try {

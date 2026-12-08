@@ -35,7 +35,9 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
    .\ui\packaging\package.ps1 -Store
    ```
 
-   It writes `dist\store\<Name>_<version>_arm64_x64.msixbundle`: x64 and arm64, so the app
+   This is the only command that builds the Store package: without `-Store`, `package.ps1`
+   builds a Dev package for this PC, with its own identity (see [BUILDING.md](BUILDING.md#msix-package)).
+   It runs the tests and writes `dist\store\<Name>_<version>_arm64_x64.msixbundle`: x64 and arm64, so the app
    runs natively on Arm PCs too (arm64 needs the MSVC ARM64 build tools, see [BUILDING.md](BUILDING.md#arm-arm64)). The
    bundle stays unsigned: Partner Center takes it as it is, and the Store signs it when it
    publishes it.
@@ -107,9 +109,9 @@ purchases, no location, no objectionable content), which gives the lowest rating
 
 - `build.ps1 -Check` passes, and the version is higher than the last one published.
 - `package.ps1 -Store` builds without errors.
-- The bundle installs and runs on a clean machine: sign a copy with a throwaway test
-  certificate whose subject is the Store `Publisher`, and run it with `sbx run <bundle> --cert
-  <file.cer> --network off`. That tests the x64 package; an x64 PC can't run arm64, so try the
+- The bundle installs and runs on a clean machine: `tools\sandbox\run-admin-test.ps1 -Bundle
+  dist\store\<name>.msixbundle` signs a copy with a throwaway test certificate whose subject is
+  the Store `Publisher` and tests it in a sandbox with no network. That tests the x64 package; an x64 PC can't run arm64, so try the
   arm64 one on an Arm PC when you can (the same test-signed bundle installs there).
 - Optional: run the Windows App Certification Kit (part of the Windows SDK) on the bundle.
   Partner Center runs the same tests when you submit.

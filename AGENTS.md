@@ -16,7 +16,8 @@ themselves: plain `cargo` works in any shell. `build.ps1` also checks the tools 
 | Everything a change must pass | `.\build.ps1 -Check` (format check, clippy with warnings as errors, all tests) |
 | Tests only | `cargo test --workspace` |
 | Format | `cargo fmt --all` |
-| MSIX bundle | `Build-Package.cmd` (or `ui\packaging\package.ps1`, `-Register` to install the build) |
+| Dev package, installed on this PC | `ui\packaging\package.ps1 -Register` (or `Build-Package.cmd -Register`): this PC's architecture, no tests, no bundle |
+| Store release bundle | `ui\packaging\package.ps1 -Store`: only for a Store release (see `docs/STORE.md`) |
 | Visual Studio | `BetterEventViewer.sln`: Build runs cargo, F5 debugs the app (see `docs/BUILDING.md`) |
 
 Output is in `target\` at the repository root. Tests need no administrator rights; the
@@ -30,8 +31,9 @@ engine tests read this computer's event logs.
    panic, unhandled exception, XAML parse error (with the markup) and missing string.
 3. If it adds or changes text, run with `/lang:qps-ploc` and look for plain English (text
    that is not in the string table) and for text cut off before its closing `]`.
-4. If it touches packaging, run `ui\packaging\package.ps1` and, with Developer Mode on,
-   `-Register`, then start the installed app.
+4. If it touches packaging, run `ui\packaging\package.ps1 -Register` (Developer Mode on) and
+   start the installed app ("BetterEventViewer Dev" in Start). If it changes what goes into the
+   package, also build the Store bundle (`-Store -SkipTests`) and look at its manifest.
 
 ## Testing the UI
 
@@ -149,3 +151,10 @@ and a license compatible with MIT.
   does not offer them and refuses them itself (`open_log_file`), with a message that says why.
 - Windows will not install an unsigned package that contains an app. Test packages with
   Developer Mode and `package.ps1 -Register`.
+- The Dev package and the app from the Store are two packages with the same command,
+  `BetterEventViewer`: with both installed, the command starts whichever Windows gave it to
+  (Settings > Apps > Advanced app settings > App execution aliases). To start one for certain,
+  use `%LOCALAPPDATA%\Microsoft\WindowsApps\<package family name>\BetterEventViewer.exe`, as
+  `platform::restart_elevated` does.
+- `package.ps1` builds a Dev package unless it is given `-Store`. Do not build the Store bundle
+  to try a change: it compiles both architectures and takes about three times as long.

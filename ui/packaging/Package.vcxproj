@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The MSIX package, for Visual Studio (BetterEventViewer.sln). Building it runs package.ps1 -Register:
-  the tests, a release build, the bundle in dist\, and this PC's package installed for the current
-  user (needs Developer Mode). The ARM64 platform bundles x64 and arm64. It isn't part of the
+  The Dev MSIX package, for Visual Studio (BetterEventViewer.sln). Building it runs package.ps1 -Register:
+  a release build for this PC and its package folder installed for the current user (needs
+  Developer Mode). The Store bundle is package.ps1 -Store, from a terminal. It isn't part of the
   solution's build: build it on its own (right-click > Build). Clean does nothing.
   To debug the installed package: Debug > Other Debug Targets > Debug Installed App Package.
 -->
