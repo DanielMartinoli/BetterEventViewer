@@ -54,7 +54,7 @@ the building: the projects are Makefile projects that hand Build, Rebuild and Cl
 | --- | --- |
 | BetterEventViewer (`ui\`) | The app, and the startup project. **F5** runs the platform's `debug\BetterEventViewer.exe` under Visual Studio's native debugger: breakpoints, stepping and variables work in the Rust code. |
 | evtcore (`core\`) | The event log engine. |
-| Package (`ui\packaging\`) | Runs `package.ps1 -Register`: the Dev package, installed for you. Not part of Build Solution; right-click it > Build. |
+| Package (`ui\packaging\`) | Runs `package.ps1 -Register` for the chosen platform: the Dev package, installed for you. Not part of Build Solution; right-click it > Build. |
 
 - **Configurations**: Debug and Release are cargo's dev and release profiles. Pick the platform
   of the PC to build natively; the other one cross-compiles (it needs that architecture's MSVC
