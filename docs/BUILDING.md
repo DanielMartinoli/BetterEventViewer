@@ -54,7 +54,7 @@ the building: the projects are Makefile projects that hand Build, Rebuild and Cl
 | --- | --- |
 | BetterEventViewer (`ui\`) | The app, and the startup project. **F5** runs the platform's `debug\BetterEventViewer.exe` under Visual Studio's native debugger: breakpoints, stepping and variables work in the Rust code. |
 | evtcore (`core\`) | The event log engine. |
-| Package (`ui\packaging\`) | Runs `package.ps1 -Register`: the MSIX bundle, installed for you. Not part of Build Solution; right-click it > Build. |
+| Package (`ui\packaging\`) | Runs `package.ps1 -Register` for the chosen platform: the Dev package, installed for you. Not part of Build Solution; right-click it > Build. |
 
 - **Configurations**: Debug and Release are cargo's dev and release profiles. Pick the platform
   of the PC to build natively; the other one cross-compiles (it needs that architecture's MSVC
@@ -70,10 +70,23 @@ the building: the projects are Makefile projects that hand Build, Rebuild and Cl
 
 ## MSIX package
 
-Double-click `Build-Package.cmd`, or run `ui\packaging\package.ps1`. It runs the tests, builds the
-release executables for x64 and arm64 and writes one bundle with both,
-`dist\BetterEventViewer_<version>_arm64_x64.msixbundle` (about 47 MB), in about a minute and a
-half. Each PC installs only its own architecture's package.
+`ui\packaging\package.ps1` (or `Build-Package.cmd`, which passes its options on) builds one of
+two packages:
+
+| Command | What it builds |
+| --- | --- |
+| `package.ps1 -Register` | **The Dev package**, the default: the release executable for this PC's architecture, laid out as a package folder (`target\msix\<architecture>\layout`) and installed from there. No tests, nothing packed: about half a minute after a change. |
+| `package.ps1 -Bundle` | The Dev package, also packed: `dist\BetterEventViewer-Dev_<version>_<architecture>.msixbundle`, for the sandbox test or to sign and install on another PC. |
+| `package.ps1 -Store` | **The Store release**: the tests, x64 and arm64, the Store identity, one bundle in `dist\store` (about 47 MB). Only for a Store release; see [STORE.md](STORE.md). |
+
+The Dev package is a different package from the Store's app, so both can be installed: its
+identity is `BetterEventViewer` (the Store's is `38560DanielMartinoli.BetterEventViewer`), Start
+shows it as "BetterEventViewer Dev", and it has its own settings. Both have the command
+`BetterEventViewer`: with both installed, Windows gives it to one of them (Settings > Apps >
+Advanced app settings > App execution aliases).
+
+Without `-Register`, a Dev build only writes the package folder. If a Dev copy is already
+registered from that folder, the new build is registered in its place either way.
 
 - **Self-contained.** The Windows App SDK runtime the app uses (WinUI 3, Foundation,
   InteractiveExperiences and DWriteCore, from Windows App SDK 2.5.1) is inside the package: its
@@ -92,20 +105,21 @@ half. Each PC installs only its own architecture's package.
 
 | Option | What it does |
 | --- | --- |
-| `-Register` | Installs the built package folder for the current user (needs Developer Mode, see below). |
+| `-Register` | Installs the Dev package folder for the current user (needs Developer Mode, see below). |
+| `-Bundle` | Also packs the Dev build into a bundle in `dist`. |
+| `-Store` | Builds the Store release instead: both architectures, the tests, the bundle for Partner Center (see [STORE.md](STORE.md)). |
 | `-Version 0.2.0.0` | The package version. Default: the version in `Cargo.toml`, with `.0` added. |
-| `-Publisher "CN=…"` | The publisher in the package identity; it must match the signing certificate's subject. |
-| `-Architectures x64` | What to build and bundle. Default: x64 and arm64. |
-| `-SkipTests` | Skips the tests before building. |
-| `-Store` | Builds the bundle for Partner Center (see [STORE.md](STORE.md)). |
+| `-Publisher "CN=…"` | The publisher in the Dev package's identity; it must match the signing certificate's subject. |
+| `-Architectures x64, arm64` | What to build. Default: this PC's own for a Dev build, x64 and arm64 for `-Store`. |
+| `-SkipTests` | With `-Store`: skips the tests before building. A Dev build runs none (`build.ps1 -Check` does). |
 
-One architecture alone is for a PC without the other's build tools below. To pass a list of
-architectures, run the script from a PowerShell prompt; `powershell -File` can't pass lists.
+To pass a list of architectures, run the script from a PowerShell prompt; `powershell -File`
+(and so `Build-Package.cmd`) can't pass lists.
 
 ### x64 and Arm (arm64)
 
 Either kind of PC builds both packages: its own natively, the other cross-compiled with MSVC.
-Each architecture needs its **MSVC build tools** component (Visual Studio Installer > Modify >
+A Dev build needs only this PC's own; the Store release needs both. Each architecture needs its **MSVC build tools** component (Visual Studio Installer > Modify >
 Individual components: *MSVC x64/x86 build tools*, *MSVC ARM64 build tools*). The Rust targets
 for both come with the toolchain (`rust-toolchain.toml`).
 
@@ -121,8 +135,9 @@ to install your own build:
   then run `.\Build-Package.cmd -Register` (or `ui\packaging\package.ps1 -Register`). This
   installs the package folder in place, as Visual Studio does when debugging packaged apps. Run
   it again after each change; settings and custom views are kept.
-- **Sign the bundle.** Sign `dist\*.msixbundle` with `signtool` and a certificate whose subject
-  matches `-Publisher`, trust that certificate on the PC (Trusted People), then double-click the
+- **Sign the bundle.** Build it with `-Bundle` (add `-Architectures x64, arm64` for a bundle that
+  installs on both kinds of PC), sign `dist\*.msixbundle` with `signtool` and a certificate whose
+  subject matches `-Publisher`, trust that certificate on the PC (Trusted People), then double-click the
   bundle to install it. For a quick test on a clean machine, use a throwaway self-signed
   certificate and Windows Sandbox (`sbx run`, see [tools/README.md](../tools/README.md)).
 

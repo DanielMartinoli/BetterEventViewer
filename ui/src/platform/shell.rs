@@ -48,10 +48,13 @@ pub fn package_family_name() -> Option<String> {
 pub fn restart_elevated() -> bool {
     use windows_sys::Win32::UI::Shell::{SHELLEXECUTEINFOW, ShellExecuteExW};
     // A packaged app is started through its alias: starting the executable in the package
-    // folder directly would run it without its package.
-    let alias = std::env::var_os("LOCALAPPDATA")
-        .map(|d| std::path::PathBuf::from(d).join(r"Microsoft\WindowsApps").join(EXECUTION_ALIAS))
-        .filter(|p| is_packaged() && p.exists());
+    // folder directly would run it without its package. The alias in the package family's own
+    // folder is this package's; the shared one belongs to whichever package took the name
+    // first (the Store's app and a Dev build have the same alias).
+    let alias = package_family_name().zip(std::env::var_os("LOCALAPPDATA")).and_then(|(family, local)| {
+        let aliases = std::path::PathBuf::from(local).join(r"Microsoft\WindowsApps");
+        [aliases.join(family).join(EXECUTION_ALIAS), aliases.join(EXECUTION_ALIAS)].into_iter().find(|p| p.exists())
+    });
     let exe = match alias {
         Some(a) => a.to_string_lossy().into_owned(),
         None => std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),

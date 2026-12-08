@@ -44,7 +44,7 @@ BetterEventViewer runs on Windows 11, on x64 and Arm PCs.
    .\Build-Package.cmd -Register
    ```
 
-BetterEventViewer is then in the Start menu, and `BetterEventViewer` runs it from a terminal. Run
+"BetterEventViewer Dev" is then in the Start menu, and `BetterEventViewer` runs it from a terminal. Run
 the same command again to update it after pulling changes; your settings are kept. Uninstall it
 like any other app.
 

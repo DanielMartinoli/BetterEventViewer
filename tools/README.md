@@ -70,7 +70,7 @@ certificate whose subject is the package's publisher, and pass its `.cer`.
 ## `sandbox\`: administrator features
 
 The app runs as an administrator in the sandbox, so the features that need it can be tested
-there without changing this PC. `run-admin-test.ps1` signs a copy of the newest bundle in `dist`
+there without changing this PC. `run-admin-test.ps1` signs a copy of the newest Dev bundle in `dist`
 (as above), installs it in a sandbox with no network and runs `admin-test.ps1` there, which
 drives the app with `UiTest.psm1` and checks each result with Windows' own tools:
 
@@ -84,12 +84,12 @@ drives the app with `UiTest.psm1` and checks each result with Windows' own tools
 | `subscriptions` | Starts the collector service, creates a subscription, then disables and deletes it. |
 
 ```powershell
-.\ui\packaging\package.ps1 -Register -SkipTests
+.\ui\packaging\package.ps1 -Bundle            # the Dev build, packed into dist
 .\tools\sandbox\run-admin-test.ps1            # or -Only clear, task
 ```
 
-The results and screenshots are copied to `target\sandbox-out`. (`package.ps1` without
-`-Register` unregisters a registered copy.) UAC is off in the sandbox, so this cannot test the app running without administrator rights
+The results and screenshots are copied to `target\sandbox-out`. To test the Store bundle
+instead, pass it: `-Bundle dist\store\<name>.msixbundle`. UAC is off in the sandbox, so this cannot test the app running without administrator rights
 (the access-denied messages and Restart as Administrator). Never run `admin-test.ps1` itself
 on a real PC: it changes the logs, tasks and services.
 
