@@ -30,6 +30,13 @@ window and a right-to-left layout. It prints what failed and exits 1 if anything
 of each run go to `target\visual-test`. Run it after changing `ui/src/visual.rs`, a
 definition or the engine: `build.ps1 -Check` doesn't (it needs the app on screen).
 
+`ui-test\Test-TreeTyping.ps1` drives the log tree's keyboard: text typed in the tree goes to
+the Find a log box (first character, capitals, digits, typing with no pause), Esc, Down and
+Enter go back to the tree, Ctrl+L still goes to the box, and the arrow keys, Space, Enter and
+the numpad's +, - and * stay with the tree. It exits 1 if anything failed. Its focus checks
+read the system's focus: with another window in front they fail and say so, so run it again.
+Run it after changing `ui/src/nav.rs`.
+
 `AGENTS.md` has an example and the rules (and what cannot be tested this way).
 
 ## `uia-listen\`

@@ -111,6 +111,8 @@ fn search_help() -> String {
         (k("Esc"), tr!("help.key.clear").to_string()),
         (k("Ctrl+Shift+F"), tr!("help.key.filter").to_string()),
         (k("Ctrl+L"), tr!("help.key.findlog").to_string()),
+        (format!("{}, {}", k("NumPlus"), k("NumMinus")), tr!("help.key.expand").to_string()),
+        (k("NumStar"), tr!("help.key.expandall").to_string()),
         (k("Ctrl+B"), tr!("help.key.tree").to_string()),
         (format!("F6, {}", k("Shift+F6")), tr!("help.key.panes").to_string()),
         (k("F5"), tr!("help.key.refresh").to_string()),
