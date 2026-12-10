@@ -126,6 +126,12 @@ for both come with the toolchain (`rust-toolchain.toml`).
 An x64 PC can't run the arm64 build, so test it on an Arm PC; an Arm PC runs both, x64
 emulated.
 
+"This PC's own" is the machine's architecture, not the shell's: on an Arm PC, a PowerShell
+started from an x64 program (Git Bash, an x64 terminal or editor) runs emulated as x64, and the
+scripts still build and register the arm64 package. Plain `cargo build` builds for rustup's
+default host, which is the PC's own when rustup was installed for it (`rustup show` names it);
+an x64 rustup on an Arm PC builds x64 by default.
+
 ## Installing a build
 
 Windows only installs a package that is signed with a certificate it trusts. There are two ways
