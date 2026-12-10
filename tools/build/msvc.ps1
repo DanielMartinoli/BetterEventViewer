@@ -7,8 +7,16 @@
 
 function Add-CargoToPath { $env:PATH = (Join-Path $env:USERPROFILE '.cargo\bin') + ';' + $env:PATH }
 
-# arm64 or x64.
-function Get-HostArch { if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' } }
+# arm64 or x64: this PC's, not this process's. On an Arm PC, a PowerShell started from an x64
+# program (Git Bash, an x64 terminal or editor) runs as x64 and its PROCESSOR_ARCHITECTURE is
+# AMD64; the machine's own value is in the registry's system environment.
+function Get-HostArch {
+    $arch = [Microsoft.Win32.Registry]::GetValue(
+        'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Environment',
+        'PROCESSOR_ARCHITECTURE', $null)
+    if (-not $arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
+    if ($arch -eq 'ARM64') { 'arm64' } else { 'x64' }
+}
 
 # Architectures: what will be built. Default: this PC's own, which plain `cargo build` targets.
 function Assert-Msvc([string[]]$Architectures) {

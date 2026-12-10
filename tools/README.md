@@ -120,7 +120,8 @@ Build helpers, used by the scripts and projects rather than run by hand:
 - `msvc.ps1`: dot-sourced by `build.ps1`, `vs-cargo.ps1`, `package.ps1` and
   `run-admin-test.ps1`. `Assert-Msvc` checks that Visual Studio's C++ build tools are
   installed, with a message saying what to add; `Add-CargoToPath` puts cargo on PATH;
-  `Get-HostArch` says whether this PC is arm64 or x64.
+  `Get-HostArch` says whether this PC is arm64 or x64 (the machine's, even in an emulated x64
+  PowerShell).
 - `Cargo.props` and `vs-cargo.ps1`: for the Visual Studio projects (`BetterEventViewer.sln`).
   `Cargo.props` points their Build, Rebuild and Clean at `vs-cargo.ps1`, which runs cargo for the
   configuration and platform and rewrites compiler errors into the format Visual Studio's Error
