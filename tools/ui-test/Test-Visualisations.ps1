@@ -171,11 +171,12 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
         Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -eq "VBar${item}_$last") 'a bar takes the keyboard focus'
         if (-not $sample.Counts) { Check (Wait-Until { (Name 'Title') -match '\d' } 8) "the preview pane shows the bar's event" }
         if ($last -gt 0) {
+            # Home and End go to the ends of the bar's own lane, which may hold only that bar.
+            # The newest bar is the last of its lane, so End comes back to it.
             Key 0x24   # Home
             Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -match "^VBar${item}_") 'Home stays among the bars'
-            $first = [System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId
             Key 0x23   # End
-            Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -ne $first) 'End goes to another bar'
+            Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -eq "VBar${item}_$last") 'End goes back to the newest bar'
             Key $close
             Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -match "^VBar${item}_") 'the arrow keys stay among the bars'
         }
