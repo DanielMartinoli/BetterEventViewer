@@ -9,7 +9,23 @@
     <h1>Windows event logs, without the wait</h1>
     <p class="lede">BetterEventViewer opens the same logs as Event Viewer and reads them in moments.
       A native Windows 11 app, written in Rust with a WinUI 3 interface.</p>
-    <p class="cta"><a class="pill" href="https://apps.microsoft.com/detail/9NVRNQ4JN7PD">Get it from the Microsoft Store</a></p>
+    <!-- Microsoft's Store badge (https://apps.microsoft.com/badge). Until its script runs, or if it
+         doesn't, the static badge inside it shows instead. -->
+    <script type="module" src="https://get.microsoft.com/badge/ms-store-badge.bundled.js"></script>
+    <p class="cta">
+      <ms-store-badge
+        productid="9nvrnq4jn7pd"
+        productname="BetterEventViewer"
+        window-mode="direct"
+        theme="auto"
+        size="large"
+        language="en-us"
+        animation="on">
+        <a href="https://get.microsoft.com/installer/download/9nvrnq4jn7pd?referrer=appbadge">
+          <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft">
+        </a>
+      </ms-store-badge>
+    </p>
   </div>
   <div class="wrap shot-wrap">
     <img class="shot" src="assets/events.jpg" width="1962" height="1251"
