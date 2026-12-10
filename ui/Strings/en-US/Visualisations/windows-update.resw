@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Windows Update" visualisation (ui/src/visuals/windows-update.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\windows-update.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>Windows Update</value></data>
+  <data name="installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="failed.installs" xml:space="preserve"><value>Failed installations</value></data>
+  <data name="failed.downloads" xml:space="preserve"><value>Failed downloads</value></data>
+  <data name="failed.checks" xml:space="preserve"><value>Failed checks</value></data>
+  <data name="chart.installs" xml:space="preserve"><value>Installations</value></data>
+  <data name="col.update" xml:space="preserve"><value>Update</value></data>
+  <data name="col.installs" xml:space="preserve"><value>Installations</value></data>
+  <data name="col.failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last attempt</value></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.what" xml:space="preserve"><value>What happened</value></data>
+  <data name="section.problems" xml:space="preserve"><value>What went wrong</value></data>
+  <data name="step.checked" xml:space="preserve"><value>Checked for updates</value></data>
+  <data name="step.check.failed" xml:space="preserve"><value>Check failed</value></data>
+  <data name="step.download.started" xml:space="preserve"><value>Download started</value></data>
+  <data name="step.downloaded" xml:space="preserve"><value>Downloaded</value></data>
+  <data name="step.download.failed" xml:space="preserve"><value>Download failed</value></data>
+  <data name="step.install.started" xml:space="preserve"><value>Installation started</value></data>
+  <data name="step.installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="step.install.failed" xml:space="preserve"><value>Installation failed</value></data>
+</root>

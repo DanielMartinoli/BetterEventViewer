@@ -3,9 +3,9 @@
     Makes the sample logs the visualisations are tested with, in a fresh Windows Sandbox.
 .DESCRIPTION
     Starts a sandbox with network access (the DNS lookups and the web site's certificate need
-    it), runs sample-logs.ps1 there and copies the saved logs to target\sample-logs. Then it
-    restarts the sandbox a few times, for the logs that need it (start-up times, and the Group
-    Policy runs at start-up and sign-in), waits for the sandbox to hand those over through the
+    it), runs sample-logs.ps1 (and with it more-sample-logs.ps1) there and copies the saved
+    logs to target\sample-logs. Then it restarts the sandbox a few times, for the logs that
+    need it (start-up times, and the Group Policy runs at start-up and sign-in), waits for the sandbox to hand those over through the
     folder it shares with this PC, and destroys the sandbox. It takes about a quarter of an
     hour, most of it restarts.
 
@@ -38,7 +38,8 @@ try {
     $run = Get-ChildItem "$env:LOCALAPPDATA\sandbox-mcp\runs" -Directory | Sort-Object Name -Descending | Select-Object -First 1
     $guest = 'C:\bev'
     & $sbx push (Join-Path $PSScriptRoot 'sample-logs.ps1') "$guest\sample-logs.ps1" | Out-Null
-    & $sbx exec --timeout 420 "& $guest\sample-logs.ps1 -Out $guest\out -Restarts $Restarts"
+    & $sbx push (Join-Path $PSScriptRoot 'more-sample-logs.ps1') "$guest\more-sample-logs.ps1" | Out-Null
+    & $sbx exec --timeout 600 "& $guest\sample-logs.ps1 -Out $guest\out -Restarts $Restarts"
     if ($LASTEXITCODE -ne 0) { throw "sample-logs.ps1 failed in the sandbox ($LASTEXITCODE)." }
     & $sbx pull "$guest\out" sample-logs | Out-Null
     $pulled = Join-Path $run.FullName 'out\files\sample-logs'

@@ -538,7 +538,10 @@ fn nothing_about_a_log_is_in_the_engine() {
     });
     for (name, source) in definitions() {
         let def = Definition::parse(&source).unwrap();
-        let mut words: Vec<String> = def.applies.iter().map(|a| a.trim_end_matches('*').to_lowercase()).collect();
+        // (The System and Security logs share their names with two elements of every event's
+        // XML, which the engine does read: those two words alone say nothing about a log.)
+        let element = |a: &str| a.eq_ignore_ascii_case("System") || a.eq_ignore_ascii_case("Security");
+        let mut words: Vec<String> = def.applies.iter().filter(|a| !element(a)).map(|a| a.trim_end_matches('*').to_lowercase()).collect();
         words.extend(def.events.providers.iter().map(|p| p.to_lowercase()));
         words.push(format!("\"{name}\""));
         words.push(format!("{name}.xml"));

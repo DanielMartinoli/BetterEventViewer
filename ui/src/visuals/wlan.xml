@@ -1,0 +1,96 @@
+<!-- Wi-Fi connections: the WLAN AutoConfig log, grouped by network. That log records every
+     attempt to join a Wi-Fi network, each step of it, and every disconnection with its reason.
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-WLAN-AutoConfig/Operational" />
+
+  <!-- The service logs 8000 (a connection is started), then 8001 (connected) or 8002
+       (failed, with the reason), and 8003 when a connected network is left. In between, the
+       adapter's own steps: 11000 association started, 11001 it succeeded or 11002 it failed,
+       11010 and 11004 security started and stopped, 11005 it succeeded or 11006 it failed,
+       and for networks that sign in with 802.1X, 12011 (started), 12012 (succeeded) and
+       12013 (failed).
+       Left out: 8011 and 8012 (the profile was applied), and the hosted network's events. -->
+  <Events ids="8000-8003,11000-11002,11004-11006,11010,12011-12013" last="7d" />
+
+  <Field name="Network" data="SSID" />
+  <!-- The service's events name the adapter InterfaceGuid, the adapter's own DeviceGuid. -->
+  <Field name="Interface" data="InterfaceGuid, DeviceGuid" />
+  <Field name="Adapter" data="InterfaceDescription, Adapter" />
+  <Field name="Mode" data="ConnectionMode" />
+  <Field name="Security" data="AuthenticationAlgorithm, Auth" />
+  <Field name="Radio" data="PHYType" />
+  <!-- Why a connection failed (8002) or ended (8003), in Windows' words. -->
+  <Field name="Reason" data="FailureReason, Reason" />
+  <Field name="Step" of="EventID">
+    <Value is="8000" text="$(step.connecting)" />
+    <Value is="8001" text="$(step.connected)" tone="good" />
+    <Value is="8002" text="$(step.failed)" tone="bad" />
+    <Value is="8003" text="$(step.disconnected)" />
+    <Value is="11000" text="$(step.assoc.started)" />
+    <Value is="11001" text="$(step.assoc.done)" />
+    <Value is="11002" text="$(step.assoc.failed)" tone="bad" />
+    <Value is="11010" text="$(step.security.started)" />
+    <Value is="11004" text="$(step.security.stopped)" />
+    <Value is="11005" text="$(step.security.done)" />
+    <Value is="11006" text="$(step.security.failed)" tone="bad" />
+    <Value is="12011" text="$(step.onex.started)" />
+    <Value is="12012" text="$(step.onex.done)" />
+    <Value is="12013" text="$(step.onex.failed)" tone="bad" />
+  </Field>
+
+  <!-- An attempt: from 8000 to the 8001 or 8002 on the same adapter (an adapter makes one
+       attempt at a time; the connection's own ID is not always the same in both), with the
+       adapter's steps in between. Its outcome is its last event's. -->
+  <Spans name="Attempts" start="8000" end="8001,8002" key="Interface" include="Interface" tone="Step" />
+  <!-- Time on a network: from 8001 (connected) to the adapter's next 8003 (disconnected). -->
+  <Spans name="Sessions" start="8001" end="8003" key="Interface" tone="Step" />
+
+  <Groups name="Networks" of="Attempts" by="Network">
+    <Count name="Attempts" />
+    <Count name="Failed" tone="bad" />
+    <Max name="Slowest" field="Duration" />
+    <Last name="LastTry" field="Start" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(networks)" count="Networks" />
+      <Tile label="$(attempts)" count="Attempts" />
+      <Tile label="$(failed)" count="Attempts" tone="bad" />
+    </Tiles>
+    <!-- When this PC was on which network. -->
+    <Timeline of="Sessions" lane="Network" label="Network" />
+    <!-- Networks that failed to connect first, then the ones joined most. -->
+    <Table of="Networks" sort="Failed desc, Attempts desc">
+      <Column field="Network" label="$(col.network)" />
+      <Column field="Attempts" label="$(attempts)" />
+      <Column field="Failed" label="$(failed)" />
+      <Column field="Slowest" label="$(col.slowest)" />
+      <Column field="LastTry" label="$(col.last)" />
+      <!-- A network opens to its attempts, newest first. -->
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Step" />
+        <Column field="Duration" />
+        <Column field="Security" />
+        <Column field="Reason" />
+        <!-- An attempt opens to the adapter's steps, in order. -->
+        <Row>
+          <Column field="Time" />
+          <Column field="Step" />
+          <Column field="Security" />
+        </Row>
+      </Row>
+    </Table>
+    <Section label="$(section.sessions)" />
+    <!-- The timeline's rows: how long each connection lasted and why it ended. -->
+    <Table of="Sessions" sort="Start desc">
+      <Column field="Start" label="$(col.connected)" />
+      <Column field="Network" label="$(col.network)" />
+      <Column field="Duration" label="$(col.duration)" />
+      <Column field="Radio" label="$(col.radio)" />
+      <Column field="Reason" label="$(col.ended)" />
+    </Table>
+  </Page>
+</Visualisation>

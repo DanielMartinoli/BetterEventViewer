@@ -1,0 +1,69 @@
+<!-- AppLocker blocks: what AppLocker stopped, or would have stopped, grouped by file. Its
+     four logs (programs and libraries, installers and scripts, and packaged apps being
+     installed and run) also record everything that was allowed; this leaves that out.
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-AppLocker/*" />
+
+  <!-- Blocked (errors): 8004 a program or library, 8007 a script or installer, 8022 and
+       8025 a packaged app run or installed, and from App Control policy 8029 a script and
+       8040 a package. Audited (warnings: allowed, but a rule in audit mode would have
+       blocked it): 8003, 8006, 8021, 8024, 8028 and 8039, in the same order.
+       Left out, so never counted: the Managed Installer's checks (8030 to 8035), publisher
+       information for another event (8038), and everything that was allowed. -->
+  <Events ids="8003,8004,8006,8007,8021,8022,8024,8025,8028,8029,8039,8040" last="7d" />
+
+  <!-- AppLocker's own events keep their data nested (UserData/RuleAndFileData), so they are
+       read by path; App Control's are ordinary data. What was stopped is, in the order
+       tried: the file's full path, its path as the rule sees it (%OSDRIVE%\…), a script's
+       path, a package's name. Each field falls back to the one above it. -->
+  <Field name="Package" path="UserData/*/Package" />
+  <Field name="Family" data="PackageFamilyName" of="Package" />
+  <Field name="Script" data="FilePath" of="Family" />
+  <Field name="RulePath" path="UserData/*/FilePath" of="Script" />
+  <Field name="File" path="UserData/*/FullFilePath" of="RulePath" />
+  <!-- Which rules: EXE, DLL, MSI, SCRIPT or APPX; for App Control, the policy's name. -->
+  <Field name="Policy" data="PolicyName" />
+  <Field name="Rules" path="UserData/*/PolicyName" of="Policy" />
+  <Field name="Rule" path="UserData/*/RuleName" />
+  <Field name="Publisher" path="UserData/*/Fqbn" />
+  <Field name="Account" path="UserData/*/TargetUser" as="sid" />
+  <Field name="Outcome" of="EventID">
+    <Value is="8004, 8007, 8022, 8025, 8029, 8040" text="$(outcome.blocked)" tone="bad" />
+    <Otherwise text="$(outcome.audited)" tone="warning" />
+  </Field>
+
+  <Groups name="Files" of="events" by="File">
+    <Count name="Events" />
+    <Count name="Blocked" tone="bad" />
+    <Distinct name="Accounts" field="Account" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(files)" count="Files" />
+      <Tile label="$(blocked)" count="events" tone="bad" />
+      <Tile label="$(audited)" count="events" where="Level = 3" />
+    </Tiles>
+    <!-- Blocks over time, apart from what was only audited. -->
+    <Chart of="events" title="$(chart.events)" />
+    <!-- Files that were blocked first, then the ones seen most. -->
+    <Table of="Files" sort="Blocked desc, Events desc">
+      <Column field="File" label="$(col.file)" />
+      <Column field="Blocked" label="$(blocked)" />
+      <Column field="Events" label="$(col.events)" />
+      <Column field="Accounts" label="$(col.accounts)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <!-- A file opens to each time it was stopped, newest first. -->
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Outcome" />
+        <Column field="Rules" />
+        <Column field="Rule" />
+        <Column field="Account" />
+        <Column field="Publisher" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

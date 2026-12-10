@@ -289,3 +289,220 @@ fn start_up_and_shutdown() {
     }
     assert!(culprits.rows.windows(2).all(|w| w[0].cells[2].numeric() >= w[1].cells[2].numeric()), "whatever cost most first");
 }
+
+#[test]
+fn wifi_connections() {
+    let m = model("wlan", "wlan");
+    let t = table(&m);
+    assert_eq!(tile(&m, "[networks]"), t.rows.len() as u64);
+    assert_eq!((tile(&m, "[networks]"), tile(&m, "[attempts]"), tile(&m, "[failed]")), (3, 4, 2));
+    // Networks that failed come first.
+    assert!(number(&t.rows[0], 2) > 0 && number(t.rows.last().unwrap(), 2) == 0);
+
+    // A network that connects: one attempt, with the adapter's steps in order.
+    let cafe = row(t, "Example Cafe");
+    assert_eq!((cafe.tone, number(cafe, 1), number(cafe, 2)), (Tone::Good, 1, 0));
+    let attempt = &cafe.children[0];
+    assert_eq!(text(attempt, 1), "[step.connected]");
+    assert!(attempt.cells[2].numeric().is_some(), "an attempt that ended has a duration");
+    let steps: Vec<&str> = attempt.children.iter().map(|s| text(s, 1)).collect();
+    assert_eq!(steps, ["[step.assoc.started]", "[step.assoc.done]", "[step.security.started]", "[step.security.done]"]);
+
+    // A network out of range: association fails, and the attempt says why in Windows' words.
+    let guest = row(t, "Example Guest");
+    assert_eq!((guest.tone, number(guest, 2)), (Tone::Bad, 1));
+    assert_eq!(text(&guest.children[0], 1), "[step.failed]");
+    assert!(has(&guest.children[0], 1, "[step.assoc.failed]"));
+    assert!(guest.children[0].cells[4].key().contains("not available"));
+
+    // A network that signs in with 802.1X: refused once, then accepted. Newest first, and
+    // each attempt has its own steps, not the other's.
+    let office = row(t, "Example Office");
+    assert_eq!((office.tone, number(office, 1), number(office, 2)), (Tone::Bad, 2, 1));
+    let (worked, refused) = (&office.children[0], &office.children[1]);
+    assert_eq!((worked.tone, refused.tone), (Tone::Good, Tone::Bad));
+    assert!(has(worked, 1, "[step.onex.done]") && !has(worked, 1, "[step.onex.failed]"));
+    assert!(has(refused, 1, "[step.onex.failed]") && has(refused, 1, "[step.security.failed]") && !has(refused, 1, "[step.onex.done]"));
+
+    // Time on each network: the one that was left has an end and a reason, the one still
+    // connected has neither.
+    let lanes = &timeline(&m).lanes;
+    assert_eq!(lanes.len(), 2, "the network that never connected has no lane");
+    let sessions = tables(&m)[1];
+    assert_eq!(sessions.rows.len(), 2);
+    let left = row_by(sessions, 1, "Example Cafe");
+    assert!(left.cells[2].numeric().is_some() && left.cells[4].key().contains("disconnected"));
+    let on = row_by(sessions, 1, "Example Office");
+    assert!(on.cells[2].is_empty() && on.cells[4].is_empty());
+}
+
+/// The top row with `name` in a column.
+fn row_by<'a>(t: &'a TableModel, column: usize, name: &str) -> &'a RowModel {
+    t.rows.iter().find(|r| r.cells[column].key().eq_ignore_ascii_case(name)).unwrap_or_else(|| panic!("a row for {name}"))
+}
+
+#[test]
+fn wired_sign_ins() {
+    let m = model("wired", "wired");
+    let t = table(&m);
+    assert_eq!((tile(&m, "[adapters]"), tile(&m, "[signins]"), tile(&m, "[failed]"), tile(&m, "[unplugged]")), (1, 3, 1, 1));
+    let adapter = row(t, "Sample Ethernet Adapter");
+    assert_eq!((adapter.tone, number(adapter, 1), number(adapter, 2)), (Tone::Bad, 3, 1));
+    // Newest first: one the switch never answered, one it refused, one that worked.
+    let [waiting, refused, worked] = adapter.children.as_slice() else { panic!("three sign-ins") };
+    assert_eq!((waiting.tone, text(waiting, 1)), (Tone::Warning, "[step.started]"));
+    assert!(waiting.cells[2].is_empty(), "a sign-in with no end has no duration");
+    assert_eq!((refused.tone, text(refused, 1)), (Tone::Bad, "[step.failed]"));
+    assert!(refused.cells[5].key().contains("rejected") && refused.cells[6].numeric() == Some(0x8042_0406));
+    // The restart is the refused sign-in's, with its reason.
+    assert!(has(refused, 1, "[step.restarted]") && refused.children[0].cells[2].key() == "Onex Auth Timeout");
+    assert_eq!((worked.tone, text(worked, 1)), (Tone::Good, "[step.done]"));
+    assert_eq!(worked.cells[3].key(), "sample.alice@example.com");
+    assert!(worked.children.is_empty());
+
+    // The cable: plugged in twice and pulled out once, newest first.
+    let cable: Vec<&str> = tables(&m)[1].rows.iter().map(|r| text(r, 1)).collect();
+    assert_eq!(cable, ["[step.plugged]", "[step.unplugged]", "[step.plugged]"]);
+}
+
+#[test]
+fn windows_update() {
+    // The sample holds both logs: installations from System, checks and downloads from
+    // Windows Update's own.
+    let m = model("windows-update", "windows-update");
+    assert_eq!(tile(&m, "[installed]"), 1);
+    assert_eq!(tile(&m, "[failed.installs]"), 2);
+    assert_eq!(tile(&m, "[failed.downloads]"), 1);
+    assert_eq!(tile(&m, "[failed.checks]"), 1);
+
+    let t = table(&m);
+    // An update that failed to install, twice, comes first, with the error.
+    let driver = &t.rows[0];
+    assert_eq!(driver.cells[0].key(), "Sample Driver Update (KB5000002)");
+    assert_eq!((driver.tone, number(driver, 1), number(driver, 2)), (Tone::Bad, 2, 2));
+    // ERROR_INSTALL_FAILURE as an HRESULT, with Windows' text for it.
+    assert_eq!(driver.cells[4].value, Value::Number(0x8007_0643));
+    assert!(driver.cells[4].text.as_deref().is_some_and(|t| !t.is_empty()));
+    for install in &driver.children {
+        assert_eq!((install.tone, text(install, 1)), (Tone::Bad, "[step.install.failed]"));
+        assert!(install.cells[2].numeric().is_some());
+    }
+    // One that installed.
+    let security = row(t, "Sample Security Update (KB5000001)");
+    assert_eq!((security.tone, number(security, 1), number(security, 2)), (Tone::Good, 1, 0));
+    assert_eq!(text(&security.children[0], 1), "[step.installed]");
+    // One still being installed: not failed, and no duration yet.
+    let feature = row(t, "Sample Feature Update (KB5000003)");
+    assert_eq!(number(feature, 2), 0);
+    assert!(feature.children[0].cells[2].is_empty());
+
+    // What went wrong, newest first: the check, the download and both installations.
+    let wrong: Vec<&str> = tables(&m)[1].rows.iter().map(|r| text(r, 1)).collect();
+    assert_eq!(wrong, ["[step.check.failed]", "[step.download.failed]", "[step.install.failed]", "[step.install.failed]"]);
+}
+
+#[test]
+fn applocker_blocks() {
+    // The sample also holds what was allowed, the policy being applied, Managed Installer
+    // checks that failed (one of them an error) and publisher information: none is counted.
+    let m = model("applocker", "applocker");
+    let t = table(&m);
+    assert_eq!(tile(&m, "[files]"), t.rows.len() as u64);
+    assert_eq!((tile(&m, "[files]"), tile(&m, "[blocked]"), tile(&m, "[audited]")), (7, 5, 3));
+    assert_eq!(t.rows.iter().map(|r| number(r, 2)).sum::<i64>(), 8);
+    assert!(t.rows.iter().all(|r| !r.cells[0].key().contains("notepad") && !r.cells[0].key().contains("allowed")));
+
+    // A program blocked twice comes first.
+    let game = &t.rows[0];
+    assert_eq!(game.cells[0].key(), r"C:\Users\Sample\Downloads\game.exe");
+    assert_eq!((game.tone, number(game, 1), number(game, 2), number(game, 3)), (Tone::Bad, 2, 2, 1));
+    for block in &game.children {
+        assert_eq!((block.tone, text(block, 1), block.cells[2].key().as_str()), (Tone::Bad, "[outcome.blocked]", "EXE"));
+        assert!(block.cells[4].key().starts_with("S-1-5-21-"), "the account it ran as");
+    }
+    // A program that was only audited: nothing blocked, and its publisher.
+    let audited = row(t, r"C:\Tools\portable.exe");
+    assert_eq!((audited.tone, number(audited, 1), number(audited, 2)), (Tone::Warning, 0, 1));
+    assert_eq!(text(&audited.children[0], 1), "[outcome.audited]");
+    assert!(audited.children[0].cells[5].key().contains("EXAMPLE CORP"));
+    // A script and a packaged app, from AppLocker's other logs: a package has a name, not a path.
+    assert_eq!(row(t, r"C:\Users\Sample\Desktop\install.ps1").children[0].cells[2].key(), "SCRIPT");
+    let app = row(t, "Example.SampleApp_1.0.0.0_x64__abcdefghjkmnp");
+    assert_eq!((app.tone, app.children[0].cells[2].key().as_str()), (Tone::Bad, "APPX"));
+}
+
+#[test]
+fn code_integrity_blocks() {
+    // The sample has a signature event after each block (two after one of them), a policy
+    // refresh and a Managed Installer check: only the blocks themselves are counted.
+    let m = model("code-integrity", "code-integrity");
+    let t = table(&m);
+    assert_eq!((tile(&m, "[files]"), tile(&m, "[events]"), tile(&m, "[blocked]")), (3, 4, 3));
+    assert_eq!(t.rows.iter().map(|r| number(r, 2)).sum::<i64>(), 4);
+
+    // A file blocked once and audited once: newest first, each with its own signature's publisher.
+    let tool = row(t, r"\Device\HarddiskVolume3\Users\Sample\Downloads\tool.exe");
+    assert_eq!((tool.tone, number(tool, 1), number(tool, 2)), (Tone::Bad, 1, 2));
+    let (audit, block) = (&tool.children[0], &tool.children[1]);
+    assert_eq!((audit.tone, text(audit, 1)), (Tone::Warning, "[outcome.audited]"));
+    assert_eq!((block.tone, text(block, 1)), (Tone::Bad, "[outcome.blocked]"));
+    assert_eq!((text(block, 3), text(block, 4)), ("[level.enterprise]", "[level.unsigned]"));
+    assert_eq!((block.cells[5].key().as_str(), block.cells[6].key().as_str()), ("Example Tools Ltd", "Sample App Control Policy"));
+    assert!(block.cells[2].key().ends_with("explorer.exe"));
+
+    // A file with two signatures is one block.
+    let plugin = row(t, r"\Device\HarddiskVolume3\Program Files\Sample\plugin.dll");
+    assert_eq!((number(plugin, 2), plugin.children.len()), (1, 1));
+    assert_eq!(plugin.children[0].cells[5].key(), "Example Plugins Inc");
+
+    // A library below the signing level its process requires (an older event, with other
+    // field names): the levels by name.
+    let shim = row(t, r"\Device\HarddiskVolume3\Windows\System32\sampleshim.dll");
+    assert_eq!((shim.tone, text(&shim.children[0], 3), text(&shim.children[0], 4)), (Tone::Bad, "[level.microsoft]", "[level.unsigned]"));
+}
+
+#[test]
+fn sign_ins_and_accounts() {
+    let m = model("sign-ins", "sign-ins");
+    assert_eq!((tile(&m, "[signins]"), tile(&m, "[failed]"), tile(&m, "[lockouts]")), (2, 7, 1));
+    let [failed, signed_in, changes] = tables(&m).try_into().unwrap_or_else(|_| panic!("three tables"));
+
+    // The account that failed most comes first: wrong passwords until it was locked out,
+    // then refused for that reason.
+    let bob = &failed.rows[0];
+    assert_eq!((bob.cells[0].key().as_str(), number(bob, 1)), ("sample.bob", 5));
+    assert_eq!(text(bob, 3), "[reason.locked]");
+    let reasons: Vec<&str> = bob.children.iter().map(|c| text(c, 2)).collect();
+    assert_eq!(reasons, ["[reason.locked]", "[reason.locked]", "[reason.credentials]", "[reason.credentials]", "[reason.credentials]"]);
+    assert_eq!((text(&bob.children[0], 3), text(&bob.children[4], 3)), ("[detail.none]", "[detail.password]"));
+    assert!(bob.children.iter().all(|c| text(c, 1) == "[kind.network]"));
+    // A wrong password at the PC, and an account that does not exist.
+    let alice = row(failed, "sample.alice");
+    assert_eq!(
+        (number(alice, 1), text(&alice.children[0], 1), text(&alice.children[0], 3)),
+        (1, "[kind.interactive]", "[detail.password]")
+    );
+    assert_eq!(text(&row(failed, "sample.nobody").children[0], 3), "[detail.nouser]");
+
+    // Who signed in: one account, twice, in two ways.
+    assert_eq!(signed_in.rows.len(), 1);
+    let alice = row(signed_in, "sample.alice");
+    assert_eq!((number(alice, 1), number(alice, 2)), (2, 2));
+    assert_eq!((text(&alice.children[0], 1), text(&alice.children[1], 1)), ("[kind.network]", "[kind.interactive]"));
+
+    // What was done to the accounts, newest first: the last thing was deleting one.
+    assert_eq!(tile(&m, "[changes]") + tile(&m, "[lockouts]"), changes.rows.len() as u64);
+    assert_eq!((text(&changes.rows[0], 1), changes.rows[0].cells[2].key().as_str()), ("[step.deleted]", "sample.alice"));
+    let did = |step: &str, account: &str| changes.rows.iter().any(|r| text(r, 1) == step && r.cells[2].key() == account);
+    assert!(did("[step.created]", "sample.alice") && did("[step.created]", "sample.bob"));
+    assert!(did("[step.locked]", "sample.bob") && did("[step.unlocked]", "sample.bob"));
+    assert!(did("[step.disabled]", "sample.bob") && did("[step.enabled]", "sample.bob"));
+    assert!(did("[step.password.reset]", "sample.alice"));
+    // A member added to a group: the group, the member (as a SID) and who did it.
+    let member = changes
+        .rows
+        .iter()
+        .find(|r| text(r, 1) == "[step.member]" && r.cells[2].key() == "Remote Desktop Users")
+        .expect("added to a group");
+    assert!(member.cells[3].key().starts_with("S-1-5-21-") && member.cells[4].key() == "WDAGUtilityAccount");
+}

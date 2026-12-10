@@ -40,6 +40,12 @@ $samples = @(@(
         @{ Log = 'device-management-sync'; Tiles = 0; Bars = 1; Table = 2; Open = 1; Counted = $true }
         @{ Log = 'group-policy'; Tiles = 0; Bars = 1; Table = 2; Open = $null; Counted = $true }
         @{ Log = 'boot'; Tiles = 0; Bars = 1; Table = 4; Open = $null; Counted = $true }
+        @{ Log = 'wlan'; Tiles = 0; Bars = 1; Table = 2; Open = 0; Counted = $true; Search = 'Example Guest'; Found = 1 }
+        @{ Log = 'wired'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'windows-update'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $false }
+        @{ Log = 'applocker'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'code-integrity'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'sign-ins'; Tiles = 0; Bars = 2; Counts = $true; Table = 3; Open = 0; Counted = $false }
     ) | Where-Object { -not $Only -or $Only -contains $_.Log })
 
 $script:failures = @()

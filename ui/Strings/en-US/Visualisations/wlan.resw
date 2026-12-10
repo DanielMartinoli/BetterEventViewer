@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Wi-Fi connections" visualisation (ui/src/visuals/wlan.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\wlan.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>Wi-Fi connections</value></data>
+  <data name="networks" xml:space="preserve"><value>Networks</value></data>
+  <data name="attempts" xml:space="preserve"><value>Connection attempts</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="col.network" xml:space="preserve"><value>Network</value></data>
+  <data name="col.slowest" xml:space="preserve"><value>Slowest</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last attempt</value></data>
+  <data name="section.sessions" xml:space="preserve"><value>Time on each network</value></data>
+  <data name="col.connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="col.duration" xml:space="preserve"><value>For</value></data>
+  <data name="col.radio" xml:space="preserve"><value>Radio</value></data>
+  <data name="col.ended" xml:space="preserve"><value>Why it ended</value></data>
+  <data name="step.connecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="step.connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="step.failed" xml:space="preserve"><value>Failed to connect</value></data>
+  <data name="step.disconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="step.assoc.started" xml:space="preserve"><value>Association started</value></data>
+  <data name="step.assoc.done" xml:space="preserve"><value>Association succeeded</value></data>
+  <data name="step.assoc.failed" xml:space="preserve"><value>Association failed</value></data>
+  <data name="step.security.started" xml:space="preserve"><value>Security started</value></data>
+  <data name="step.security.stopped" xml:space="preserve"><value>Security stopped</value></data>
+  <data name="step.security.done" xml:space="preserve"><value>Security succeeded</value></data>
+  <data name="step.security.failed" xml:space="preserve"><value>Security failed</value></data>
+  <data name="step.onex.started" xml:space="preserve"><value>802.1X sign-in started</value></data>
+  <data name="step.onex.done" xml:space="preserve"><value>802.1X sign-in succeeded</value></data>
+  <data name="step.onex.failed" xml:space="preserve"><value>802.1X sign-in failed</value></data>
+</root>

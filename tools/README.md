@@ -118,10 +118,13 @@ takes about a quarter of an hour, most of it restarting the sandbox for the last
 | `group-policy.evtx` | Sets a local policy with one registry setting and applies policy by hand: as it is, and once with a policy file that can't be read, so that applying it fails. The restarts below add the runs Windows does itself, at start-up and at sign-in. |
 | `boot.evtx` | Start-up times are only logged by starting up. The sandbox is restarted three times; a task left in it waits each time for Windows to log the start-up, and after the last one saves this log and the Group Policy log to the folder the sandbox shares with this PC (the test agent doesn't come back after a restart). Both logs are saved without the events from when the sandbox's image was made. |
 | `device-management-sync.evtx` | A sandbox isn't enrolled, so this writes sync events under the device management provider's own identity, as its manifest declares them. They are made up: a real sync may log more, or in another order. |
+| `sign-ins.evtx` | Real Security events (`more-sample-logs.ps1`, as are the logs below): creates two accounts, signs in as one, fails to (a wrong password, an account that doesn't exist), locks the other out with wrong passwords, then disables, enables and deletes them. Only those accounts' sign-ins and the account changes made meanwhile are kept. |
+| `wlan.evtx`, `wired.evtx`, `windows-update.evtx`, `applocker.evtx`, `code-integrity.evtx` | A sandbox has no Wi-Fi adapter, no 802.1X switch, no updates to install and no policy that blocks anything, so these are written under each provider's own identity, as its manifest declares them (`Write-Event`: the fields by name, each as its template's type). They are made up: a real log may hold more, or in another order. Each also holds events its visualisation must leave out (what was allowed, Managed Installer checks, policy refreshes, signature information), which the tests check. `windows-update.evtx` and `applocker.evtx` hold events of several logs, as a view of those logs would. |
 
 Everything in them is made up or public, so they can be shared; real logs of these kinds are a
-browsing history or name a device and its organisation. Never run `sample-logs.ps1` itself on a
-real PC: it turns logs on and writes events.
+browsing history or name a device and its organisation. Never run `sample-logs.ps1` or
+`more-sample-logs.ps1` on a real PC: they turn logs on, create accounts, change the lockout
+policy and write events.
 ## `build`
 
 Build helpers, used by the scripts and projects rather than run by hand:

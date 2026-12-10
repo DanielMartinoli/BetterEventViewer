@@ -19,6 +19,8 @@
     - Start-up and shutdown: with -Restarts, leaves a task behind that restarts the sandbox that
       many times and then saves that log and the Group Policy log to the folder shared with the
       host (-Shared). The restart itself is asked for by run-sample-logs.ps1.
+    - Sign-ins, AppLocker, Code Integrity, Windows Update, Wi-Fi and wired sign-ins: see
+      more-sample-logs.ps1, which this runs.
 #>
 param([string]$Out = 'C:\bev\out', [int]$Restarts = 0, [string]$Shared = 'C:\sbx\out\restart')
 $ErrorActionPreference = 'Continue'
@@ -186,6 +188,10 @@ gpupdate /target:computer /force | Out-Null; Note "gpupdate (policy file broken)
 Start-Sleep -Seconds 3
 Set-SamplePolicy -Version 3
 gpupdate /target:computer /force | Out-Null; Note "gpupdate (policy mended): $LASTEXITCODE"
+
+# The logs a sandbox cannot cause events in (and the Security log) have a script of their own.
+$more = Join-Path $PSScriptRoot 'more-sample-logs.ps1'
+if (Test-Path $more) { & $more -Out $Out } else { Note 'more-sample-logs.ps1 is not beside this script: its logs are left out' }
 
 # Start-up and shutdown times are only logged by starting up and shutting down, and the test
 # agent does not come back after a restart. So a task that runs at start-up waits for Windows

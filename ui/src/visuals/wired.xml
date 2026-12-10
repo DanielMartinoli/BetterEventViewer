@@ -1,0 +1,83 @@
+<!-- Wired network sign-ins: the Wired AutoConfig log, grouped by adapter. That log records
+     802.1X authentication on Ethernet (the sign-in a switch asks for before it lets a PC on
+     the network) and each time the cable is plugged in or pulled out.
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-Wired-AutoConfig/Operational" />
+
+  <!-- 15501 the cable is connected and 15500 unplugged. 15503 authentication is started,
+       then 15505 (it succeeded) or 15514 (it failed, with the reason); 15504 it was
+       restarted on the way, and 15506 Windows stopped trying for a while after failures.
+       Left out: the service starting and stopping, adapters added and removed, profiles. -->
+  <Events ids="15500,15501,15503-15506,15514" last="7d" />
+
+  <Field name="Interface" data="InterfaceGuid" as="guid" />
+  <Field name="Adapter" data="InterfaceDescription" />
+  <Field name="Identity" data="Identity" />
+  <Field name="Switch" data="SwitchMAC" />
+  <Field name="Reason" data="ReasonText" />
+  <Field name="Error" data="ErrorCode" as="hex" />
+  <Field name="Restart" data="RestartReason" />
+  <Field name="Step" of="EventID">
+    <Value is="15501" text="$(step.plugged)" />
+    <Value is="15500" text="$(step.unplugged)" />
+    <Value is="15503" text="$(step.started)" />
+    <Value is="15504" text="$(step.restarted)" />
+    <Value is="15505" text="$(step.done)" tone="good" />
+    <Value is="15514" text="$(step.failed)" tone="bad" />
+    <Value is="15506" text="$(step.suspended)" tone="warning" />
+  </Field>
+
+  <!-- A sign-in: from 15503 to the adapter's next 15505 or 15514, with its restarts in
+       between. One that never ends got no answer from the switch. -->
+  <Spans name="SignIns" start="15503" end="15505,15514" key="Interface" include="Interface" tone="Step" unfinished="warning" />
+
+  <Groups name="Adapters" of="SignIns" by="Adapter">
+    <Count name="Attempts" />
+    <Count name="Failed" tone="bad" />
+    <Max name="Slowest" field="Duration" />
+    <Last name="LastTry" field="Start" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(adapters)" count="Adapters" />
+      <Tile label="$(signins)" count="SignIns" />
+      <Tile label="$(failed)" count="SignIns" tone="bad" />
+      <Tile label="$(unplugged)" count="events" where="EventID = 15500" />
+    </Tiles>
+    <!-- Sign-ins over time, the failed ones in their own colour. -->
+    <Chart of="SignIns" title="$(chart.signins)" />
+    <!-- Adapters that failed first. -->
+    <Table of="Adapters" sort="Failed desc, Attempts desc">
+      <Column field="Adapter" label="$(col.adapter)" />
+      <Column field="Attempts" label="$(signins)" />
+      <Column field="Failed" label="$(failed)" />
+      <Column field="Slowest" label="$(col.slowest)" />
+      <Column field="LastTry" label="$(col.last)" />
+      <!-- An adapter opens to its sign-ins, newest first. -->
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Step" />
+        <Column field="Duration" />
+        <Column field="Identity" />
+        <Column field="Switch" />
+        <Column field="Reason" />
+        <Column field="Error" />
+        <!-- A sign-in opens to what happened during it, in order. -->
+        <Row>
+          <Column field="Time" />
+          <Column field="Step" />
+          <Column field="Restart" />
+        </Row>
+      </Row>
+    </Table>
+    <Section label="$(section.cable)" />
+    <!-- When the cable was plugged in and pulled out, newest first. -->
+    <Table of="events" sort="Time desc" where="EventID < 15502">
+      <Column field="Time" label="$(col.time)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Adapter" label="$(col.adapter)" />
+    </Table>
+  </Page>
+</Visualisation>

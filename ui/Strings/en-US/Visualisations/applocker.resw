@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "AppLocker blocks" visualisation (ui/src/visuals/applocker.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\applocker.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>AppLocker blocks</value></data>
+  <data name="files" xml:space="preserve"><value>Files</value></data>
+  <data name="blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="audited" xml:space="preserve"><value>Audited</value></data>
+  <data name="chart.events" xml:space="preserve"><value>Blocked and audited</value></data>
+  <data name="col.file" xml:space="preserve"><value>File or package</value></data>
+  <data name="col.events" xml:space="preserve"><value>Events</value></data>
+  <data name="col.accounts" xml:space="preserve"><value>Accounts</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last seen</value></data>
+  <data name="outcome.blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="outcome.audited" xml:space="preserve"><value>Audited: would be blocked</value></data>
+</root>

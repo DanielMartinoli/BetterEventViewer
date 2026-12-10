@@ -1,0 +1,140 @@
+<!-- Sign-ins and accounts: the Security log, by account. That log records every audited
+     action, thousands an hour, all at the same level; what is usually asked of it is who
+     signed in, who failed to, and what was done to accounts. Reading it needs administrator
+     rights. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Security" />
+
+  <!-- 4624 an account signed in; 4625 a sign-in failed, with why; 4740 an account was
+       locked out after too many of those. Changes to accounts: 4720 created, 4722 enabled,
+       4723 and 4724 password changed and reset, 4725 disabled, 4726 deleted, 4767 unlocked,
+       and 4728, 4732, 4756 a member was added to a group.
+       Left out: sign-outs, the privileges a sign-in gets (4672), and everything about
+       processes, files and policy. -->
+  <Events ids="4624,4625,4720,4722-4726,4728,4732,4740,4756,4767" last="24h" />
+
+  <!-- The account signed in to or changed (for a group event, the group). -->
+  <Field name="Account" data="TargetUserName" />
+  <Field name="Domain" data="TargetDomainName" />
+  <!-- Who did it: for a sign-in, the account that asked for it. -->
+  <Field name="By" data="SubjectUserName" />
+  <Field name="Member" data="MemberSid" as="sid" />
+  <Field name="Kind" data="LogonType" as="number">
+    <Value is="2" text="$(kind.interactive)" />
+    <Value is="3" text="$(kind.network)" />
+    <Value is="4" text="$(kind.batch)" />
+    <Value is="5" text="$(kind.service)" />
+    <Value is="7" text="$(kind.unlock)" />
+    <Value is="8" text="$(kind.cleartext)" />
+    <Value is="9" text="$(kind.newcredentials)" />
+    <Value is="10" text="$(kind.remote)" />
+    <Value is="11" text="$(kind.cached)" />
+  </Field>
+  <!-- Why a sign-in failed. Status is the reason; SubStatus says more when there is more to
+       say (which of the name and the password was wrong), and is 0 when there is not. -->
+  <Field name="Reason" data="Status" as="ntstatus">
+    <Value is="0xC000006D" text="$(reason.credentials)" />
+    <Value is="0xC0000234" text="$(reason.locked)" />
+    <Value is="0xC0000072" text="$(reason.disabled)" />
+    <Value is="0xC0000193" text="$(reason.expired)" />
+    <Value is="0xC0000071" text="$(reason.password.expired)" />
+    <Value is="0xC0000224" text="$(reason.password.change)" />
+    <Value is="0xC000006E" text="$(reason.restricted)" />
+    <Value is="0xC000006F" text="$(reason.hours)" />
+    <Value is="0xC0000070" text="$(reason.workstation)" />
+    <Value is="0xC000015B" text="$(reason.kind)" />
+  </Field>
+  <Field name="Detail" data="SubStatus" as="ntstatus">
+    <Value is="0" text="$(detail.none)" />
+    <Value is="0xC0000064" text="$(detail.nouser)" />
+    <Value is="0xC000006A" text="$(detail.password)" />
+    <Value is="0xC0000234" text="$(reason.locked)" />
+    <Value is="0xC0000072" text="$(reason.disabled)" />
+    <Value is="0xC0000193" text="$(reason.expired)" />
+    <Value is="0xC0000071" text="$(reason.password.expired)" />
+    <Value is="0xC0000224" text="$(reason.password.change)" />
+    <Value is="0xC000006F" text="$(reason.hours)" />
+    <Value is="0xC0000070" text="$(reason.workstation)" />
+  </Field>
+  <Field name="Source" data="IpAddress" />
+  <Field name="Workstation" data="WorkstationName" />
+  <Field name="Process" data="ProcessName" />
+  <Field name="Step" of="EventID">
+    <Value is="4624" text="$(step.signin)" tone="good" />
+    <Value is="4625" text="$(step.failed)" tone="bad" />
+    <Value is="4740" text="$(step.locked)" tone="bad" />
+    <Value is="4767" text="$(step.unlocked)" />
+    <Value is="4720" text="$(step.created)" />
+    <Value is="4722" text="$(step.enabled)" />
+    <Value is="4723" text="$(step.password.changed)" />
+    <Value is="4724" text="$(step.password.reset)" />
+    <Value is="4725" text="$(step.disabled)" />
+    <Value is="4726" text="$(step.deleted)" />
+    <Value is="4728, 4732, 4756" text="$(step.member)" />
+  </Field>
+
+  <Groups name="FailedAccounts" of="events" by="Account" where="EventID = 4625">
+    <Count name="Failures" />
+    <Distinct name="Sources" field="Source" />
+    <Last name="LastReason" field="Reason" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+  <Groups name="SignedIn" of="events" by="Account" where="EventID = 4624">
+    <Count name="SignIns" />
+    <Distinct name="Kinds" field="Kind" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(signins)" count="events" where="EventID = 4624" />
+      <Tile label="$(failed)" count="events" where="EventID = 4625" />
+      <Tile label="$(lockouts)" count="events" where="EventID = 4740" />
+      <Tile label="$(changes)" count="events" where="EventID >= 4720 and EventID != 4740" />
+    </Tiles>
+    <Section label="$(section.failed)" />
+    <!-- Failed sign-ins over time: a burst is someone guessing. -->
+    <Chart of="events" where="EventID = 4625" title="$(chart.failed)" />
+    <!-- The accounts that failed most first. -->
+    <Table of="FailedAccounts" sort="Failures desc">
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Failures" label="$(failed)" />
+      <Column field="Sources" label="$(col.sources)" />
+      <Column field="LastReason" label="$(col.reason)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <!-- An account opens to its failed sign-ins, newest first. -->
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Kind" />
+        <Column field="Reason" />
+        <Column field="Detail" />
+        <Column field="Source" />
+        <Column field="Workstation" />
+        <Column field="Process" />
+      </Row>
+    </Table>
+    <Section label="$(section.signins)" />
+    <Table of="SignedIn" sort="LastSeen desc">
+      <Column field="Account" label="$(col.account)" />
+      <Column field="SignIns" label="$(signins)" />
+      <Column field="Kinds" label="$(col.kinds)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <!-- An account opens to its sign-ins, newest first. -->
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Kind" />
+        <Column field="Source" />
+        <Column field="Process" />
+      </Row>
+    </Table>
+    <Section label="$(section.changes)" />
+    <!-- What was done to accounts and groups, and by whom, newest first. -->
+    <Table of="events" sort="Time desc" where="EventID >= 4720">
+      <Column field="Time" label="$(col.time)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Member" label="$(col.member)" />
+      <Column field="By" label="$(col.by)" />
+    </Table>
+  </Page>
+</Visualisation>
