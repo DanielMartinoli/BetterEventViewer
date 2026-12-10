@@ -31,7 +31,7 @@ BetterEventViewer runs on Windows 11, on x64 and Arm PCs.
 
 **Microsoft Store**:
 
-<a href="https://get.microsoft.com/installer/download/9nvrnq4jn7pd?referrer=appbadge" target="_self">
+<a href="https://apps.microsoft.com/detail/9nvrnq4jn7pd?referrer=appbadge&mode=full" target="_blank" rel="noopener noreferrer">
 	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft"/>
 </a>
 
