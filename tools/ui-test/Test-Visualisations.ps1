@@ -63,13 +63,26 @@ function Wait-Until([scriptblock]$done, [int]$seconds = 15) {
     $false
 }
 function Key([int]$vk) { Send-AppKey -Vk $vk; Start-Sleep -Milliseconds 500 }
+# Types into the search box. A missing box is one failed check, not the end of the run.
+function Search([string]$text) {
+    if (-not (Element 'SearchBox')) { Check $false 'the search box is there'; return $false }
+    Set-UiValue -Id SearchBox -Value $text
+    $true
+}
 
 # Settings files of the test's own: the app's defaults, a light theme, a narrow window.
 $data = Join-Path $env:LOCALAPPDATA 'BetterEventViewer'
 New-Item -ItemType Directory -Force $data | Out-Null
-Set-Content (Join-Path $data 'settings-Visual.ini') "WindowSize=1500x1000`nTheme=Dark"
-Set-Content (Join-Path $data 'settings-VisualLight.ini') "WindowSize=1500x1000`nTheme=Light"
-Set-Content (Join-Path $data 'settings-VisualNarrow.ini') "WindowSize=620x900`nTheme=Dark`nTreePane=0"
+# The sizes are in DIPs, as the app's layouts are (the search box folds into a button below 800):
+# the setting is in pixels, so they are scaled to this PC's display. (UiTest makes this process
+# DPI-aware, so the DPI read here is the display's.)
+$screen = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+$scale = $screen.DpiX / 96
+$screen.Dispose()
+function Size([int]$width, [int]$height) { '{0}x{1}' -f [int]($width * $scale), [int]($height * $scale) }
+Set-Content (Join-Path $data 'settings-Visual.ini') "WindowSize=$(Size 1500 1000)`nTheme=Dark"
+Set-Content (Join-Path $data 'settings-VisualLight.ini') "WindowSize=$(Size 1500 1000)`nTheme=Light"
+Set-Content (Join-Path $data 'settings-VisualNarrow.ini') "WindowSize=$(Size 620 900)`nTheme=Dark`nTreePane=0"
 
 function Test-Sample($sample, [string]$language, [string]$settings) {
     $script:run = "$($sample.Log) $language $settings".Trim() -replace '\s+', ' '
@@ -198,21 +211,20 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     # The level chips are the event list's: a visualisation's rows are not events of one level.
     $chips = { @(1..5 | Where-Object { Element "Chip$_" }).Count }
     Check ((& $chips) -eq 0) 'the level chips are hidden on a visualisation'
-    if ($settings -ne 'VisualNarrow') {
-        # The search box narrows the visualisation: its rows, and the tiles that count them.
-        $all = (Rows $list).Count
-        Set-UiValue -Id SearchBox -Value 'no-such-thing-anywhere'
+    # The search box narrows the visualisation: its rows, and the tiles that count them.
+    $all = (Rows $list).Count
+    if ($settings -ne 'VisualNarrow' -and (Search 'no-such-thing-anywhere')) {
         Check (Wait-Until { (Rows $list).Count -eq 0 -and -not (Element "VT$($sample.Tiles)_0") } 8) 'a search that matches nothing leaves no page'
         Check ((Name 'VInfo') -match '\b0\b') "and the tab says nothing matches ('$(Name 'VInfo')')"
         if ($sample.Search) {
-            Set-UiValue -Id SearchBox -Value $sample.Search
+            Search $sample.Search | Out-Null
             Check (Wait-Until { (Rows $list).Count -eq $sample.Found } 8) "searching for '$($sample.Search)' leaves $($sample.Found) of the $all rows (it leaves $((Rows $list).Count))"
             $tile = Name "VT$($sample.Tiles)_0"
             Check ($tile -match "\b$($sample.Found)$") "and the first tile counts them ('$tile')"
             Key 0x0D   # Enter in the box: nothing to go to, and nothing breaks
             Check ((Selected (Element 'VTab1')) -and (Rows $list).Count -eq $sample.Found) 'Enter leaves the visualisation as it is'
         }
-        Set-UiValue -Id SearchBox -Value ''
+        Search '' | Out-Null
         Check (Wait-Until { (Rows $list).Count -eq $all } 8) "an empty search shows all $all rows again (it shows $((Rows $list).Count))"
     }
 
