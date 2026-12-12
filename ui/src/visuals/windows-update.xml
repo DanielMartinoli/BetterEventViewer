@@ -1,0 +1,77 @@
+<!-- Windows Update: what was installed, what failed and why. Windows Update writes to two
+     logs: its own (checks and downloads) and System (installations). This reads both, each
+     where it is open. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-WindowsUpdateClient/Operational" />
+  <AppliesTo channel="System" />
+
+  <!-- In System: 44 a download is started, 43 an installation is started, then 19 (it
+       succeeded) or 20 (it failed, with the error). In Windows Update's own log: 26 a check
+       found updates, 25 a check failed, 41 an update was downloaded, 31 a download failed.
+       Apps from the Store are updates too: their titles start with the Store's product ID.
+       Only Windows Update's events are read: System holds every other component's too. -->
+  <Events ids="19,20,25,26,31,41,43,44" providers="Microsoft-Windows-WindowsUpdateClient" last="30d" />
+
+  <Field name="Update" data="updateTitle" />
+  <Field name="UpdateId" data="updateGuid" as="guid" />
+  <Field name="Error" data="errorCode" as="hresult">
+    <Value is="0" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Found" data="updateCount" as="number" />
+  <Field name="Step" of="EventID">
+    <Value is="26" text="$(step.checked)" />
+    <Value is="25" text="$(step.check.failed)" tone="bad" />
+    <Value is="44" text="$(step.download.started)" />
+    <Value is="41" text="$(step.downloaded)" />
+    <Value is="31" text="$(step.download.failed)" tone="bad" />
+    <Value is="43" text="$(step.install.started)" />
+    <Value is="19" text="$(step.installed)" tone="good" />
+    <Value is="20" text="$(step.install.failed)" tone="bad" />
+  </Field>
+
+  <!-- An installation: from 43 to the 19 or 20 for the same update. Its outcome is its last
+       event's; one with no end yet is still going on, or was cut short by a restart. -->
+  <Spans name="Installs" start="43" end="19,20" key="UpdateId" tone="Step" />
+
+  <Groups name="Updates" of="Installs" by="Update">
+    <Count name="Installs" />
+    <Count name="Failed" tone="bad" />
+    <Last name="LastTry" field="Start" />
+    <Last name="LastError" field="Error" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(installed)" count="events" where="EventID = 19" />
+      <Tile label="$(failed.installs)" count="events" where="EventID = 20" tone="bad" />
+      <Tile label="$(failed.downloads)" count="events" where="EventID = 31" tone="bad" />
+      <Tile label="$(failed.checks)" count="events" where="EventID = 25" tone="bad" />
+    </Tiles>
+    <!-- Installations over time, the failed ones in their own colour. -->
+    <Chart of="Installs" title="$(chart.installs)" />
+    <!-- Updates that failed to install first, then the newest. -->
+    <Table of="Updates" sort="Failed desc, LastTry desc">
+      <Column field="Update" label="$(col.update)" />
+      <Column field="Installs" label="$(col.installs)" />
+      <Column field="Failed" label="$(col.failed)" />
+      <Column field="LastTry" label="$(col.last)" />
+      <Column field="LastError" label="$(col.error)" />
+      <!-- An update opens to its installations, newest first. -->
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Step" />
+        <Column field="Duration" />
+        <Column field="Error" />
+      </Row>
+    </Table>
+    <Section label="$(section.problems)" />
+    <!-- Every check, download and installation that failed, newest first. -->
+    <Table of="events" sort="Time desc" where="Level > 0 and Level < 3">
+      <Column field="Time" label="$(col.time)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Update" label="$(col.update)" />
+      <Column field="Error" label="$(col.error)" />
+    </Table>
+  </Page>
+</Visualisation>

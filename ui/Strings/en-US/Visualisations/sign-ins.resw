@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Sign-ins and accounts" visualisation (ui/src/visuals/sign-ins.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\sign-ins.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>Sign-ins and accounts</value></data>
+  <data name="signins" xml:space="preserve"><value>Sign-ins</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed sign-ins</value></data>
+  <data name="lockouts" xml:space="preserve"><value>Lockouts</value></data>
+  <data name="changes" xml:space="preserve"><value>Account changes</value></data>
+  <data name="section.failed" xml:space="preserve"><value>Failed sign-ins</value></data>
+  <data name="section.signins" xml:space="preserve"><value>Who signed in</value></data>
+  <data name="section.changes" xml:space="preserve"><value>Changes to accounts and groups</value></data>
+  <data name="chart.failed" xml:space="preserve"><value>Failed sign-ins</value></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value></data>
+  <data name="col.sources" xml:space="preserve"><value>Sources</value></data>
+  <data name="col.reason" xml:space="preserve"><value>Last reason</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last seen</value></data>
+  <data name="col.kinds" xml:space="preserve"><value>Kinds of sign-in</value></data>
+  <data name="col.what" xml:space="preserve"><value>What happened</value></data>
+  <data name="col.member" xml:space="preserve"><value>Member</value></data>
+  <data name="col.by" xml:space="preserve"><value>By</value></data>
+  <data name="kind.interactive" xml:space="preserve"><value>At this PC</value></data>
+  <data name="kind.network" xml:space="preserve"><value>Over the network</value></data>
+  <data name="kind.batch" xml:space="preserve"><value>Scheduled task</value></data>
+  <data name="kind.service" xml:space="preserve"><value>Service</value></data>
+  <data name="kind.unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="kind.cleartext" xml:space="preserve"><value>Over the network, password in clear text</value></data>
+  <data name="kind.newcredentials" xml:space="preserve"><value>Run as another account</value></data>
+  <data name="kind.remote" xml:space="preserve"><value>Remote Desktop</value></data>
+  <data name="kind.cached" xml:space="preserve"><value>At this PC, offline</value></data>
+  <data name="reason.locked" xml:space="preserve"><value>Account locked out</value></data>
+  <data name="reason.disabled" xml:space="preserve"><value>Account disabled</value></data>
+  <data name="reason.expired" xml:space="preserve"><value>Account expired</value></data>
+  <data name="reason.password.expired" xml:space="preserve"><value>Password expired</value></data>
+  <data name="reason.hours" xml:space="preserve"><value>Outside allowed hours</value></data>
+  <data name="reason.workstation" xml:space="preserve"><value>Not allowed from this computer</value></data>
+  <data name="step.signin" xml:space="preserve"><value>Signed in</value></data>
+  <data name="step.failed" xml:space="preserve"><value>Sign-in failed</value></data>
+  <data name="step.locked" xml:space="preserve"><value>Locked out</value></data>
+  <data name="step.unlocked" xml:space="preserve"><value>Unlocked</value></data>
+  <data name="step.created" xml:space="preserve"><value>Account created</value></data>
+  <data name="step.enabled" xml:space="preserve"><value>Account enabled</value></data>
+  <data name="step.password.changed" xml:space="preserve"><value>Password change attempted</value></data>
+  <data name="step.password.reset" xml:space="preserve"><value>Password reset attempted</value></data>
+  <data name="step.disabled" xml:space="preserve"><value>Account disabled</value></data>
+  <data name="step.deleted" xml:space="preserve"><value>Account deleted</value></data>
+  <data name="step.member" xml:space="preserve"><value>Member added to group</value></data>
+  <data name="reason.credentials" xml:space="preserve"><value>Wrong account name or password</value></data>
+  <data name="reason.password.expired" xml:space="preserve"><value>Password expired</value></data>
+  <data name="reason.password.change" xml:space="preserve"><value>Password must be changed first</value></data>
+  <data name="reason.restricted" xml:space="preserve"><value>Not allowed by an account restriction</value></data>
+  <data name="reason.kind" xml:space="preserve"><value>This kind of sign-in is not allowed for the account</value></data>
+  <data name="detail.none" xml:space="preserve"><value>-</value></data>
+  <data name="detail.nouser" xml:space="preserve"><value>No such account</value></data>
+  <data name="detail.password" xml:space="preserve"><value>Wrong password</value></data>
+</root>

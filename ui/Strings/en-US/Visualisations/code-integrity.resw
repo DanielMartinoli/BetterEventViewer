@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Code Integrity blocks" visualisation (ui/src/visuals/code-integrity.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\code-integrity.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>Code Integrity blocks</value></data>
+  <data name="files" xml:space="preserve"><value>Files</value></data>
+  <data name="events" xml:space="preserve"><value>Events</value></data>
+  <data name="blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="chart.blocks" xml:space="preserve"><value>Blocked and audited</value></data>
+  <data name="col.file" xml:space="preserve"><value>File</value></data>
+  <data name="col.process" xml:space="preserve"><value>Loaded by</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last seen</value></data>
+  <data name="outcome.blocked" xml:space="preserve"><value>Blocked</value></data>
+  <data name="outcome.audited" xml:space="preserve"><value>Audited: would be blocked</value></data>
+  <data name="outcome.revoked" xml:space="preserve"><value>Blocked: revoked</value></data>
+  <data name="level.unsigned" xml:space="preserve"><value>Unsigned</value></data>
+  <data name="level.enterprise" xml:space="preserve"><value>Enterprise</value></data>
+  <data name="level.authenticode" xml:space="preserve"><value>Authenticode</value></data>
+  <data name="level.store" xml:space="preserve"><value>Store</value></data>
+  <data name="level.antimalware" xml:space="preserve"><value>Antimalware</value></data>
+  <data name="level.microsoft" xml:space="preserve"><value>Microsoft</value></data>
+  <data name="level.windows" xml:space="preserve"><value>Windows</value></data>
+  <data name="level.tcb" xml:space="preserve"><value>Windows TCB</value></data>
+</root>

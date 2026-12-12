@@ -1,0 +1,88 @@
+<!-- Code Integrity blocks: the files Windows refused to load, or would have, grouped by
+     file. The Code Integrity log also records every policy that is loaded and refreshed,
+     hundreds of events that hide the few that matter. See docs/VISUALISATIONS.md for the
+     format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-CodeIntegrity/Operational" />
+
+  <!-- Blocked: 3077 by an App Control policy, 3033 a file that did not meet the signing
+       level its process requires, 3004 a file whose hash is in no catalog, 3023 a driver
+       Microsoft revoked, 3036 a file whose certificate was revoked. Audited (loaded, but an
+       enforced policy would have blocked it): 3076 and 3034.
+       3089 follows each of them with the file's signature, one per signature; it has the
+       same activity ID. -->
+  <Events ids="3004,3023,3033,3034,3036,3076,3077,3089" last="30d" />
+
+  <!-- (Newer events name their data in words, older ones as buffers.) -->
+  <Field name="File" data="File Name, FileNameBuffer" />
+  <Field name="Process" data="Process Name, ProcessNameBuffer" />
+  <Field name="Required" data="Requested Signing Level, RequestedPolicy, RequestedSigningLevel" as="number">
+    <Value is="1" text="$(level.unsigned)" />
+    <Value is="2" text="$(level.enterprise)" />
+    <Value is="4" text="$(level.authenticode)" />
+    <Value is="6" text="$(level.store)" />
+    <Value is="7" text="$(level.antimalware)" />
+    <Value is="8" text="$(level.microsoft)" />
+    <Value is="12" text="$(level.windows)" />
+    <Value is="14" text="$(level.tcb)" />
+  </Field>
+  <Field name="Found" data="Validated Signing Level, ValidatedPolicy" as="number">
+    <Value is="1" text="$(level.unsigned)" />
+    <Value is="2" text="$(level.enterprise)" />
+    <Value is="4" text="$(level.authenticode)" />
+    <Value is="6" text="$(level.store)" />
+    <Value is="7" text="$(level.antimalware)" />
+    <Value is="8" text="$(level.microsoft)" />
+    <Value is="12" text="$(level.windows)" />
+    <Value is="14" text="$(level.tcb)" />
+  </Field>
+  <Field name="Policy" data="PolicyName" />
+  <Field name="Publisher" data="PublisherName" />
+  <Field name="Issuer" data="IssuerName" />
+  <!-- What happened, for every event but the signature's, which then leaves it to the
+       block it belongs to. -->
+  <Field name="Outcome" of="EventID" ids="3004,3023,3033,3034,3036,3076,3077">
+    <Value is="3034, 3076" text="$(outcome.audited)" tone="warning" />
+    <Value is="3023, 3036" text="$(outcome.revoked)" tone="bad" />
+    <Otherwise text="$(outcome.blocked)" tone="bad" />
+  </Field>
+
+  <!-- A block and its signature: from the block to the first 3089 with its activity ID.
+       The file comes from the block, the publisher from the signature. -->
+  <Spans name="Blocks" start="3004,3023,3033,3034,3036,3076,3077" end="3089" key="ActivityID" tone="Outcome" />
+
+  <Groups name="Files" of="Blocks" by="File">
+    <Count name="Events" />
+    <Count name="Blocked" tone="bad" />
+    <Last name="By" field="Process" />
+    <Last name="LastSeen" field="Start" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(files)" count="Files" />
+      <Tile label="$(events)" count="Blocks" />
+      <Tile label="$(blocked)" count="Blocks" tone="bad" />
+    </Tiles>
+    <!-- Blocks over time, apart from what was only audited. -->
+    <Chart of="Blocks" title="$(chart.blocks)" />
+    <!-- Files that were blocked first, then the ones seen most. -->
+    <Table of="Files" sort="Blocked desc, Events desc">
+      <Column field="File" label="$(col.file)" />
+      <Column field="Blocked" label="$(blocked)" />
+      <Column field="Events" label="$(events)" />
+      <Column field="By" label="$(col.process)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <!-- A file opens to each time it was stopped, newest first. -->
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Outcome" />
+        <Column field="Process" />
+        <Column field="Required" />
+        <Column field="Found" />
+        <Column field="Publisher" />
+        <Column field="Policy" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

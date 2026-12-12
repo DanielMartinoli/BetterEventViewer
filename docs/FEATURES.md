@@ -87,6 +87,19 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     Made from the log's documented events; not yet tried on a managed PC.
   - **Start-up and shutdown** (Diagnostics-Performance, which needs administrator rights): how long each took, as
     charts, and what Windows blamed for the slow ones.
+  - **Sign-ins and accounts** (the Security log, which needs administrator rights): who signed in and how, the
+    accounts whose sign-ins failed with why and from where, lockouts, and what was done to accounts and groups.
+    Tried on a sandbox's Security log, not yet on a domain's.
+  - **AppLocker blocks** (AppLocker's four logs): the files and packages that were blocked, or only audited, with
+    the rule and the account. Made from the log's documented events; not yet tried on a PC with AppLocker rules.
+  - **Code Integrity blocks**: the files Windows refused to load, or would have under an enforced policy, with the
+    process that loaded them, the signing level it required and the file's publisher.
+  - **Windows Update** (its own log for checks and downloads, System for installations): every update with its
+    installations, the ones that failed and the error, and the checks and downloads that failed.
+  - **Wi-Fi connections** (WLAN AutoConfig): every network with its connection attempts and why they failed, each
+    attempt's steps, and a timeline of the time spent on each network with why it ended.
+  - **Wired network sign-ins** (Wired AutoConfig): each 802.1X sign-in per adapter, with its result, and when the
+    cable was plugged in and pulled out. Made from the log's documented events; not yet tried on an 802.1X network.
 - **Level chips** with live counts: click to show one level, Ctrl+click to combine.
 - **Live updates**: new events appear at the top as they are logged (a pull subscription per view).
 - **Quick filters** from any event: only this Event ID, only this source, hide this Event ID.

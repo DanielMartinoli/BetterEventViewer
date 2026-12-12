@@ -1,0 +1,143 @@
+<#
+.SYNOPSIS
+    What the scripts in samples\ share. Each of them dot-sources this, after its parameters: it
+    needs $Out, the folder the samples go to.
+.DESCRIPTION
+    - Note: a line in $Out\log.txt and on the screen.
+    - Count-Events: how many events a saved log holds.
+    - Started-At: when this sandbox started, for a sample that keeps only the events since.
+    - New-AnyPowerSettings: settings for a scheduled task that starts on battery too.
+    - Open-Provider and Write-Event: for a log a sandbox cannot cause events in. They write
+      events under the provider's own identity, with the IDs, versions and values its manifest
+      declares, so Windows stores and formats them as it does the real ones.
+    - Save-Sample: saves the events this process wrote to some logs as one sample.
+#>
+$ErrorActionPreference = 'Continue'
+New-Item -ItemType Directory -Force $Out | Out-Null
+function Note($s) { Add-Content (Join-Path $Out 'log.txt') $s; Write-Host $s }
+function Count-Events($file) { @(Get-WinEvent -Path $file -ErrorAction SilentlyContinue).Count }
+function Pause([int]$ms) { Start-Sleep -Milliseconds $ms }
+
+# When this sandbox started, a little early to be sure of its first events, as a time for a
+# query. A log that also holds events from when the sandbox's image was made is saved from then.
+function Started-At {
+    (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.AddMinutes(-2).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.000Z')
+}
+
+# A task made with the default settings does not start on battery: it waits, queued. A sandbox
+# has the battery of the PC it runs on, so the tasks made here start whatever the power.
+function New-AnyPowerSettings { New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries }
+
+if (-not ('SampleProvider' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class SampleProvider {
+    [StructLayout(LayoutKind.Sequential)]
+    struct Descriptor { public ushort Id; public byte Version, Channel, Level, Opcode; public ushort Task; public ulong Keyword; }
+    [DllImport("advapi32.dll")] static extern int EventRegister(ref Guid provider, IntPtr callback, IntPtr context, out long handle);
+    [DllImport("advapi32.dll")] static extern int EventWriteTransfer(long handle, ref Descriptor d, IntPtr activity, IntPtr related, int count, IntPtr data);
+
+    public static long Open(Guid provider) {
+        long handle;
+        int e = EventRegister(ref provider, IntPtr.Zero, IntPtr.Zero, out handle);
+        if (e != 0) throw new System.ComponentModel.Win32Exception(e);
+        return handle;
+    }
+
+    // Writes one event: its descriptor as the manifest declares it, and each field's bytes.
+    public static int Write(long handle, ushort id, byte version, byte channel, byte level, byte opcode, ushort task, ulong keyword, Guid activity, byte[][] fields) {
+        Descriptor d = new Descriptor { Id = id, Version = version, Channel = channel, Level = level, Opcode = opcode, Task = task, Keyword = keyword };
+        GCHandle[] pins = new GCHandle[fields.Length];
+        IntPtr data = Marshal.AllocHGlobal(16 * Math.Max(fields.Length, 1));   // EVENT_DATA_DESCRIPTOR: pointer, size, reserved
+        IntPtr act = IntPtr.Zero;
+        try {
+            for (int i = 0; i < fields.Length; i++) {
+                pins[i] = GCHandle.Alloc(fields[i], GCHandleType.Pinned);
+                Marshal.WriteInt64(data, 16 * i, pins[i].AddrOfPinnedObject().ToInt64());
+                Marshal.WriteInt32(data, 16 * i + 8, fields[i].Length);
+                Marshal.WriteInt32(data, 16 * i + 12, 0);
+            }
+            if (activity != Guid.Empty) { act = Marshal.AllocHGlobal(16); Marshal.Copy(activity.ToByteArray(), 0, act, 16); }
+            return EventWriteTransfer(handle, ref d, act, IntPtr.Zero, fields.Length, fields.Length == 0 ? IntPtr.Zero : data);
+        } finally {
+            foreach (GCHandle p in pins) if (p.IsAllocated) p.Free();
+            Marshal.FreeHGlobal(data);
+            if (act != IntPtr.Zero) Marshal.FreeHGlobal(act);
+        }
+    }
+}
+'@
+}
+
+# A provider: its handle, and each event's descriptor and template from its manifest.
+function Open-Provider([string]$Name) {
+    $meta = Get-WinEvent -ListProvider $Name
+    [xml]$decl = (wevtutil gp $Name /ge:true /f:xml) -join "`n"
+    $p = @{ Name = $Name; Handle = [SampleProvider]::Open($meta.Id); Declared = @{}; Templates = @{} }
+    foreach ($e in $decl.provider.events.event) { $p.Declared["$($e.value)/$($e.version)"] = $e }
+    foreach ($e in $meta.Events) { $p.Templates["$($e.Id)/$($e.Version)"] = $e.Template }
+    $p
+}
+
+function Bytes-Of([string]$type, $v, [bool]$counted) {
+    switch ($type) {
+        'win:UnicodeString' { $s = [string]$v; if (-not $counted) { $s += "`0" }; return , [Text.Encoding]::Unicode.GetBytes($s) }
+        'win:AnsiString' { $s = [string]$v; if (-not $counted) { $s += "`0" }; return , [Text.Encoding]::ASCII.GetBytes($s) }
+        'win:GUID' { $g = if ($v) { [guid]$v } else { [guid]::Empty }; return , $g.ToByteArray() }
+        'win:SID' {
+            $sid = New-Object Security.Principal.SecurityIdentifier($(if ($v) { [string]$v } else { 'S-1-5-18' }))
+            $b = New-Object byte[] $sid.BinaryLength; $sid.GetBinaryForm($b, 0); return , $b
+        }
+        'win:Binary' { if ($null -eq $v) { return , (New-Object byte[] 0) }; return , [byte[]]$v }
+        'win:FILETIME' { $t = if ($v) { ([datetime]$v).ToFileTimeUtc() } else { 0 }; return , [BitConverter]::GetBytes([long]$t) }
+        'win:Boolean' { return , [BitConverter]::GetBytes([int][bool]$v) }
+        { $_ -in 'win:UInt8', 'win:Int8' } { return , [byte[]]@([byte]([int64]$v -band 0xFF)) }
+        { $_ -in 'win:UInt16', 'win:Int16', 'win:HexInt16' } { return , [BitConverter]::GetBytes([uint16]([int64]$v -band 0xFFFF)) }
+        { $_ -in 'win:UInt32', 'win:Int32', 'win:HexInt32' } { return , [BitConverter]::GetBytes([uint32]([int64]$v -band 0xFFFFFFFFL)) }
+        default { return , [BitConverter]::GetBytes([int64]$v) }   # 64-bit numbers and pointers
+    }
+}
+
+# Writes one event: the newest version of it the manifest declares, each value by its field's
+# name and as its template's type. A field not named is empty or 0; a field that counts the
+# next one (FileNameLength, "Hash Size") gets that count.
+function Write-Event($p, [int]$Id, [hashtable]$Values = @{}, [string]$Activity = '', [int]$Version = -1) {
+    $version = if ($Version -ge 0) { $Version } else { ($p.Declared.Keys | Where-Object { $_ -like "$Id/*" } | ForEach-Object { [int]($_ -split '/')[1] } | Measure-Object -Maximum).Maximum }
+    $e = $p.Declared["$Id/$version"]
+    if (-not $e) { Note "$($p.Name) declares no event $Id"; return }
+    $data = @(); $template = $p.Templates["$Id/$version"]
+    # An event with no fields may have no template, or one with none in it.
+    if ($template) { $data = @(([xml]$template).template.data | Where-Object { $_ }) }
+    $unknown = @($Values.Keys | Where-Object { $_ -notin @($data | ForEach-Object name) })
+    if ($unknown) { Note "$($p.Name) event ${Id}: no field $($unknown -join ', ')" }
+    $fields = New-Object 'byte[][]' $data.Count
+    for ($i = $data.Count - 1; $i -ge 0; $i--) {
+        $d = $data[$i]
+        $counted = [bool]$d.length
+        $v = $Values[$d.name]
+        # A count of the field after it: characters of a string, bytes of binary.
+        if ($null -eq $v -and $i + 1 -lt $data.Count -and $d.name -match '(Length|Size)$' -and $d.inType -match 'UInt') {
+            $next = $data[$i + 1]
+            if ($next.inType -match 'String') { $v = ([string]$Values[$next.name]).Length }
+            elseif ($next.inType -eq 'win:Binary') { $v = $fields[$i + 1].Length }
+        }
+        $fields[$i] = Bytes-Of $d.inType $v $counted
+    }
+    $activityId = if ($Activity) { [guid]$Activity } else { [guid]::Empty }
+    $failed = [SampleProvider]::Write($p.Handle, $Id, $version, [byte]$e.channel, [byte]$e.level, [byte]$e.opcode, [uint16]$e.task, [Convert]::ToUInt64($e.keywords, 16), $activityId, $fields)
+    if ($failed -ne 0) { Note "$($p.Name) event $Id not written: error $failed" }
+}
+
+# Saves what this process wrote to some logs as one sample, $Out\$file: its events only, and
+# of one provider only if one is named.
+function Save-Sample([string]$file, [string[]]$logs, [string]$provider = '') {
+    Start-Sleep -Seconds 3   # Windows stores events a moment after they are written
+    $select = "*[System[Execution[@ProcessID=$PID]]]"
+    if ($provider) { $select = "*[System[Provider[@Name='$provider'] and Execution[@ProcessID=$PID]]]" }
+    $query = "<QueryList><Query Id='0'>" + (($logs | ForEach-Object { "<Select Path='$_'>$select</Select>" }) -join '') + "</Query></QueryList>"
+    $queryFile = Join-Path $env:TEMP 'sample-query.xml'
+    Set-Content $queryFile $query -Encoding UTF8
+    wevtutil epl $queryFile "$Out\$file" /sq:true /ow:true
+    Note "${file}: $LASTEXITCODE, $(Count-Events "$Out\$file") events"
+}

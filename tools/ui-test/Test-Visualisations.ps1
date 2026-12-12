@@ -35,11 +35,17 @@ New-Item -ItemType Directory -Force $Pictures | Out-Null
 # over time has Counts: such a bar stands for no one event.
 $samples = @(@(
         @{ Log = 'dns'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true; Search = 'name.invalid'; Found = 1 }
-        @{ Log = 'capi2'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
+        @{ Log = 'certificates'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
         @{ Log = 'tasks'; Tiles = 0; Table = 1; Open = 0; Counted = $true; Search = 'id:101'; Found = 1 }
-        @{ Log = 'device-management-sync'; Tiles = 0; Bars = 1; Table = 2; Open = 1; Counted = $true }
+        @{ Log = 'device-sync'; Tiles = 0; Bars = 1; Table = 2; Open = 1; Counted = $true }
         @{ Log = 'group-policy'; Tiles = 0; Bars = 1; Table = 2; Open = $null; Counted = $true }
         @{ Log = 'boot'; Tiles = 0; Bars = 1; Table = 4; Open = $null; Counted = $true }
+        @{ Log = 'wlan'; Tiles = 0; Bars = 1; Table = 2; Open = 0; Counted = $true; Search = 'Example Guest'; Found = 1 }
+        @{ Log = 'wired'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'windows-update'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $false }
+        @{ Log = 'applocker'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'code-integrity'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'sign-ins'; Tiles = 0; Bars = 2; Counts = $true; Table = 3; Open = 0; Counted = $false }
     ) | Where-Object { -not $Only -or $Only -contains $_.Log })
 
 $script:failures = @()
@@ -165,11 +171,12 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
         Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -eq "VBar${item}_$last") 'a bar takes the keyboard focus'
         if (-not $sample.Counts) { Check (Wait-Until { (Name 'Title') -match '\d' } 8) "the preview pane shows the bar's event" }
         if ($last -gt 0) {
+            # Home and End go to the ends of the bar's own lane, which may hold only that bar.
+            # The newest bar is the last of its lane, so End comes back to it.
             Key 0x24   # Home
             Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -match "^VBar${item}_") 'Home stays among the bars'
-            $first = [System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId
             Key 0x23   # End
-            Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -ne $first) 'End goes to another bar'
+            Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -eq "VBar${item}_$last") 'End goes back to the newest bar'
             Key $close
             Check ([System.Windows.Automation.AutomationElement]::FocusedElement.Current.AutomationId -match "^VBar${item}_") 'the arrow keys stay among the bars'
         }

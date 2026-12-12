@@ -15,7 +15,9 @@ the definitions themselves are the examples (`dns.xml` is the fullest).
 - **Mistakes are build errors.** An unknown element or attribute, a field or row set that
   doesn't exist, a missing string: each fails `build.ps1 -Check` with the file and line.
 - **Sample logs** are made in Windows Sandbox (`tools\sandbox\run-sample-logs.ps1`), never
-  copied from a real PC.
+  copied from a real PC. A new definition gets a script that makes its sample,
+  `tools\sandbox\samples\<name>.ps1`, and a test over it in `core/tests/visuals.rs` (see
+  `tools/README.md`).
 - **Start with a comment** that says what the log records and which events matter.
 
 ## What goes where

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Wired network sign-ins" visualisation (ui/src/visuals/wired.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\wired.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+
+  <data name="name" xml:space="preserve"><value>Wired network sign-ins</value></data>
+  <data name="adapters" xml:space="preserve"><value>Adapters</value></data>
+  <data name="signins" xml:space="preserve"><value>Sign-ins</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="unplugged" xml:space="preserve"><value>Cable unplugged</value></data>
+  <data name="chart.signins" xml:space="preserve"><value>Sign-ins</value></data>
+  <data name="col.adapter" xml:space="preserve"><value>Adapter</value></data>
+  <data name="col.slowest" xml:space="preserve"><value>Slowest</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last attempt</value></data>
+  <data name="col.what" xml:space="preserve"><value>What happened</value></data>
+  <data name="section.cable" xml:space="preserve"><value>Cable</value></data>
+  <data name="step.plugged" xml:space="preserve"><value>Cable connected</value></data>
+  <data name="step.unplugged" xml:space="preserve"><value>Cable unplugged</value></data>
+  <data name="step.started" xml:space="preserve"><value>Sign-in started</value></data>
+  <data name="step.restarted" xml:space="preserve"><value>Sign-in restarted</value></data>
+  <data name="step.done" xml:space="preserve"><value>Signed in</value></data>
+  <data name="step.failed" xml:space="preserve"><value>Sign-in failed</value></data>
+  <data name="step.suspended" xml:space="preserve"><value>Sign-ins suspended</value></data>
+</root>
