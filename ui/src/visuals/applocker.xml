@@ -42,9 +42,9 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(files)" count="Files" />
+      <Tile label="$(files)" icon="file" count="Files" />
       <Tile label="$(blocked)" count="events" tone="bad" />
-      <Tile label="$(audited)" count="events" where="Level = 3" />
+      <Tile label="$(audited)" icon="eye" count="events" where="Level = 3" />
     </Tiles>
     <!-- Blocks over time, apart from what was only audited. -->
     <Chart of="events" title="$(chart.events)" />

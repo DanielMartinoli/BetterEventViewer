@@ -1,7 +1,7 @@
 //! What to draw, as plain data: a definition's page with its numbers and rows filled in from
 //! the events read. The app draws a model; nothing here knows about the UI.
 
-use super::definition::{Chart, Definition, Level, Show, Timeline, Tone};
+use super::definition::{Chart, Definition, Icon, Level, Show, Timeline, Tone};
 use super::event::{Cell, Context, Event};
 use super::rows::Rows;
 
@@ -13,6 +13,8 @@ pub struct TileModel {
     pub label: String,
     pub value: u64,
     pub tone: Option<Tone>,
+    /// The picture beside the label.
+    pub icon: Icon,
 }
 
 /// The event a row stands for, to show in the preview pane or go to in the event list.
@@ -104,7 +106,7 @@ pub fn build_with(def: &Definition, events: &[Event], capped: bool, ctx: &Contex
                                 seen.len()
                             }
                         };
-                        TileModel { label: t.label.text(translate), value: value as u64, tone: t.tone }
+                        TileModel { label: t.label.text(translate), value: value as u64, tone: t.tone, icon: t.icon }
                     })
                     .collect(),
             ),

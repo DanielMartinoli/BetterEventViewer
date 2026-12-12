@@ -18,7 +18,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use evtcore::visual::model::EventRef;
-use evtcore::visual::{self, Context, Definition, Item, Model, RowModel, TableModel, Tone, Value};
+use evtcore::visual::{self, Context, Definition, Icon, Item, Model, RowModel, TableModel, Tone, Value};
 use evtcore::{Origin, time};
 use windows::System::VirtualKey;
 use windows_core::{IInspectable, Interface};
@@ -40,7 +40,10 @@ pub(crate) const TAB_SPACING: f64 = 2.0;
 /// How far a row inside another is moved in.
 const INDENT: f64 = 18.0;
 /// The width a tile needs (at the standard text size): fewer fit on a line in a narrow tab.
-const TILE_WIDTH: f64 = 168.0;
+/// Its icon and padding take 86 of it.
+const TILE_WIDTH: f64 = 200.0;
+/// The widest a tile grows (at the standard text size).
+const TILE_WIDEST: f64 = 320.0;
 /// The width a chart needs to be read: two sit side by side in a tab twice as wide.
 const CHART_WIDTH: f64 = 340.0;
 /// The fewest rows' height a table is left (its headings and five rows): a page shorter
@@ -281,6 +284,35 @@ fn tone_glyph(tone: Tone) -> (&'static str, &'static str) {
         Tone::Bad => ("\u{E783}", "SystemFillColorCriticalBrush"),
         Tone::Critical => ("\u{EB90}", "SystemFillColorCriticalBrush"),
     }
+}
+
+/// A tile's icon and its brush: a tone's mark in the tone's colour, the others in the accent
+/// colour (Segoe Fluent Icons).
+fn icon_glyph(icon: Icon) -> (&'static str, &'static str) {
+    let glyph = match icon {
+        Icon::Tone(tone) => return tone_glyph(tone),
+        Icon::File => "\u{E8A5}",
+        Icon::List => "\u{E8FD}",
+        Icon::Eye => "\u{E890}",
+        Icon::Play => "\u{E768}",
+        Icon::Power => "\u{E7E8}",
+        Icon::Stopwatch => "\u{E916}",
+        Icon::Certificate => "\u{EB95}",
+        Icon::Checklist => "\u{E9D5}",
+        Icon::Sync => "\u{E895}",
+        Icon::Clipboard => "\u{EADF}",
+        Icon::Globe => "\u{E774}",
+        Icon::Search => "\u{E721}",
+        Icon::Key => "\u{E8D7}",
+        Icon::Lock => "\u{E72E}",
+        Icon::Person => "\u{E77B}",
+        Icon::Calendar => "\u{EC92}",
+        Icon::Ethernet => "\u{E839}",
+        Icon::EthernetOff => "\u{E8CD}",
+        Icon::Wifi => "\u{E701}",
+        Icon::Link => "\u{E71B}",
+    };
+    (glyph, "AccentTextFillColorPrimaryBrush")
 }
 
 const TONES: [Tone; 5] = [Tone::Good, Tone::Info, Tone::Warning, Tone::Bad, Tone::Critical];
@@ -795,40 +827,38 @@ impl Main {
                 Item::Chart(_) => format!(r#"<Grid x:Name="VChart{i}" {place} />"#),
                 Item::Tiles(tiles) => {
                     let per_line = per_line.min(tiles.len()).max(1);
-                    let columns = r#"<ColumnDefinition Width="*" />"#.repeat(per_line);
+                    // (The tiles share the tab's width, so that they line up with the cards
+                    // under them, up to a width: a few tiles in a wide tab stay at the start
+                    // of the line, as the WinUI Gallery's do, rather than stretch.)
+                    let column = format!(r#"<ColumnDefinition Width="*" MaxWidth="{:.0}" />"#, TILE_WIDEST * self.text_scale.get().max(1.0));
+                    let columns = column.repeat(per_line);
                     let lines = r#"<RowDefinition Height="Auto" />"#.repeat(tiles.len().div_ceil(per_line));
                     let cards: String = tiles
                         .iter()
                         .enumerate()
                         .map(|(n, t)| {
-                            let icon = t.tone.map_or(String::new(), |tone| {
-                                let (glyph, brush) = tone_glyph(tone);
-                                format!(
-                                    r#"<TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" AutomationProperties.AccessibilityView="Raw" />"#
-                                )
-                            });
+                            let (glyph, brush) = icon_glyph(t.icon);
+                            // (As the Overview's tiles: the number at the top, beside the icon,
+                            // so the numbers of a line line up however many lines a label takes.
+                            // The number is named with its label, so the two are read as one:
+                            // "Failed 2".)
                             format!(
-                                r#"<Grid Grid.Row="{line}" Grid.Column="{column}" Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}" BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}"
-                                         BorderThickness="1" CornerRadius="8" Padding="16,10,16,12" RowSpacing="2">
-                                    <!-- (The numbers line up along the bottom, however many lines a label takes.) -->
-                                    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                    <!-- (The number is named with its label, so the two are read as one: "Failed 2".) -->
-                                    <Grid ColumnSpacing="6">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                        {icon}
-                                        <TextBlock Grid.Column="1" Text="{label}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}"
+                                r#"<Grid Grid.Row="{line}" Grid.Column="{column}" Style="{{StaticResource Tile}}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    {icon}
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock x:Name="VT{i}_{n}" Style="{{StaticResource SubtitleTextBlockStyle}}" />
+                                        <TextBlock Text="{label}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}"
                                                    AutomationProperties.AccessibilityView="Raw" />
-                                    </Grid>
-                                    <TextBlock x:Name="VT{i}_{n}" Grid.Row="1" Style="{{StaticResource SubtitleTextBlockStyle}}" />
+                                    </StackPanel>
                                 </Grid>"#,
+                                icon = xaml::tile_icon(glyph, brush),
                                 line = n / per_line,
                                 column = n % per_line,
                                 label = esc(&t.label),
                             )
                         })
                         .collect();
-                    // (The tiles share the tab's width, so that they line up with the cards
-                    // under them.)
                     format!(
                         r#"<Grid {place} ColumnSpacing="8" RowSpacing="8">
                             <Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions><Grid.RowDefinitions>{lines}</Grid.RowDefinitions>{cards}</Grid>"#

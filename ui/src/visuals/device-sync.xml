@@ -34,7 +34,7 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(sessions)" count="Sessions" />
+      <Tile label="$(sessions)" icon="sync" count="Sessions" />
       <Tile label="$(failed)" count="Sessions" tone="bad" />
     </Tiles>
     <Timeline of="Sessions" lane="Server" label="Result" />

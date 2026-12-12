@@ -46,9 +46,9 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(starts)" count="events" where="EventID = 100" />
-      <Tile label="$(shutdowns)" count="events" where="EventID = 200" />
-      <Tile label="$(culprits)" count="Culprits" />
+      <Tile label="$(starts)" icon="play" count="events" where="EventID = 100" />
+      <Tile label="$(shutdowns)" icon="power" count="events" where="EventID = 200" />
+      <Tile label="$(culprits)" icon="stopwatch" count="Culprits" />
     </Tiles>
     <Chart of="events" where="EventID = 100" value="BootTime" title="$(chart.start)" />
     <Chart of="events" where="EventID = 200" value="ShutdownTime" title="$(chart.shutdown)" />

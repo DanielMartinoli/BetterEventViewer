@@ -38,8 +38,8 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(certificates)" count="Certificates" />
-      <Tile label="$(checks)" count="events" />
+      <Tile label="$(certificates)" icon="certificate" count="Certificates" />
+      <Tile label="$(checks)" icon="checklist" count="events" />
       <Tile label="$(failed)" count="events" tone="bad" />
     </Tiles>
     <!-- Certificates with failures first, then the most checked. -->

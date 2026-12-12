@@ -55,8 +55,8 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(networks)" count="Networks" />
-      <Tile label="$(attempts)" count="Attempts" />
+      <Tile label="$(networks)" icon="wifi" count="Networks" />
+      <Tile label="$(attempts)" icon="link" count="Attempts" />
       <Tile label="$(failed)" count="Attempts" tone="bad" />
     </Tiles>
     <!-- When this PC was on which network. -->

@@ -11,6 +11,8 @@
             <!-- A mark in the accent colour (as WinUI's accent fill): a selected tab's line, a chart's bars. -->
             <SolidColorBrush x:Key="MarkBrush" Color="{ThemeResource SystemAccentColorLight2}" />
             <!-- Behind a value written over a chart's grid lines. -->
+            <!-- How strongly a tile's icon tints its square (xaml::tile_icon). -->
+            <x:Double x:Key="TileTintOpacity">0.15</x:Double>
             <SolidColorBrush x:Key="PlotLabelBackgroundBrush" Color="Transparent" />
             <!-- XML highlighting (xml_view.rs). -->
             <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FF808080" />
@@ -28,6 +30,7 @@
             <StaticResource x:Key="RowPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
             <SolidColorBrush x:Key="RowOutlineBrush" Color="Transparent" />
             <SolidColorBrush x:Key="MarkBrush" Color="{ThemeResource SystemAccentColorDark1}" />
+            <x:Double x:Key="TileTintOpacity">0.12</x:Double>
             <SolidColorBrush x:Key="PlotLabelBackgroundBrush" Color="Transparent" />
             <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FF800000" />
             <SolidColorBrush x:Key="XmlNameBrush" Color="#FF800000" />
@@ -49,6 +52,8 @@
             <SolidColorBrush x:Key="MarkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <!-- Grid lines are the full text colour here, so they would strike through a value. -->
             <SolidColorBrush x:Key="PlotLabelBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <!-- No tint: the system's colours only, so an icon's square is not drawn. -->
+            <x:Double x:Key="TileTintOpacity">0</x:Double>
             <!-- XML: the theme's text colour, values in its link colour, which it also keeps
                  readable on the window's background. -->
             <SolidColorBrush x:Key="XmlDelimiterBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -100,6 +105,17 @@
         <Setter Property="Padding" Value="14,4,10,4" />
         <Setter Property="MinHeight" Value="44" />
         <Setter Property="ColumnSpacing" Value="12" />
+    </Style>
+    <!-- A card: a number and what it counts, on the Overview and in visualisations, laid out
+         as the WinUI Gallery's tiles: an icon in a tinted square (xaml::tile_icon) in the first
+         column, the number (Subtitle) and its text in the second. -->
+    <Style x:Key="Tile" TargetType="Grid">
+        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="ColumnSpacing" Value="14" />
     </Style>
     <Style x:Key="Chip" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
         <Setter Property="Padding" Value="8,0,9,0" />

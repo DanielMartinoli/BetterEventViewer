@@ -10,7 +10,7 @@ pub mod event;
 pub mod model;
 pub mod rows;
 
-pub use definition::{Definition, Kind, Label, Tone};
+pub use definition::{Definition, Icon, Kind, Label, Tone};
 pub use event::{Cell, Context, Event, Value};
 pub use model::{
     BarModel, ChartModel, ColumnModel, Item, LaneModel, Model, RowModel, TableModel, TileModel, TimelineModel, build, build_with,

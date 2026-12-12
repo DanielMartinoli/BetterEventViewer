@@ -25,7 +25,7 @@ Everything the built-in Event Viewer does for logs, with the same names and file
   right (shorter, if the window is short; Settings greys out *Preview pane on the right* meanwhile, and says why), stepping aside only
   when there is no room below either (double-click an
   event for its properties; turning the pane on in Settings shows it anyway). A narrow preview pane lists the
-  event's fields one to a line. The Overview wraps its tiles (three or two to a line) and stacks the rows of its
+  event's fields one to a line. The Overview wraps its tiles (two or one to a line) and stacks the rows of its
   tables. Dialogs take the width the window has. The window has a minimum size.
 - **Filter Current Log** with every field of the original (Logged, levels, sources, Event IDs with ranges and
   exclusions, task category, keywords, user, computer) and an **XML** tab with *Edit query manually*.
