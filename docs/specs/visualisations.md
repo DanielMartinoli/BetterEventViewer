@@ -50,13 +50,17 @@ maintained by the people and agents who work on the app.
 
 ## What you see
 
-When the open log has one or more visualisations, the content area gets a tab strip. Logs with
-none look exactly as they do today.
+When the open log has one or more visualisations, it gets tabs, in the toolbar's row after the
+log's name. The Events tab carries the count of events the list shows ("15,809", or "56 of
+15,809" when a search or the level chips leave some out), which a log without tabs has beside
+its name. "Filtered" stays beside the tabs, as it goes for the visualisations too; what the view
+is doing (loading, reading messages, new events) is in the status bar, for every log. Logs with
+no visualisations look as they always have.
 
 ```
+  ⟳ ▶ ⧩ …   Microsoft-Windows-DNS-Client/Operational   [ Events 1,204 ]  [ DNS lookups ]
 ┌ Content ────────────────────────────────────────────────────┐
-│ [ Events ]  [ DNS lookups ]                      Last hour ▾ │
-├─────────────────────────────────────────────────────────────┤
+│                                                  Last hour ▾ │
 │  Names 212       Lookups 1,204       Failed 37               │
 │                                                              │
 │    Name                 Lookups  Failed  Slowest  Last       │
@@ -74,6 +78,11 @@ none look exactly as they do today.
 - **Tabs.** *Events* is first and is the list as it is now. Each visualisation's tab carries the
   definition's name. Tabs are the app's existing tab style (`xaml::wire_tabs`): one tab stop,
   arrow keys to switch.
+- **Narrow windows.** The log's name keeps its place. Tabs that do not fit go into the menu of a
+  **More tabs** button after the others, as NavigationView's do: the selected tab always stays in
+  the row, and choosing one from the menu brings it there. The arrow keys still go through every
+  tab. Before the tabs go, the level chips drop their counts; only when the selected tab alone
+  does not fit beside it is the name cut short (`header.rs`).
 - **Range.** A visualisation reads a span of time: the definition gives the default (such as the
   last hour), and a control on the tab changes it (last hour, 24 hours, 7 days, everything).
 - **Filter.** A visualisation reads the log through the filter set with Filter Current Log, so

@@ -14,6 +14,7 @@ mod commands;
 mod compact;
 mod details;
 mod dialogs;
+mod header;
 mod history;
 mod nav;
 mod overview;

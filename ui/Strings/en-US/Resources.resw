@@ -757,8 +757,11 @@ Change its settings in Properties, then use Retry.</value></data>
 
   <!-- Visualisations: another way to look at one log, in a tab beside its events (visual.rs).
        Each visualisation's own text is in Visualisations\<name>.resw. -->
-  <data name="visual.tabs" xml:space="preserve"><value>Ways to look at this log</value><comment>The screen reader name of the tabs above a log: Events, then its visualisations.</comment></data>
+  <data name="visual.tabs" xml:space="preserve"><value>Ways to look at this log</value><comment>The screen reader name of the tabs beside a log's name: Events, then its visualisations.</comment></data>
+  <data name="visual.tabs.more" xml:space="preserve"><value>More tabs</value><comment>The button after a log's tabs when the window has no room for them all: its menu has the others.</comment></data>
   <data name="visual.tab.events" xml:space="preserve"><value>Events</value><comment>The tab that shows the log's list of events.</comment></data>
+  <data name="visual.tab.events.count" xml:space="preserve"><value>{shown} of {n}</value><comment>Beside the name of the Events tab when a search or the level buttons leave out some of the log's events: how many the list shows, of how many loaded. (When it shows them all, the tab has the number alone.)</comment></data>
+  <data name="visual.tab.events.name" xml:space="preserve"><value>Events, {count}</value><comment>The screen reader name of the Events tab. {count} is how many events the list shows, such as "1,234 events" or "56 of 1,234 events".</comment></data>
   <data name="visual.range" xml:space="preserve"><value>Time range</value></data>
   <data name="visual.range.hour" xml:space="preserve"><value>Last hour</value></data>
   <data name="visual.range.day" xml:space="preserve"><value>Last 24 hours</value></data>

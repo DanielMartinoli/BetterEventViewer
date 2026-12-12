@@ -69,6 +69,8 @@ pub struct Main {
     pub progress: FrameworkElement,
 
     pub status_left: TextBlock,
+    /// What the open view is doing (update_view_info).
+    pub status_mid: TextBlock,
     pub status_right: TextBlock,
     pub status_bar: FrameworkElement,
 
@@ -77,6 +79,8 @@ pub struct Main {
     pub preview: Preview,
     pub overview: crate::overview::Overview,
     pub visual: crate::visual::Visual,
+    /// The toolbar's row, fitted to the room it has.
+    pub header: crate::header::Header,
 
     pub view: ViewState,
     pub system_dialog_open: Cell<bool>,
@@ -269,6 +273,7 @@ impl Main {
             content_message: find(&fe, "ContentMessage"),
             progress: find(&fe, "LoadProgress"),
             status_left: find(&fe, "StatusLeft"),
+            status_mid: find(&fe, "StatusMid"),
             status_right: find(&fe, "StatusRight"),
             status_bar: find(&fe, "StatusBar"),
             nav: Nav::new(&fe),
@@ -276,6 +281,7 @@ impl Main {
             preview: Preview::new()?,
             overview: crate::overview::Overview::new(&fe),
             visual: crate::visual::Visual::new(&fe),
+            header: crate::header::Header::new(&fe),
             view: ViewState {
                 tree_pane: Cell::new(settings::get_bool(settings::key::TREE_PANE, true)),
                 preview_pane: Cell::new(settings::get_bool(settings::key::PREVIEW_PANE, true)),
@@ -368,6 +374,7 @@ impl Main {
 
         self.wire_toolbar()?;
         self.wire_compact()?;
+        self.wire_header()?;
         self.wire_tree()?;
         self.wire_table()?;
         self.wire_preview();
@@ -712,7 +719,9 @@ impl Main {
     // -----------------------------------------------------------------------------------------
 
     fn track_focus(&self) {
-        for (pane, element) in [(0u8, &self.tree_card), (1, &self.content_card), (2, &self.preview_card)] {
+        // A log's tabs are in the toolbar's row, but are part of the content.
+        let tabs: FrameworkElement = find(&self.root, "ContentTabs");
+        for (pane, element) in [(0u8, &self.tree_card), (1, &self.content_card), (1, &tabs), (2, &self.preview_card)] {
             rt::keep(element.GotFocus(move |_, _| {
                 app().focus_pane.set(pane);
                 Ok(())
