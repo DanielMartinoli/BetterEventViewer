@@ -55,7 +55,7 @@ A definition reads top to bottom, each part building on the ones above it:
   </Groups>
   <Page>                      what is shown, top to bottom
     <Section label /> <Text text />
-    <Tiles> <Tile label count … /> </Tiles>
+    <Tiles> <Tile label icon count … /> </Tiles>
     <Timeline of … /> <Chart of … />
     <Table of sort where>
       <Column field label />
@@ -110,7 +110,7 @@ had to skip. All three carry the backup's `JobId`.
 
   <Page>
     <Tiles>
-      <Tile label="$(backups)" count="Backups" />
+      <Tile label="$(backups)" icon="sync" count="Backups" />
       <Tile label="$(failed)" count="Backups" tone="bad" />
     </Tiles>
     <Chart of="Backups" value="Duration" label="Folder" title="$(chart.duration)" />
@@ -340,6 +340,36 @@ A row of `Tile`s.
 A number with a label. `label` is its text and `count` the row set counted. With `tone`, only
 rows of that tone or worse (and the tile is drawn in that tone); with `distinct`, the number
 of different values of that field; with `where`, only the rows that pass.
+
+Every tile has an icon beside its label. `icon` names it: a tone (`good`, `info`, `warning`,
+`bad`, `critical`: that tone's mark, in its colour) or a picture of what is counted, drawn in
+the accent colour:
+
+| `icon` | Picture | For |
+| --- | --- | --- |
+| `file` | a document | files |
+| `list` | a bulleted list | events, entries |
+| `eye` | an eye | things watched or audited |
+| `play` | ▶ | starts, runs |
+| `power` | the power symbol | shutdowns |
+| `stopwatch` | a stopwatch | delays, slow things |
+| `certificate` | a certificate | certificates |
+| `checklist` | a ticked list | checks |
+| `sync` | two arrows in a circle | syncs |
+| `clipboard` | a ticked clipboard | policy or settings applied |
+| `globe` | a globe | names, places on the internet |
+| `search` | a magnifying glass | lookups |
+| `key` | a key | sign-ins |
+| `lock` | a padlock | lockouts |
+| `person` | a person | accounts |
+| `calendar` | a calendar with a clock | scheduled things |
+| `ethernet` | a computer with a network cable | network adapters |
+| `ethernet-off` | a network drive crossed out | a cable unplugged |
+| `wifi` | Wi-Fi waves | wireless networks |
+| `link` | a chain link | connections, attempts to connect |
+
+Left out, the tile has its `tone`'s mark; a tile with neither is a mistake. A tile can show a
+tone's mark without counting by tone (`icon="bad"` for failures picked out with `where`).
 
 ### `Timeline`
 

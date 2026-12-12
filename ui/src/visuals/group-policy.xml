@@ -62,7 +62,7 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(runs)" count="Runs" />
+      <Tile label="$(runs)" icon="clipboard" count="Runs" />
       <Tile label="$(failed)" count="Runs" tone="bad" />
     </Tiles>
     <!-- One lane for the computer's policy and one for users'. -->

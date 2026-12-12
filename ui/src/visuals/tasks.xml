@@ -56,8 +56,8 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(tasks)" count="Tasks" />
-      <Tile label="$(runs)" count="Runs" />
+      <Tile label="$(tasks)" icon="calendar" count="Tasks" />
+      <Tile label="$(runs)" icon="play" count="Runs" />
       <Tile label="$(failed)" count="Runs" tone="bad" />
     </Tiles>
     <!-- Tasks with failed runs first, then the ones that ran most. -->

@@ -60,8 +60,8 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(files)" count="Files" />
-      <Tile label="$(events)" count="Blocks" />
+      <Tile label="$(files)" icon="file" count="Files" />
+      <Tile label="$(events)" icon="list" count="Blocks" />
       <Tile label="$(blocked)" count="Blocks" tone="bad" />
     </Tiles>
     <!-- Blocks over time, apart from what was only audited. -->

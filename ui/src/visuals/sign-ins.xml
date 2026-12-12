@@ -87,10 +87,10 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(signins)" count="events" where="EventID = 4624" />
-      <Tile label="$(failed)" count="events" where="EventID = 4625" />
-      <Tile label="$(lockouts)" count="events" where="EventID = 4740" />
-      <Tile label="$(changes)" count="events" where="EventID >= 4720 and EventID != 4740" />
+      <Tile label="$(signins)" icon="key" count="events" where="EventID = 4624" />
+      <Tile label="$(failed)" icon="bad" count="events" where="EventID = 4625" />
+      <Tile label="$(lockouts)" icon="lock" count="events" where="EventID = 4740" />
+      <Tile label="$(changes)" icon="person" count="events" where="EventID >= 4720 and EventID != 4740" />
     </Tiles>
     <Section label="$(section.failed)" />
     <!-- Failed sign-ins over time: a burst is someone guessing. -->

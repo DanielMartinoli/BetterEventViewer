@@ -41,10 +41,10 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(adapters)" count="Adapters" />
-      <Tile label="$(signins)" count="SignIns" />
+      <Tile label="$(adapters)" icon="ethernet" count="Adapters" />
+      <Tile label="$(signins)" icon="key" count="SignIns" />
       <Tile label="$(failed)" count="SignIns" tone="bad" />
-      <Tile label="$(unplugged)" count="events" where="EventID = 15500" />
+      <Tile label="$(unplugged)" icon="ethernet-off" count="events" where="EventID = 15500" />
     </Tiles>
     <!-- Sign-ins over time, the failed ones in their own colour. -->
     <Chart of="SignIns" title="$(chart.signins)" />

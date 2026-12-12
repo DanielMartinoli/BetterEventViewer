@@ -47,12 +47,12 @@ pub struct Overview {
     layout: Cell<(usize, bool)>,
 }
 
-/// The Overview's widths (DIPs, at the standard text size): from `TILES_6` the six tiles
-/// are in one line, from `TILES_3` three to a line, from `TILES_2` two; and below `TABLES`
-/// the tables' rows are stacked (a table's columns no longer have room).
-const TILES_6: f64 = 950.0;
-const TILES_3: f64 = 520.0;
-const TILES_2: f64 = 300.0;
+/// The Overview's widths (DIPs, at the standard text size): from `TILES_3` the six tiles are
+/// three to a line, from `TILES_2` two, and one below (a tile needs about 230 for its icon
+/// beside its text); and below `TABLES` the tables' rows are stacked (a table's columns no
+/// longer have room).
+const TILES_3: f64 = 760.0;
+const TILES_2: f64 = 480.0;
 const TABLES: f64 = 780.0;
 
 /// A row of a table in a narrow page: its icon, its main text with a short text at the end
@@ -162,7 +162,7 @@ impl Overview {
             summary_version: Cell::new(0),
             top: RefCell::new(Vec::new()),
             data: RefCell::new(None),
-            layout: Cell::new((6, false)),
+            layout: Cell::new((3, false)),
         }
     }
 }
@@ -558,7 +558,6 @@ impl Main {
             return self.overview.layout.get();
         }
         let tiles = match width {
-            w if w >= TILES_6 => 6,
             w if w >= TILES_3 => 3,
             w if w >= TILES_2 => 2,
             _ => 1,
@@ -595,22 +594,20 @@ impl Main {
             let t = totals[class];
             let value = |k: usize| if summary.is_some() { strings::number(t[k]) } else { "…".into() };
             cards.push_str(&format!(
-                r#"<Border Grid.Row="{row}" Grid.Column="{column}" Background="{{ThemeResource CardBackgroundFillColorDefaultBrush}}" BorderBrush="{{ThemeResource CardStrokeColorDefaultBrush}}"
-                           BorderThickness="1" CornerRadius="6" Padding="12,10">
-                    <StackPanel Spacing="6">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" Foreground="{{ThemeResource {brush}}}" />
-                            <TextBlock Text="{name}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
-                        </StackPanel>
+                r#"<Grid Grid.Row="{row}" Grid.Column="{column}" Style="{{StaticResource Tile}}">
+                    <!-- (As a visualisation's tiles: the icon, and beside it the name, the week's number and the detail.) -->
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    {icon}
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{name}" Style="{{StaticResource BodyStrongTextBlockStyle}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
                         <!-- (One text, so that it wraps in a narrow tile and is read as one.) -->
-                        <TextBlock TextWrapping="Wrap"><Run Text="{week}" FontSize="22" FontWeight="SemiBold" /><Run Text=" " /><Run Text="$(overview.card.week)" FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" /></TextBlock>
+                        <TextBlock TextWrapping="Wrap"><Run Text="{week}" FontSize="20" FontWeight="SemiBold" /><Run Text=" " /><Run Text="$(overview.card.week)" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" /></TextBlock>
                         <TextBlock FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Text="{detail}" TextWrapping="Wrap" />
                     </StackPanel>
-                </Border>"#,
+                </Grid>"#,
                 row = i / tiles,
                 column = i % tiles,
-                glyph = esc(CLASS_GLYPHS[class]),
-                brush = CLASS_BRUSHES[class],
+                icon = xaml::tile_icon(CLASS_GLYPHS[class], CLASS_BRUSHES[class]),
                 name = esc(class_name(class)),
                 week = value(2),
                 detail = esc(&tr!("overview.card.detail", hour = value(0), day = value(1))),
@@ -710,8 +707,9 @@ impl Main {
                 </StackPanel>"#
             )
         };
-        // (Stacked rows have the time at the end of their first line while there is room.)
-        let stack = stacked.then_some(tiles >= 3);
+        // (Stacked rows have the time at the end of their first line while there is room: from
+        // two tiles to a line.)
+        let stack = stacked.then_some(tiles >= 2);
         let (shutdowns, crashes) = (self.shutdowns_section(history, stack), self.crashes_section(history, stack));
         let tile_columns = r#"<ColumnDefinition Width="*" />"#.repeat(tiles);
         let tile_rows = r#"<RowDefinition Height="Auto" />"#.repeat(6usize.div_ceil(tiles));

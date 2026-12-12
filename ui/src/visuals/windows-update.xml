@@ -43,7 +43,7 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(installed)" count="events" where="EventID = 19" />
+      <Tile label="$(installed)" icon="good" count="events" where="EventID = 19" />
       <Tile label="$(failed.installs)" count="events" where="EventID = 20" tone="bad" />
       <Tile label="$(failed.downloads)" count="events" where="EventID = 31" tone="bad" />
       <Tile label="$(failed.checks)" count="events" where="EventID = 25" tone="bad" />

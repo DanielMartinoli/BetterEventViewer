@@ -67,8 +67,8 @@
 
   <Page>
     <Tiles>
-      <Tile label="$(names)" count="Names" />
-      <Tile label="$(lookups)" count="Lookups" />
+      <Tile label="$(names)" icon="globe" count="Names" />
+      <Tile label="$(lookups)" icon="search" count="Lookups" />
       <Tile label="$(failed)" count="Lookups" tone="bad" />
     </Tiles>
     <!-- Lookups over time, the failed ones in their own colour: when it went wrong. -->

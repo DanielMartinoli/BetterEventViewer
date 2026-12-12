@@ -76,6 +76,80 @@ impl Tone {
     }
 }
 
+/// The picture beside a tile's label (`icon="…"`): a tone's mark, in the tone's colour, or a
+/// picture of what the tile counts. The app draws them (from Segoe Fluent Icons).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Icon {
+    Tone(Tone),
+    /// A document.
+    File,
+    /// A bulleted list: events, entries.
+    List,
+    /// An eye: watched, audited.
+    Eye,
+    /// ▶: started, run.
+    Play,
+    /// The power symbol: shut down.
+    Power,
+    /// A stopwatch: slow, delayed.
+    Stopwatch,
+    Certificate,
+    /// A list ticked off: checks, verifications.
+    Checklist,
+    /// Two arrows in a circle: syncs.
+    Sync,
+    /// A clipboard ticked off: settings or policy applied.
+    Clipboard,
+    /// A globe: names, places on the internet.
+    Globe,
+    /// A magnifying glass: lookups, searches.
+    Search,
+    /// A key: sign-ins.
+    Key,
+    /// A padlock: lockouts.
+    Lock,
+    /// A person: accounts.
+    Person,
+    /// A calendar with a clock: scheduled things.
+    Calendar,
+    /// A computer with a network cable: network adapters.
+    Ethernet,
+    /// A network drive crossed out: a cable unplugged, a connection lost.
+    EthernetOff,
+    Wifi,
+    /// A chain link: connections, attempts to connect.
+    Link,
+}
+
+impl Icon {
+    pub const NAMES: [(&'static str, Icon); 20] = [
+        ("file", Icon::File),
+        ("list", Icon::List),
+        ("eye", Icon::Eye),
+        ("play", Icon::Play),
+        ("power", Icon::Power),
+        ("stopwatch", Icon::Stopwatch),
+        ("certificate", Icon::Certificate),
+        ("checklist", Icon::Checklist),
+        ("sync", Icon::Sync),
+        ("clipboard", Icon::Clipboard),
+        ("globe", Icon::Globe),
+        ("search", Icon::Search),
+        ("key", Icon::Key),
+        ("lock", Icon::Lock),
+        ("person", Icon::Person),
+        ("calendar", Icon::Calendar),
+        ("ethernet", Icon::Ethernet),
+        ("ethernet-off", Icon::EthernetOff),
+        ("wifi", Icon::Wifi),
+        ("link", Icon::Link),
+    ];
+
+    fn read(s: &str) -> Option<Icon> {
+        Tone::read(s).map(Icon::Tone).or_else(|| Icon::NAMES.iter().find(|(name, _)| *name == s).map(|(_, icon)| *icon))
+    }
+}
+
 /// What a field's value is (`as="…"`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -274,6 +348,8 @@ pub struct Tile {
     pub count: String,
     /// Count only rows of this tone or worse.
     pub tone: Option<Tone>,
+    /// The picture beside the label: its own, or the mark of its tone.
+    pub icon: Icon,
     /// Count the different values of this field instead of rows.
     pub distinct: Option<String>,
     pub filter: Vec<Cond>,
@@ -464,6 +540,21 @@ impl Reader<'_> {
                 Some(t) => Ok(Some(t)),
                 None => self.err(e, format!("tone=\"{t}\" is not a tone (good, info, warning, bad, critical)")),
             },
+        }
+    }
+
+    /// A tile's picture: `icon="…"`, or the mark of the tone it counts. Every tile has one.
+    fn icon(&self, e: &Element, tone: Option<Tone>) -> Res<Icon> {
+        match (e.attr("icon"), tone) {
+            (Some(name), _) => match Icon::read(name) {
+                Some(icon) => Ok(icon),
+                None => {
+                    let names: Vec<&str> = Icon::NAMES.iter().map(|(n, _)| *n).collect();
+                    self.err(e, format!("icon=\"{name}\" is not an icon (a tone, or {})", names.join(", ")))
+                }
+            },
+            (None, Some(tone)) => Ok(Icon::Tone(tone)),
+            (None, None) => self.err(e, "<Tile> has no icon=\"…\" (nor a tone=\"…\", whose mark it would have)"),
         }
     }
 
@@ -831,9 +922,11 @@ impl Reader<'_> {
                         if let Some(d) = &distinct {
                             self.known(t, def, &count, std::slice::from_ref(d), "distinct")?;
                         }
+                        let tone = self.tone(t)?;
                         tiles.push(Tile {
                             label: Label::read(self.required(t, "label")?),
-                            tone: self.tone(t)?,
+                            icon: self.icon(t, tone)?,
+                            tone,
                             distinct,
                             filter: self.filter(t, def, &count)?,
                             count,
@@ -922,7 +1015,7 @@ pub const VOCABULARY: &[(&str, &[&str])] = &[
     ("Section", &["label"]),
     ("Text", &["text"]),
     ("Tiles", &[]),
-    ("Tile", &["label", "count", "tone", "distinct", "where"]),
+    ("Tile", &["label", "count", "tone", "icon", "distinct", "where"]),
     ("Timeline", &["of", "lane", "label", "where"]),
     ("Chart", &["of", "value", "label", "title", "where"]),
     ("Table", &["of", "sort", "where"]),

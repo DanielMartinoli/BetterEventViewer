@@ -50,7 +50,7 @@ const LOOKUPS: &str = r#"<Visualisation name="$(name)">
   </Groups>
   <Page>
     <Tiles>
-      <Tile label="$(names)" count="Names" />
+      <Tile label="$(names)" icon="globe" count="Names" />
       <Tile label="$(failed)" count="Lookups" tone="bad" />
     </Tiles>
     <Table of="Names" sort="Failed desc, Lookups desc">
@@ -296,9 +296,19 @@ fn mistakes_are_errors_with_their_line() {
             "open to nothing",
         ),
         (
-            "<Visualisation name=\"x\">\n<AppliesTo channel=\"a\" />\n<Page>\n<Tiles><Tile label=\"l\" count=\"events\" where=\"Level is 2\" /></Tiles></Page></Visualisation>",
+            "<Visualisation name=\"x\">\n<AppliesTo channel=\"a\" />\n<Page>\n<Tiles><Tile label=\"l\" icon=\"file\" count=\"events\" where=\"Level is 2\" /></Tiles></Page></Visualisation>",
             4,
             "not a comparison",
+        ),
+        (
+            "<Visualisation name=\"x\">\n<AppliesTo channel=\"a\" />\n<Page>\n<Tiles><Tile label=\"l\" count=\"events\" /></Tiles></Page></Visualisation>",
+            4,
+            "has no icon",
+        ),
+        (
+            "<Visualisation name=\"x\">\n<AppliesTo channel=\"a\" />\n<Page>\n<Tiles><Tile label=\"l\" icon=\"smile\" count=\"events\" /></Tiles></Page></Visualisation>",
+            4,
+            "icon=\"smile\" is not an icon",
         ),
         ("<Visualisation name=\"x\">\nPAGE</Visualisation>", 1, "for no log"),
         ("<Visualisation name=\"x\">\n<AppliesTo channel=\"a\" />\n</Visualisation>", 1, "shows nothing"),

@@ -167,8 +167,8 @@ A complete example, the DNS lookups case:
 
   <Page>
     <Tiles>
-      <Tile label="$(names)" count="Names" />
-      <Tile label="$(lookups)" count="Lookups" />
+      <Tile label="$(names)" icon="globe" count="Names" />
+      <Tile label="$(lookups)" icon="search" count="Lookups" />
       <Tile label="$(failed)" count="Lookups" tone="bad" />
     </Tiles>
     <!-- Lookups over time, the failed ones in their own colour: when it went wrong. -->
@@ -289,7 +289,7 @@ layout (as the Overview does today: tiles wrap, table rows stack).
 | Element | Shows |
 | --- | --- |
 | `Section label="…"` | A heading. |
-| `Tiles` / `Tile` | Numbers with labels: a count of a row set (optionally of one tone), or a distinct count. |
+| `Tiles` / `Tile` | Numbers with labels: a count of a row set (optionally of one tone), or a distinct count. Each has an icon: a picture of what it counts (`icon="…"`), or its tone's mark. |
 | `Table of="…"` / `Column` | Rows with columns, sortable, virtual like the event list. A `Row` inside it makes each row open to its detail rows (a group's members, a span's events), drawn with that `Row`'s columns. A `Row` may hold another, for a third level. |
 | `Timeline of="…" lane="…" label="…"` | Spans as bars (and single events as marks) on a time axis, one lane per value of `lane`, with a cap on lanes. |
 | `Chart of="…"` | Rows counted over time, as bars, each bar split by tone. The app picks the bar width from the range. |
@@ -603,9 +603,12 @@ How what was built differs from the sections above, which are kept as they were 
 - **Time range.** A saved log opens on "Any time": its events are as old as the file.
 - **Tables** are virtual lists of the visible rows, as the event list is. A table wider than
   the tab scrolls sideways, headings and rows together; rows are not stacked in a narrow
-  tab. Tiles wrap, and share the tab's width. A page taller than the tab scrolls; a page
-  with one table makes it as tall as the room left, with five rows at the least, so its rows
-  scroll and not the page.
+  tab. Tiles wrap, and share the tab's width up to 320 each (a few tiles in a wide tab stay at
+  the start of the line). They are laid out as the Overview's and the WinUI Gallery's (one
+  `Tile` style for both): an icon in a square tinted with its colour, and beside it the
+  number with its label under it. Every tile has an icon. A page taller than the tab scrolls;
+  a page with one table makes it as tall as the room left, with five rows at the least, so
+  its rows scroll and not the page.
 - **How timelines and charts look.** WinUI has no chart control, so they are built from its
   own parts: a card each, the type ramp's sizes, the accent colour for bars. Status colours
   are kept for what is wrong. On a timeline a bar with a warning or a failure has that

@@ -191,6 +191,19 @@ pub fn esc(s: &str) -> String {
     out
 }
 
+/// The icon at the start of a `Tile` (app_resources.xaml): a glyph in a square tinted with the
+/// glyph's own colour, as the WinUI Gallery's tiles have their pictures. Vertically, it is
+/// centred on a number and a line under it (Subtitle and Body, 48 high).
+pub fn tile_icon(glyph: &str, brush: &str) -> String {
+    format!(
+        r#"<Grid MinWidth="40" MinHeight="40" VerticalAlignment="Top" Margin="0,4,0,0">
+            <Grid Background="{{ThemeResource {brush}}}" Opacity="{{ThemeResource TileTintOpacity}}" CornerRadius="6" />
+            <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="20" Foreground="{{ThemeResource {brush}}}" />
+        </Grid>"#,
+        glyph = esc(glyph)
+    )
+}
+
 /// A data-bound row: XAML templates bind to its entries with `{Binding [Key]}`, and changes
 /// to entries update the bound elements.
 pub type Row = IObservableMap<HSTRING, IInspectable>;
