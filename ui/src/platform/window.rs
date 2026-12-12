@@ -42,3 +42,8 @@ pub fn ctrl_down() -> bool {
 pub fn shift_down() -> bool {
     key_down(windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_SHIFT)
 }
+
+/// True while Alt is held down (AltGr also reports Ctrl as down).
+pub fn alt_down() -> bool {
+    key_down(windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_MENU)
+}

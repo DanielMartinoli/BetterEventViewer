@@ -45,6 +45,9 @@
   <data name="key.left" xml:space="preserve"><value>Left</value><comment>The Left arrow key.</comment></data>
   <data name="key.right" xml:space="preserve"><value>Right</value><comment>The Right arrow key.</comment></data>
   <data name="key.menu" xml:space="preserve"><value>Menu key</value></data>
+  <data name="key.numplus" xml:space="preserve"><value>Num +</value><comment>The + key on the numeric keypad.</comment></data>
+  <data name="key.numminus" xml:space="preserve"><value>Num -</value><comment>The - key on the numeric keypad.</comment></data>
+  <data name="key.numstar" xml:space="preserve"><value>Num *</value><comment>The * key on the numeric keypad.</comment></data>
 
   <!-- Buttons -->
   <data name="button.ok" xml:space="preserve"><value>OK</value></data>
@@ -684,7 +687,9 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="help.key.next" xml:space="preserve"><value>Next result; {key1} or {key2} for the previous one</value></data>
   <data name="help.key.clear" xml:space="preserve"><value>Clear the search</value></data>
   <data name="help.key.filter" xml:space="preserve"><value>Filter Current Log</value></data>
-  <data name="help.key.findlog" xml:space="preserve"><value>Find a log in the tree</value></data>
+  <data name="help.key.findlog" xml:space="preserve"><value>Find a log in the tree (typing in the tree goes there too)</value></data>
+  <data name="help.key.expand" xml:space="preserve"><value>Expand or collapse the selected folder in the tree</value></data>
+  <data name="help.key.expandall" xml:space="preserve"><value>Expand every folder in the selected one</value></data>
   <data name="help.key.tree" xml:space="preserve"><value>Show or hide the log tree</value></data>
   <data name="help.key.panes" xml:space="preserve"><value>Move between the log tree, the event list, the preview and the search box</value></data>
   <data name="help.key.refresh" xml:space="preserve"><value>Refresh</value></data>

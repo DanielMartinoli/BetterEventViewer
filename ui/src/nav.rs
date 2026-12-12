@@ -1,6 +1,7 @@
 //! The log tree: Event Viewer's console tree (Custom Views, Windows Logs, Applications and
 //! Services Logs, Saved Logs), shown as a flat list of the visible nodes so expanding a
-//! folder of hundreds of logs is one list update. A search box filters it instantly.
+//! folder of hundreds of logs is one list update. A search box filters it instantly; typing
+//! in the tree goes there.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
@@ -15,10 +16,10 @@ use winui3::Microsoft::UI::Xaml::Controls::{Control, ListBox, TextBox};
 use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, Thickness};
 
 use crate::rt::{self, bbox, bstr, unbox_i64};
-use crate::settings;
 use crate::strings;
 use crate::window::{Main, app};
 use crate::xaml::{self, Row, find, visibility};
+use crate::{platform, settings};
 
 /// The local root node's key name. Keys are not display text: this one is kept as it was
 /// first written, so the folders saved as expanded still match.
@@ -35,6 +36,11 @@ fn chevron(expanded: bool) -> &'static str {
         (false, false) => CHEVRON_RIGHT,
         (false, true) => CHEVRON_LEFT,
     }
+}
+
+/// What the search box filters the tree by.
+fn search_query(search: &TextBox) -> String {
+    xaml::text_of(search).trim().to_lowercase()
 }
 
 #[derive(Clone, Debug)]
@@ -354,6 +360,12 @@ pub struct Nav {
     pub admin_events: RefCell<Option<Rc<Node>>>,
     pub custom_views: RefCell<Option<Rc<Node>>>,
     pub saved: RefCell<Option<Rc<Node>>>,
+    /// The character a numpad +, - or * the tree has used will also send: not typed.
+    numpad: Cell<u16>,
+    /// The first half of a character typed as two UTF-16 units, waiting for the second.
+    high: Cell<u16>,
+    /// The search the rows were last built for.
+    query: RefCell<String>,
 }
 
 impl Nav {
@@ -373,6 +385,9 @@ impl Nav {
             admin_events: RefCell::new(None),
             custom_views: RefCell::new(None),
             saved: RefCell::new(None),
+            numpad: Cell::new(0),
+            high: Cell::new(0),
+            query: RefCell::new(String::new()),
         }
     }
 
@@ -475,7 +490,12 @@ impl Main {
                     && let Some(node) = m.nav.node_from(&src)
                 {
                     match part.as_str() {
-                        "Chevron" => m.toggle_node(&node),
+                        // Pressing the row selected it; toggling replaces the rows, the focused
+                        // one too, so the focus goes back to it.
+                        "Chevron" => {
+                            m.toggle_node(&node);
+                            m.focus_tree();
+                        }
                         part => {
                             if let Some((action, ..)) = node.actions().get(if part == "Act1" { 0 } else { 1 })
                                 && action.enabled()
@@ -497,6 +517,7 @@ impl Main {
                     && node.has_children()
                 {
                     m.toggle_node(&node);
+                    m.focus_tree();
                 }
                 Ok(())
             })?
@@ -532,9 +553,24 @@ impl Main {
                 Ok(())
             })?
             .forget();
+        nav.list
+            .CharacterReceived(|_, args| {
+                if let Some(a) = args.as_ref()
+                    && app().tree_char(a.Character()?)
+                {
+                    a.SetHandled(true)?;
+                }
+                Ok(())
+            })?
+            .forget();
         nav.search
             .TextChanged(|_, _| {
-                app().rebuild_flat();
+                // Not when the rows already show this search (Esc rebuilt them at once):
+                // replacing them again would take the focus from the selected row.
+                let m = app();
+                if search_query(&m.nav.search) != *m.nav.query.borrow() {
+                    m.rebuild_flat();
+                }
                 Ok(())
             })?
             .forget();
@@ -545,6 +581,9 @@ impl Main {
                 match a.Key().unwrap_or_default() {
                     VirtualKey::Escape => {
                         let _ = m.nav.search.SetText(&HSTRING::new());
+                        // TextChanged comes later: the tree is rebuilt now, so the selected log,
+                        // which the search may have hidden, is there to take the focus.
+                        m.rebuild_flat();
                         m.focus_tree();
                         a.SetHandled(true)?;
                     }
@@ -566,18 +605,47 @@ impl Main {
     }
 
     fn tree_key(&self, e: &winui3::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs) {
+        let key = e.Key().unwrap_or_default();
+        // The numpad's +, - and * are the tree's, as in Event Viewer's tree; the character
+        // they also send is not typed into the search box (`tree_char`).
+        let numpad = match key {
+            VirtualKey::Add => '+',
+            VirtualKey::Subtract => '-',
+            VirtualKey::Multiply => '*',
+            _ => '\0',
+        };
+        self.nav.numpad.set(numpad as u16);
         let Some(node) = self.nav.selected() else { return };
         // The arrow that points into the tree opens a folder; the other one closes it. Which
         // is which follows the reading direction.
         let (open, close) = if strings::rtl() { (VirtualKey::Left, VirtualKey::Right) } else { (VirtualKey::Right, VirtualKey::Left) };
-        let key = e.Key().unwrap_or_default();
-        let handled = match key {
-            k if k == open && node.has_children() && !node.expanded() => {
+        let folder = node.has_children();
+        // Expanding or collapsing replaces the rows, and the focused one with them: the focus
+        // goes back to the selected row, or it would leave the tree.
+        let toggle = |expand: Option<bool>| {
+            if expand.is_none_or(|e| e != node.expanded()) {
                 self.toggle_node(&node);
+            }
+            self.focus_tree();
+        };
+        let handled = match key {
+            VirtualKey::Add | VirtualKey::Subtract => {
+                if folder {
+                    toggle(Some(key == VirtualKey::Add));
+                }
                 true
             }
-            k if k == close && node.has_children() && node.expanded() => {
-                self.toggle_node(&node);
+            VirtualKey::Multiply => {
+                self.expand_all(&node);
+                self.focus_tree();
+                true
+            }
+            k if k == open && folder && !node.expanded() => {
+                toggle(Some(true));
+                true
+            }
+            k if k == close && folder && node.expanded() => {
+                toggle(Some(false));
                 true
             }
             k if k == close => match node.parent() {
@@ -587,12 +655,12 @@ impl Main {
                 }
                 None => false,
             },
+            VirtualKey::Enter if folder => {
+                toggle(None);
+                true
+            }
             VirtualKey::Enter => {
-                if node.has_children() {
-                    self.toggle_node(&node);
-                } else {
-                    self.table.focus();
-                }
+                self.table.focus();
                 true
             }
             _ => false,
@@ -602,9 +670,59 @@ impl Main {
         }
     }
 
+    /// A character typed in the tree goes into its search box, which takes the focus: typing a
+    /// log's name finds it, as it does in Event Viewer's tree. The first character starts a new
+    /// search. Returns whether the character was used.
+    fn tree_char(&self, unit: u16) -> bool {
+        if unit != 0 && self.nav.numpad.replace(0) == unit {
+            return true;
+        }
+        // Ctrl or Alt alone makes a shortcut, not text; both together are AltGr, which types.
+        if platform::ctrl_down() != platform::alt_down() {
+            return false;
+        }
+        let text = match unit {
+            0xD800..=0xDBFF => {
+                self.nav.high.set(unit);
+                return true;
+            }
+            0xDC00..=0xDFFF => String::from_utf16(&[self.nav.high.replace(0), unit]).unwrap_or_default(),
+            _ => String::from_utf16_lossy(&[unit]),
+        };
+        // Enter, Tab, Esc, Backspace and Space stay with the tree.
+        if text.is_empty() || text.chars().any(|c| c.is_control() || c.is_whitespace()) {
+            return false;
+        }
+        let search = &self.nav.search;
+        let _ = search.Focus(FocusState::Keyboard);
+        let _ = search.SetText(&HSTRING::from(text.as_str()));
+        let _ = search.Select(text.encode_utf16().count() as i32, 0);
+        true
+    }
+
+    /// Numpad *: expands a folder and every folder under it.
+    fn expand_all(&self, node: &Rc<Node>) {
+        if !node.has_children() {
+            return;
+        }
+        node.walk(&mut |n| {
+            if n.has_children() {
+                n.set_expanded(true);
+            }
+        });
+        self.rebuild_flat();
+        self.announce(&node.say(), "tree", false);
+    }
+
     pub fn focus_tree(&self) {
-        let _ = self.nav.list.UpdateLayout();
+        // The selected row may be out of view (Esc in the search box shows every log again),
+        // and a row out of view has no container to focus.
         let idx = self.nav.list.SelectedIndex().unwrap_or(-1);
+        let row = (idx >= 0).then(|| self.nav.flat.borrow().get(idx as usize).map(|n| n.item())).flatten();
+        if let Some(row) = row {
+            let _ = self.nav.list.ScrollIntoView(&row);
+        }
+        let _ = self.nav.list.UpdateLayout();
         if idx >= 0
             && let Ok(c) = self.nav.list.ContainerFromIndex(idx).and_then(|c| c.cast::<Control>())
         {
@@ -612,6 +730,12 @@ impl Main {
             return;
         }
         let _ = self.nav.list.Focus(FocusState::Programmatic);
+    }
+
+    /// `focus_tree` once what is happening now is done: a menu closes and gives the focus
+    /// back to the row it was opened from, which expanding or collapsing has replaced.
+    pub fn focus_tree_later(&self) {
+        rt::poster().post(|| app().focus_tree());
     }
 
     pub fn toggle_node(&self, node: &Rc<Node>) {
@@ -626,7 +750,8 @@ impl Main {
     /// Rebuilds the visible rows from the tree, the search text and the view options.
     pub fn rebuild_flat(&self) {
         let Some(root) = self.nav.root.borrow().clone() else { return };
-        let query = xaml::text_of(&self.nav.search).trim().to_lowercase();
+        let query = search_query(&self.nav.search);
+        self.nav.query.replace(query.clone());
         let hide_empty = self.nav.hide_empty.get();
         let mut out = Vec::new();
         fn visible(node: &Rc<Node>, hide_empty: bool) -> bool {

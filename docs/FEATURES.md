@@ -91,8 +91,9 @@ Computer (object picker). Find is the search box in the title bar rather than a 
 - **Live updates**: new events appear at the top as they are logged (a pull subscription per view).
 - **Quick filters** from any event: only this Event ID, only this source, hide this Event ID.
 - **Events around this time**: everything within ±5 minutes, in the current log, or in a view of all the Windows logs (Application, System, Setup, and Security when running as administrator) with the event's own log. Both put the range in the search box as a `time:` term: widen it, narrow it or add other terms.
-- **Find a log** box over all ~1,300 channels; hide empty logs; remembers filters per log, layout, columns and the
-  last log opened.
+- **Find a log** box over all ~1,300 channels (Ctrl+L, or just start typing in the tree: the typing goes into the box,
+  first letter included; Down or Enter opens the first match, Esc clears it and goes back to the tree); hide empty
+  logs; remembers filters per log, layout, columns and the last log opened.
 - **Windows 11 look**: the standard title bar with the search box in it and a button for the log tree, InfoBar
   notices (a log that needs administrator rights has the button to restart with them), Mica, the WinUI type sizes.
 - **No menu bar**: every command is where it applies. The tree's rows have buttons for what their folder is for
@@ -109,7 +110,9 @@ Computer (object picker). Find is the search box in the title bar rather than a 
 ## Accessibility
 
 - **Keyboard**: everything the mouse does. F6 / Shift+F6 move between the log tree, the content, the preview and
-  the search box. Shift+F10 or the Menu key opens the context menu of the
+  the search box. In the tree, Right and Left (or the numpad's + and -) expand and collapse a folder, the numpad's *
+  expands every folder in it, and typing a letter, digit or other character finds a log (Space, Enter and the
+  shortcuts stay with the tree). Shift+F10 or the Menu key opens the context menu of the
   selected log, event or column header. The pane splitters take focus and move with the arrow keys; Ctrl+Left /
   Ctrl+Right resize the focused column. Tabs (the event details, Filter, Help) are one tab stop each: Left and Right switch tabs. A dialog's long text scrolls with the arrow keys. In a visualisation, Right opens a row and Left closes it, as in the tree; a timeline or chart is one tab stop, with the arrow keys, Home and End between its bars; Enter goes to the row's or bar's event.
 - **Screen readers**: every control has a name; icons are hidden from the accessibility tree. A visualisation's rows read as their status and cells, and whether they are open; its bars as what, when, how long and how it went, and every bar's row is also in a table. An event row reads as
