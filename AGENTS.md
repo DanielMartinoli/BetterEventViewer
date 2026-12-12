@@ -14,6 +14,7 @@ themselves: plain `cargo` works in any shell. `build.ps1` also checks the tools 
 | Build (debug) | `.\build.ps1` or `cargo build` |
 | Build and run release | `.\build.ps1 -Release -Run` |
 | Everything a change must pass | `.\build.ps1 -Check` (format check, clippy with warnings as errors, all tests) |
+| The tests that drive the app, in Windows Sandbox | `.\tools\tests\run-tests.ps1 -Sandbox` (`-Only visual-dns, tree-*` for some) |
 | Tests only | `cargo test --workspace` |
 | Format | `cargo fmt --all` |
 | Dev package, installed on this PC | `ui\packaging\package.ps1 -Register` (or `Build-Package.cmd -Register`): this PC's architecture, no tests, no bundle |
@@ -27,7 +28,9 @@ engine tests read this computer's event logs.
 
 1. `.\build.ps1 -Check` passes.
 2. If it touches the UI, run the app and look at it. Use `tools\ui-test` (below); do not
-   rely on the code compiling. Check the log: `%TEMP%\BetterEventViewer.log` gets every
+   rely on the code compiling. Run the tests that drive what it changed, in Windows Sandbox:
+   `tools\tests\run-tests.ps1 -Sandbox -Only <tests>` (`tools/README.md` says which test
+   covers what; with no `-Only`, all of them). Check the log: `%TEMP%\BetterEventViewer.log` gets every
    panic, unhandled exception, XAML parse error (with the markup) and missing string.
 3. If it adds or changes text, run with `/lang:qps-ploc` and look for plain English (text
    that is not in the string table) and for text cut off before its closing `]`.
@@ -60,6 +63,10 @@ Rules:
   settings.
 - Screen reader announcements are checked with `tools\uia-listen` (see `tools\README.md`).
 - A right-to-left window (`/lang:qps-plocm`) is captured mirrored: pass `-Flip`.
+- A check worth keeping becomes a test: a script of its own in `tools\tests\<suite>`, run in
+  Windows Sandbox by `tools\tests\run-tests.ps1 -Sandbox` (see `tools/README.md`). Never run
+  the `admin` tests, `tools\sandbox\sample-logs.ps1` or a script in `tools\sandbox\samples` on a
+  real PC: they change its logs, tasks, services and accounts.
 
 Not testable this way, so say so when it matters: anything behind a UAC prompt, Ctrl+click
 and other combinations that read the real keyboard, a real contrast theme, the system text

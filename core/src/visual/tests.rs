@@ -321,8 +321,13 @@ fn mistakes_are_errors_with_their_line() {
     }
 }
 
+/// The repository: where it was built, or BETTEREVENTVIEWER_REPO, for a test program run on
+/// another machine (as `core/tests/common/mod.rs` explains).
 fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
+    match std::env::var_os("BETTEREVENTVIEWER_REPO") {
+        Some(dir) if !dir.is_empty() => PathBuf::from(dir),
+        _ => Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf(),
+    }
 }
 
 /// The keys of a .resw file.

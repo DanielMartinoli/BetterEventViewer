@@ -5,14 +5,11 @@
 //! The samples are made again from time to time, so the tests check what a case looks like,
 //! not how many events there happen to be.
 
-use std::path::{Path, PathBuf};
-
 use evtcore::visual::{self, Definition, Item, Model, RowModel, TableModel, TileModel, Tone, Value};
 use evtcore::{Session, Target};
 
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
-}
+mod common;
+use common::repo;
 
 /// The model of a definition (`ui/src/visuals/<name>.xml`) for its sample log
 /// (`tests/samples/<name>.evtx`), with each text as its key in brackets.

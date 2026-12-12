@@ -109,9 +109,10 @@ purchases, no location, no objectionable content), which gives the lowest rating
 
 - `build.ps1 -Check` passes, and the version is higher than the last one published.
 - `package.ps1 -Store` builds without errors.
-- The bundle installs and runs on a clean machine: `tools\sandbox\run-admin-test.ps1 -Bundle
+- The bundle installs and runs on a clean machine: `tools\tests\run-tests.ps1 -Sandbox -Bundle
   dist\store\<name>.msixbundle` signs a copy with a throwaway test certificate whose subject is
-  the Store `Publisher` and tests it in a sandbox with no network. That tests the x64 package; an x64 PC can't run arm64, so try the
-  arm64 one on an Arm PC when you can (the same test-signed bundle installs there).
+  the Store `Publisher`, installs it in a sandbox with no network and runs the tests there. That
+  tests the package for the PC's own architecture: on an x64 PC, the x64 one; try the arm64 one on
+  an Arm PC when you can (the same test-signed bundle installs there).
 - Optional: run the Windows App Certification Kit (part of the Windows SDK) on the bundle.
   Partner Center runs the same tests when you submit.

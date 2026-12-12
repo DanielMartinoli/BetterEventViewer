@@ -22,24 +22,61 @@ instance it started (or `-ProcessId`), never on another running copy.
 | `Send-AppKey -Vk code [-Times]` | Post a key to the app (0x0D Enter, 0x1B Esc, 0x75 F6, 0x5D Menu). |
 | `Send-AppText -Text text` | Type into whatever has focus inside the app. |
 
-`ui-test\Test-Visualisations.ps1` uses the module to drive the app through every
-visualisation on its sample log (`core\tests\samples`): the tab, the tiles, opening and
-closing rows with the keyboard, the bars of a timeline or chart, the preview pane, Enter to
-the event, the time range and F5, in English, the pseudo-locale, the light theme, a narrow
-window and a right-to-left layout. It prints what failed and exits 1 if anything did; pictures
-of each run go to `target\visual-test`. Run it after changing `ui/src/visual.rs`, a
-definition or the engine: `build.ps1 -Check` doesn't (it needs the app on screen).
+The tests in `tests\` use it; `AGENTS.md` has an example and the rules (and what cannot be
+tested this way).
 
-`ui-test\Test-TreeTyping.ps1` drives the log tree's keyboard: text typed in the tree goes to
-the Find a log box (first character, capitals, digits, typing with no pause), Esc, Down and
-Enter go back to the tree, Ctrl+L still goes to the box, and the arrow keys, Space, Enter and
-the numpad's +, - and * stay with the tree. It also posts characters as a keyboard sends them
-(a dead key, AltGr, a surrogate pair, Ctrl or Alt held), uses the context menu's Expand and
-Collapse, and runs right to left (`qps-plocm`). It exits 1 if anything failed. Its focus checks
-read the system's focus: with another window in front they fail and say so, so run it again.
-Run it after changing `ui/src/nav.rs`.
+## `tests\`: tests, one script each
 
-`AGENTS.md` has an example and the rules (and what cannot be tested this way).
+Each test is a script of its own, in its suite's folder, sharing what is in `lib\`.
+`run-tests.ps1` runs them one by one, each with an app of its own, here or in a fresh Windows
+Sandbox:
+
+```powershell
+.\tools\tests\run-tests.ps1 -Sandbox                     # every suite, in the sandbox
+.\tools\tests\run-tests.ps1 -Sandbox -Only visual-dns    # some tests; wildcards work: tree-*
+.\tools\tests\run-tests.ps1 -Only tree-*                 # here, on the debug build
+.\tools\tests\ui\visual-dns.ps1                          # one test by hand, here
+```
+
+The sandbox is the place to run them. Nothing opens on this PC's desktop, the checks that read
+the keyboard focus don't fail because someone is using this PC, the admin tests can change what
+they test, and the engine's tests read a fresh machine's logs. `-Sandbox` builds the Dev bundle
+(`package.ps1 -Bundle`) and the engine's test programs, installs the bundle in a sandbox with
+no network (signed with a throwaway certificate, as below), copies in the repository's files
+(with new ones not yet committed), runs each test there and copies the results back. It takes
+about a minute to start. The sandbox's account is an administrator with UAC off, so the app
+runs elevated there: the access-denied messages and Restart as Administrator are not tested.
+To test the Store bundle, pass it: `-Bundle dist\store\<name>.msixbundle`.
+
+Here, the UI tests drive the debug build (`cargo build` first), or with `-Installed` the
+installed Dev package. The admin tests refuse to run anywhere but in a sandbox.
+
+Each test's result is in `target\test-out\<name>.txt` (PASS or FAIL, then what failed), what it
+printed in `<name>.log` and its pictures in `<name>\`; `results.txt` lists them all.
+
+| Suite | Tests | Run it after changing |
+| --- | --- | --- |
+| `ui` | `visual-<name>`: a visualisation on its sample log (`core\tests\samples`): the tab, the tiles, opening and closing rows with the keyboard, the bars of a timeline or chart, the preview pane, Enter to the event, the time range, F5 and the search box, in English and the pseudo-locale. `visual-dns` is also run in the light theme, a narrow window and right to left, and `visual-code-integrity` in a narrow window, where its tab is in the More tabs menu. `visual-views`: visualisations in custom views. | `ui/src/visual.rs`, a definition, the engine |
+| | `tree-typing`, `tree-characters`, `tree-menu`, `tree-keys`, `tree-rtl`: the log tree's keyboard. Text typed in the tree goes to the Find a log box (its first character, capitals, digits, typing with no pause), and Esc, Down and Enter go back to the tree; Ctrl+L goes to the box; characters as a keyboard sends them (a dead key, AltGr, a surrogate pair, Ctrl or Alt held); the context menu's Expand and Collapse; the keys the tree keeps (the arrows, Space, Enter, F6, the numpad's +, - and *); right to left. | `ui/src/nav.rs` |
+| `admin` | What needs an administrator (below). Only in the sandbox. | log properties, clearing, tasks, subscriptions, elevation |
+| `engine` | `engine-unit` (the library's own tests), and `engine-<file>` for each file in `core\tests`: filters, the log tree, reading, saving, live updates, the history, the visualisations on their samples. `build.ps1 -Check` runs them here too. | the engine |
+
+| Admin test | What it does |
+| --- | --- |
+| `security` | Opens the Security log: the title says Administrator and events load. |
+| `properties` | Sets the Application log's size and policy; `wevtutil gl` shows them. |
+| `enable` | Turns on the Task Scheduler Operational log. |
+| `clear` | Clears the Application log: it is empty and event 104 is logged. |
+| `task` | Attaches a task to the log; it appears in `schtasks` and runs on a new event. |
+| `subscriptions` | Starts the collector service, creates a subscription, then disables and deletes it. |
+
+To add a test, add a script to its suite's folder. It takes `-Out` and `-Installed`,
+dot-sources `lib\common.ps1` (or `lib\visual.ps1`, `lib\tree.ps1` or `lib\admin.ps1`, which
+do), puts its checks in `Invoke-Run` blocks (each starts the app with `Start-App`; the app is
+ended after it and its log checked) and ends with `Complete-Test`. A new visualisation gets
+`ui\visual-<name>.ps1`, which describes its page to `Test-Sample` (see `lib\visual.ps1`). Write
+characters outside ASCII by their codes (`[char]0xE9`): Windows PowerShell, the only one in the
+sandbox, reads a script without a byte-order mark as ANSI.
 
 ## `uia-listen\`
 
@@ -76,31 +113,8 @@ sbx run <bundle> --cert <file.cer> --network off
 The bundle needs a signature the sandbox trusts: sign a copy with a throwaway self-signed
 certificate whose subject is the package's publisher, and pass its `.cer`.
 
-## `sandbox\`: administrator features
-
-The app runs as an administrator in the sandbox, so the features that need it can be tested
-there without changing this PC. `run-admin-test.ps1` signs a copy of the newest Dev bundle in `dist`
-(as above), installs it in a sandbox with no network and runs `admin-test.ps1` there, which
-drives the app with `UiTest.psm1` and checks each result with Windows' own tools:
-
-| Check | What it does |
-| --- | --- |
-| `security` | Opens the Security log: the title says Administrator and events load. |
-| `properties` | Sets the Application log's size and policy; `wevtutil gl` shows them. |
-| `enable` | Turns on the Task Scheduler Operational log. |
-| `clear` | Clears the Application log: it is empty and event 104 is logged. |
-| `task` | Attaches a task to the log; it appears in `schtasks` and runs on a new event. |
-| `subscriptions` | Starts the collector service, creates a subscription, then disables and deletes it. |
-
-```powershell
-.\ui\packaging\package.ps1 -Bundle            # the Dev build, packed into dist
-.\tools\sandbox\run-admin-test.ps1            # or -Only clear, task
-```
-
-The results and screenshots are copied to `target\sandbox-out`. To test the Store bundle
-instead, pass it: `-Bundle dist\store\<name>.msixbundle`. UAC is off in the sandbox, so this cannot test the app running without administrator rights
-(the access-denied messages and Restart as Administrator). Never run `admin-test.ps1` itself
-on a real PC: it changes the logs, tasks and services.
+`sandbox\sandbox-common.ps1` holds what the scripts that use a sandbox share: finding `sbx`,
+and signing a copy of a bundle that way (`New-SignedBundle`).
 
 ## `sandbox\`: sample logs
 
@@ -147,8 +161,8 @@ policy and write events.
 
 Build helpers, used by the scripts and projects rather than run by hand:
 
-- `msvc.ps1`: dot-sourced by `build.ps1`, `vs-cargo.ps1`, `package.ps1` and
-  `run-admin-test.ps1`. `Assert-Msvc` checks that Visual Studio's C++ build tools are
+- `msvc.ps1`: dot-sourced by `build.ps1`, `vs-cargo.ps1`, `package.ps1`,
+  `tests\run-tests.ps1` and `sandbox\sandbox-common.ps1`. `Assert-Msvc` checks that Visual Studio's C++ build tools are
   installed, with a message saying what to add; `Add-CargoToPath` puts cargo on PATH;
   `Get-HostArch` says whether this PC is arm64 or x64 (the machine's, even in an emulated x64
   PowerShell).

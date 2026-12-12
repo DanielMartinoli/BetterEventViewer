@@ -577,8 +577,8 @@ choice of language and fallback, and could disagree with it.
 ## Steps
 
 All three steps are built. `build.ps1 -Check` runs the engine's tests, among them every
-definition over its sample log (`core/tests/visuals.rs`); `tools\ui-test\Test-Visualisations.ps1`
-drives the app through every visualisation.
+definition over its sample log (`core/tests/visuals.rs`); the tests in `tools\tests\ui`
+(`visual-<name>.ps1`, one per visualisation) drive the app through each.
 
 0. **Measure and collect.** Done: see [Step 0 results](#step-0-results).
 1. **Engine and tab.** Done. The engine (`core/src/visual`), the tab (`ui/src/visual.rs`),
