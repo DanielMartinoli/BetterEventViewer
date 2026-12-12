@@ -1,6 +1,7 @@
 //! The layout for a small window. In a narrow one the level chips drop their counts (the
-//! tooltips keep them), and the title bar is Task Manager's: no name, and the search box is
-//! a button beside the icon that opens the box while it is used. The preview pane moves below the list when beside it the list
+//! tooltips keep them; they do sooner when a log's tabs share their row), and the title bar
+//! is Task Manager's: no name, and the search box is a button beside the icon that opens the
+//! box while it is used. The preview pane moves below the list when beside it the list
 //! would be too narrow, and steps aside only when the list would be too short even then (a
 //! double-click still opens an event's properties). None of this changes a setting; it
 //! follows the window's size.
@@ -24,6 +25,10 @@ pub const MIN_HEIGHT: f64 = 440.0;
 /// full toolbar is the buttons (about 230), the chips with counts (up to about 330) and room
 /// for the view's title.
 const CHIPS_BELOW: f64 = 800.0;
+/// A log's tabs are in the same row and need their own width more, but the title gives way
+/// to them first: of its room (about 240) it keeps only this much before the chips condense.
+const TITLE_BESIDE_TABS: f64 = 100.0;
+const TITLE_ROOM: f64 = 240.0;
 /// The room the event list keeps beside the preview pane before the pane moves below it:
 /// enough for the default columns up to Event ID. (With the log tree and the pane at its
 /// usual width, the pane is beside the list from about 1500 DIPs, a 1080p screen at 125%;
@@ -39,6 +44,9 @@ pub struct Compact {
     /// The window is narrow: the level chips show their icons only, the title bar has no
     /// name and the search box is a button until it is used.
     pub chips: bool,
+    /// The level chips show their icons only: the window is narrow, or the toolbar's row is
+    /// for the view's tabs too and has too little room for the counts beside them.
+    pub chip_icons: bool,
     /// The preview pane, set to be on the right, would squeeze the list there: it goes below.
     pub preview_below: bool,
     /// The preview pane would squeeze the list even below it.
@@ -96,13 +104,18 @@ impl Main {
         let right = self.preview_right.get();
         let preview_below = right && !fits_right;
         let preview = !(right && fits_right) && !fits_below;
-        let new = Compact { chips: toolbar < CHIPS_BELOW * scale, preview_below, preview };
+        let chips = toolbar < CHIPS_BELOW * scale;
+        let tabs = self.visual_tabs_width();
+        let chip_icons = chips || (tabs > 0.0 && toolbar < (CHIPS_BELOW - TITLE_ROOM + TITLE_BESIDE_TABS) * scale + tabs);
+        let new = Compact { chips, chip_icons, preview_below, preview };
         let old = self.compact.replace(new);
         if !new.preview {
             self.preview_forced.set(false);
         }
-        if new.chips != old.chips {
+        if new.chip_icons != old.chip_icons {
             self.update_chips();
+        }
+        if new.chips != old.chips {
             // The title bar keeps its icon; the search button takes the name's place.
             let title = if new.chips { "" } else { tr!("app.name") };
             crate::xaml::set(&self.theme_row, "Title", &crate::rt::bstr(title));

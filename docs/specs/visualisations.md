@@ -50,13 +50,17 @@ maintained by the people and agents who work on the app.
 
 ## What you see
 
-When the open log has one or more visualisations, the content area gets a tab strip. Logs with
-none look exactly as they do today.
+When the open log has one or more visualisations, it gets tabs, in the toolbar's row after the
+log's name. The Events tab carries the count of events the list shows ("15,809", or "56 of
+15,809" when a search or the level chips leave some out), which a log without tabs has beside
+its name. "Filtered" stays beside the tabs, as it goes for the visualisations too; what the view
+is doing (loading, reading messages, new events) is in the status bar, for every log. Logs with
+no visualisations look as they always have.
 
 ```
+  ⟳ ▶ ⧩ …   Microsoft-Windows-DNS-Client/Operational   [ Events 1,204 ]  [ DNS lookups ]
 ┌ Content ────────────────────────────────────────────────────┐
-│ [ Events ]  [ DNS lookups ]                      Last hour ▾ │
-├─────────────────────────────────────────────────────────────┤
+│                                                  Last hour ▾ │
 │  Names 212       Lookups 1,204       Failed 37               │
 │                                                              │
 │    Name                 Lookups  Failed  Slowest  Last       │

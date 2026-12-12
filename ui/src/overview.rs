@@ -186,6 +186,7 @@ impl Main {
         if panel != Panel::Table {
             let _ = self.progress.SetVisibility(Visibility::Collapsed);
             self.set_text(&self.view_info, "");
+            self.set_text(&self.status_mid, "");
         }
         // The level chips and the search box.
         self.apply_search_layout();

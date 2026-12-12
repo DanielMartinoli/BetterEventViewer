@@ -108,12 +108,24 @@
                 <TextBlock Text="&#xE712;" Style="{StaticResource Glyph}" />
             </Button>
         </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="6,0,0,0">
+        <!-- The view's name; the tabs of a log that has visualisations (visual.rs): Events, with
+             the count, then one each; and what is said of the whole view (the count when it has
+             no tabs, whether it is filtered). The grid is as wide as these need, so the tabs
+             follow the name; when the row is short of room the name gives way, not the tabs. -->
+        <Grid Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
             <TextBlock x:Name="ViewTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        AutomationProperties.HeadingLevel="Level1" />
-            <TextBlock x:Name="ViewInfo" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       TextTrimming="CharacterEllipsis" />
-        </StackPanel>
+            <!-- (A tab's line under its name takes 4 more than the space above it: the margin
+                 lines its name up with the title.) -->
+            <Grid x:Name="ContentTabs" Grid.Column="1" Visibility="Collapsed" Margin="6,4,0,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="ViewInfo" Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="10,0,0,0"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+        </Grid>
         <StackPanel x:Name="Chips" Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
             <ToggleButton x:Name="Chip1" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.critical)">
                 <StackPanel Orientation="Horizontal" Spacing="5">
@@ -233,24 +245,19 @@
             <Border x:Name="ContentCard" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1" CornerRadius="8">
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <!-- The tabs of a log that has visualisations: Events, then one each (visual.rs). -->
-                    <Grid x:Name="ContentTabs" Visibility="Collapsed" Padding="6,4,6,0" />
-                    <ScrollViewer x:Name="TableScroller" Grid.Row="1" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto"
+                    <!-- (A log's tabs, when it has visualisations, are in the toolbar's row.) -->
+                    <ScrollViewer x:Name="TableScroller" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" />
-                    <Grid x:Name="VisualPanel" Grid.Row="1" Visibility="Collapsed" />
-                    <Grid x:Name="FolderPanel" Grid.Row="1" Visibility="Collapsed" />
-                    <ScrollViewer x:Name="OverviewPanel" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" />
+                    <Grid x:Name="VisualPanel" Visibility="Collapsed" />
+                    <Grid x:Name="FolderPanel" Visibility="Collapsed" />
+                    <ScrollViewer x:Name="OverviewPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" />
                     <!-- What the list says when it shows nothing. -->
-                    <TextBlock x:Name="ContentMessage" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="Collapsed"
+                    <TextBlock x:Name="ContentMessage" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="Collapsed"
                                TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <!-- A log that could not be read: one that needs administrator rights (with the
                          button to restart with them), or another error. InfoBar is not in the
                          projection, so these are bound to the window's row (Main::show_notice). -->
-                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560" Margin="24">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560" Margin="24">
                         <InfoBar Severity="Warning" IsClosable="False" IsOpen="{Binding [AccessOpen]}" Message="{Binding [Notice]}">
                             <InfoBar.ActionButton>
                                 <Button x:Name="ContentElevate" Content="$(props.elevate)" />
@@ -258,7 +265,7 @@
                         </InfoBar>
                         <InfoBar Severity="Error" IsClosable="False" IsOpen="{Binding [ErrorOpen]}" Message="{Binding [Notice]}" />
                     </StackPanel>
-                    <ProgressBar x:Name="LoadProgress" Grid.RowSpan="2" IsIndeterminate="True" VerticalAlignment="Top" Margin="8,1,8,0" Visibility="Collapsed"
+                    <ProgressBar x:Name="LoadProgress" IsIndeterminate="True" VerticalAlignment="Top" Margin="8,1,8,0" Visibility="Collapsed"
                                  AutomationProperties.Name="$(progress.loading)" />
                 </Grid>
             </Border>
@@ -280,6 +287,7 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <TextBlock x:Name="StatusLeft" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <!-- What the open view is doing: loading, reading messages, new events (filtering.rs). -->
         <TextBlock x:Name="StatusMid" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         <TextBlock x:Name="StatusRight" Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
     </Grid>

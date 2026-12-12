@@ -25,6 +25,7 @@ use windows_core::{IInspectable, Interface};
 use winui3::Microsoft::UI::Xaml::Controls::{ComboBox, Control, Grid, ListBox, RadioButton, TextBlock};
 use winui3::Microsoft::UI::Xaml::{FocusState, FrameworkElement, Thickness, Visibility};
 
+use crate::a11y;
 use crate::rt::{self, bbox, bstr, unbox_i64};
 use crate::strings;
 use crate::table::{Base, Search, SearchOptions};
@@ -138,6 +139,8 @@ pub struct Visual {
     /// The definitions for the open view (indexes into `definitions`), in tab order.
     applicable: RefCell<Vec<usize>>,
     tabs: RefCell<Vec<RadioButton>>,
+    /// The count beside the Events tab's name: how many events the list shows.
+    events_count: RefCell<Option<TextBlock>>,
     /// The definition whose tab is selected; None on the Events tab.
     active: Cell<Option<usize>>,
     range: Cell<Range>,
@@ -180,6 +183,7 @@ impl Visual {
             definitions,
             applicable: RefCell::new(Vec::new()),
             tabs: RefCell::new(Vec::new()),
+            events_count: RefCell::new(None),
             active: Cell::new(None),
             range: Cell::new(Range::All),
             version: Cell::new(0),
@@ -317,6 +321,7 @@ impl Main {
         v.active.set(None);
         v.applicable.borrow_mut().clear();
         v.tabs.borrow_mut().clear();
+        *v.events_count.borrow_mut() = None;
         *v.page.borrow_mut() = None;
         v.bars.borrow_mut().clear();
         *v.model.borrow_mut() = None;
@@ -362,11 +367,20 @@ impl Main {
         self.reset_visual();
         let _ = self.table.scroller.SetVisibility(Visibility::Visible);
         if applicable.is_empty() {
+            // The count goes back beside the view's title.
+            self.update_view_info();
             return;
         }
+        // The Events tab's name and the count, which its screen reader name also says
+        // (update_events_tab).
         let mut tabs = String::from(
             r#"<StackPanel {NS} Orientation="Horizontal" Spacing="2" AutomationProperties.Name="$(visual.tabs)">
-                <RadioButton x:Name="VTab0" Style="{StaticResource Tab}" GroupName="ContentTabs" IsChecked="True" Content="$(visual.tab.events)" />"#,
+                <RadioButton x:Name="VTab0" Style="{StaticResource Tab}" GroupName="ContentTabs" IsChecked="True">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="$(visual.tab.events)" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock x:Name="VTabCount" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                    </StackPanel>
+                </RadioButton>"#,
         );
         for (n, &i) in applicable.iter().enumerate() {
             let (name, def) = &v.definitions[i];
@@ -394,7 +408,47 @@ impl Main {
         let _ = v.tabs_host.Children().and_then(|c| c.Append(&strip));
         let _ = v.tabs_host.SetVisibility(Visibility::Visible);
         *v.tabs.borrow_mut() = buttons;
+        *v.events_count.borrow_mut() = Some(find(&strip, "VTabCount"));
         *v.applicable.borrow_mut() = applicable;
+        // The count moves from beside the view's title to the Events tab.
+        self.update_view_info();
+    }
+
+    /// Shows the count of events on the Events tab, if the view has tabs: how many the list
+    /// shows, and of how many when it shows fewer. Returns whether it has tabs; if not, the
+    /// count is beside the view's title (update_view_info).
+    pub fn update_events_tab(&self) -> bool {
+        let Some(count) = self.visual.events_count.borrow().clone() else { return false };
+        let tab = self.visual.tabs.borrow().first().cloned();
+        // A view that could not be read has no count: the list says why.
+        if self.table.failed.get() {
+            self.set_text(&count, "");
+            if let Some(tab) = tab {
+                a11y::set_name(&tab, tr!("visual.tab.events"));
+            }
+            return true;
+        }
+        let total = self.table.events.borrow().len() as u64;
+        let shown = self.table.view.borrow().len() as u64;
+        let text = if shown == total {
+            strings::number(total)
+        } else {
+            tr!("visual.tab.events.count", n = strings::number(total), shown = strings::number(shown))
+        };
+        self.set_text(&count, &text);
+        if let Some(tab) = tab {
+            a11y::set_name(&tab, &tr!("visual.tab.events.name", count = self.count_text()));
+        }
+        true
+    }
+
+    /// How wide the view's tabs are in the toolbar's row (0 when it has none): the level
+    /// chips give up their counts sooner to leave them room.
+    pub fn visual_tabs_width(&self) -> f64 {
+        if self.visual.tabs.borrow().is_empty() {
+            return 0.0;
+        }
+        self.visual.tabs_host.ActualWidth().unwrap_or(0.0)
     }
 
     /// Shows a tab: 0 is the list of events, the others the view's visualisations.

@@ -15,6 +15,9 @@ use std::time::{Duration, Instant};
 use windows_core::HSTRING;
 use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
 
+/// Between facts shown on one line (update_view_info).
+const SEPARATOR: &str = "  ·  ";
+
 /// The text a column sorts by, for the columns that sort as text.
 fn sort_text(col: Col, e: &EventRecord) -> Option<&str> {
     Some(match col {
@@ -240,7 +243,7 @@ impl Main {
     pub fn update_chips(&self) {
         const TIPS: [&str; 5] = ["chip.tip.critical", "chip.tip.error", "chip.tip.warning", "chip.tip.information", "chip.tip.verbose"];
         let counts = self.table.level_counts.get();
-        let compact = self.compact.get().chips;
+        let compact = self.compact.get().chip_icons;
         for (i, t) in self.table.chip_counts.iter().enumerate() {
             let _ = t.SetText(&HSTRING::from(strings::number(counts[i + 1])));
             let _ = t.SetVisibility(visibility(!compact));
@@ -263,34 +266,45 @@ impl Main {
     }
 
     /// "1,234 events" or "56 of 1,234 events": what the list shows.
-    fn count_text(&self) -> String {
+    pub(crate) fn count_text(&self) -> String {
         let total = self.table.events.borrow().len() as u64;
         let shown = self.table.view.borrow().len() as u64;
         if shown == total { trn!("status.events", total) } else { trn!("status.shown", total, shown = strings::number(shown)) }
     }
 
+    /// What is said of the open view, as separate facts, each a whole string of its own,
+    /// joined by a middle dot. Beside its title: how many events the list shows (on the
+    /// Events tab instead, when it has tabs) and whether it is filtered, which goes for its
+    /// visualisations too. In the status bar: what it is doing (loading, reading messages)
+    /// and the events that have come in since it was read.
     pub fn update_view_info(&self) {
+        let tabs = self.update_events_tab();
         // A view that could not be read has no count: the list says why.
         if self.table.failed.get() {
             self.set_text(&self.view_info, "");
+            self.set_text(&self.status_mid, "");
             return;
         }
         let filtered = self.table.current.borrow().as_ref().is_some_and(|c| c.is_filtered());
-        // Separate facts, each a whole string of its own, joined by a middle dot.
-        let mut parts = vec![self.count_text()];
-        if filtered {
-            parts.push(tr!("status.filtered").to_string());
+        let mut about = Vec::new();
+        if !tabs {
+            about.push(self.count_text());
         }
+        if filtered {
+            about.push(tr!("status.filtered").to_string());
+        }
+        self.set_text(&self.view_info, &about.join(SEPARATOR));
+        let mut doing = Vec::new();
         if self.table.loading.get() {
-            parts.push(tr!("status.loading").to_string());
+            doing.push(tr!("status.loading").to_string());
         } else if !self.table.messages_done.get() {
-            parts.push(tr!("status.messages").to_string());
+            doing.push(tr!("status.messages").to_string());
         }
         let new = self.table.new_events.get();
         if new > 0 {
-            parts.push(trn!("status.new", new));
+            doing.push(trn!("status.new", new));
         }
-        self.set_text(&self.view_info, &parts.join("  ·  "));
+        self.set_text(&self.status_mid, &doing.join(SEPARATOR));
     }
 }
 

@@ -104,6 +104,9 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     Check (Wait-Until { Element 'VTab1' }) 'the log has a visualisation tab'
     if (-not (Element 'VTab1')) { return }
     Check (Selected (Element 'VTab0')) 'the Events tab is selected first'
+    # The tabs are in the toolbar's row, beside the log's name: the count is the Events tab's.
+    Check (Wait-Until { (Name 'VTab0') -match '\d' } 5) "the Events tab's name says how many events ($(Name 'VTab0'))"
+    Check (-not (Name 'ViewInfo')) "and the log's name has nothing beside it ($(Name 'ViewInfo'))"
     (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     $list = "VList$($sample.Table)"
     Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the table has rows'
@@ -262,7 +265,8 @@ function Test-Views {
     $open = { param($file)
         try { Stop-TestApp } catch {}
         Start-TestApp -AppArgs "/v:`"$file`"" -Settings 'Visual' | Out-Null
-        Wait-Until { Name 'ViewInfo' } | Out-Null
+        # Read: the count is beside the view's name, or on its Events tab.
+        Wait-Until { (Name 'ViewInfo') -or (Element 'VTab0') } | Out-Null
     }
 
     $script:run = 'custom views'

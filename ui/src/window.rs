@@ -69,6 +69,8 @@ pub struct Main {
     pub progress: FrameworkElement,
 
     pub status_left: TextBlock,
+    /// What the open view is doing (update_view_info).
+    pub status_mid: TextBlock,
     pub status_right: TextBlock,
     pub status_bar: FrameworkElement,
 
@@ -269,6 +271,7 @@ impl Main {
             content_message: find(&fe, "ContentMessage"),
             progress: find(&fe, "LoadProgress"),
             status_left: find(&fe, "StatusLeft"),
+            status_mid: find(&fe, "StatusMid"),
             status_right: find(&fe, "StatusRight"),
             status_bar: find(&fe, "StatusBar"),
             nav: Nav::new(&fe),
@@ -712,7 +715,9 @@ impl Main {
     // -----------------------------------------------------------------------------------------
 
     fn track_focus(&self) {
-        for (pane, element) in [(0u8, &self.tree_card), (1, &self.content_card), (2, &self.preview_card)] {
+        // A log's tabs are in the toolbar's row, but are part of the content.
+        let tabs: FrameworkElement = find(&self.root, "ContentTabs");
+        for (pane, element) in [(0u8, &self.tree_card), (1, &self.content_card), (1, &tabs), (2, &self.preview_card)] {
             rt::keep(element.GotFocus(move |_, _| {
                 app().focus_pane.set(pane);
                 Ok(())

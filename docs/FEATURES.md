@@ -72,7 +72,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
 - **Ask Copilot** (the ✨ button in the preview, or an event's context menu): sends the event to the Microsoft Copilot app
   (`ms-copilot:`), or to Copilot on the web when the app is not installed, and copies the question to the clipboard.
 - **Visualisations**: some logs have a second tab beside their events that shows what the log is about, not one
-  event after another. Each is read from the open log (with its filter, for a time range of its own), follows the
+  event after another. The tabs are in the toolbar's row beside the log's name, and the Events tab says how many events
+  the list shows. Each visualisation is read from the open log (with its filter, for a time range of its own), follows the
   log as new events arrive, and leads back to the events: select a row or bar to see its event in the preview pane,
   press Enter to go to it in the list. The search box narrows the tab to what matches (the level chips are the
   event list's, and step aside).
@@ -101,7 +102,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   - **Wired network sign-ins** (Wired AutoConfig): each 802.1X sign-in per adapter, with its result, and when the
     cable was plugged in and pulled out. Made from the log's documented events; not yet tried on an 802.1X network.
 - **Level chips** with live counts: click to show one level, Ctrl+click to combine.
-- **Live updates**: new events appear at the top as they are logged (a pull subscription per view).
+- **Live updates**: new events appear at the top as they are logged (a pull subscription per view). The status bar says
+  how many have come in, and when a log is still loading or reading its messages.
 - **Quick filters** from any event: only this Event ID, only this source, hide this Event ID.
 - **Events around this time**: everything within ±5 minutes, in the current log, or in a view of all the Windows logs (Application, System, Setup, and Security when running as administrator) with the event's own log. Both put the range in the search box as a `time:` term: widen it, narrow it or add other terms.
 - **Find a log** box over all ~1,300 channels (Ctrl+L, or just start typing in the tree: the typing goes into the box,
