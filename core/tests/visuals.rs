@@ -14,13 +14,14 @@ fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
 }
 
-/// The model of a definition for its sample log, with each text as its key in brackets.
-fn model(definition: &str, sample: &str) -> Model {
-    let source = std::fs::read_to_string(repo().join(format!("ui/src/visuals/{definition}.xml"))).unwrap();
-    let def = Definition::parse(&source).unwrap_or_else(|e| panic!("{definition}.xml: {e}"));
-    let log = repo().join(format!("core/tests/samples/{sample}.evtx"));
+/// The model of a definition (`ui/src/visuals/<name>.xml`) for its sample log
+/// (`tests/samples/<name>.evtx`), with each text as its key in brackets.
+fn model(name: &str) -> Model {
+    let source = std::fs::read_to_string(repo().join(format!("ui/src/visuals/{name}.xml"))).unwrap();
+    let def = Definition::parse(&source).unwrap_or_else(|e| panic!("{name}.xml: {e}"));
+    let log = repo().join(format!("core/tests/samples/{name}.evtx"));
     let (events, capped) = visual::read(&Session::local(), &Target::file(&log.to_string_lossy()), &def, 0).expect("the sample log");
-    assert!(!events.is_empty() && !capped, "{sample}.evtx has events for {definition}.xml");
+    assert!(!events.is_empty() && !capped, "{name}.evtx has events for {name}.xml");
     visual::build(&def, &events, capped, &|key| format!("[{key}]"))
 }
 
@@ -52,7 +53,7 @@ fn has(r: &RowModel, column: usize, text: &str) -> bool {
 
 #[test]
 fn dns_lookups() {
-    let m = model("dns", "dns");
+    let m = model("dns");
     let t = table(&m);
     // The tiles agree with the table.
     assert_eq!(tile(&m, "[names]"), t.rows.len() as u64);
@@ -103,7 +104,7 @@ fn dns_lookups() {
 
 #[test]
 fn certificates() {
-    let m = model("certificates", "capi2");
+    let m = model("certificates");
     let t = table(&m);
     assert_eq!(tile(&m, "[certificates]"), t.rows.len() as u64);
     assert_eq!(tile(&m, "[checks]"), t.rows.iter().map(|r| number(r, 1) as u64).sum::<u64>());
@@ -127,7 +128,7 @@ fn certificates() {
 
 #[test]
 fn scheduled_tasks() {
-    let m = model("tasks", "tasks");
+    let m = model("tasks");
     let t = table(&m);
     assert_eq!(tile(&m, "[tasks]"), t.rows.len() as u64);
     assert_eq!(tile(&m, "[runs]"), t.rows.iter().map(|r| number(r, 1) as u64).sum::<u64>());
@@ -169,7 +170,7 @@ fn timeline(m: &Model) -> &visual::TimelineModel {
 
 #[test]
 fn device_policy_syncs() {
-    let m = model("device-sync", "device-management-sync");
+    let m = model("device-sync");
     let t = table(&m);
     // A sync that works, one that cannot reach its server, one that never ends: newest first.
     assert_eq!((tile(&m, "[sessions]"), tile(&m, "[failed]")), (3, 1));
@@ -207,7 +208,7 @@ fn text(r: &RowModel, column: usize) -> &str {
 
 #[test]
 fn group_policy() {
-    let m = model("group-policy", "group-policy");
+    let m = model("group-policy");
     let t = table(&m);
     assert_eq!(tile(&m, "[runs]"), t.rows.len() as u64);
     assert_eq!(tile(&m, "[failed]"), t.rows.iter().filter(|r| r.tone >= Tone::Bad).count() as u64);
@@ -250,7 +251,7 @@ fn group_policy() {
 
 #[test]
 fn start_up_and_shutdown() {
-    let m = model("boot", "boot");
+    let m = model("boot");
     let (starts, shutdowns) = (tile(&m, "[starts]"), tile(&m, "[shutdowns]"));
     assert!(starts >= 3 && shutdowns >= 2, "{starts} start-ups, {shutdowns} shutdowns");
     let charts = charts(&m);
@@ -292,7 +293,7 @@ fn start_up_and_shutdown() {
 
 #[test]
 fn wifi_connections() {
-    let m = model("wlan", "wlan");
+    let m = model("wlan");
     let t = table(&m);
     assert_eq!(tile(&m, "[networks]"), t.rows.len() as u64);
     assert_eq!((tile(&m, "[networks]"), tile(&m, "[attempts]"), tile(&m, "[failed]")), (3, 4, 2));
@@ -343,7 +344,7 @@ fn row_by<'a>(t: &'a TableModel, column: usize, name: &str) -> &'a RowModel {
 
 #[test]
 fn wired_sign_ins() {
-    let m = model("wired", "wired");
+    let m = model("wired");
     let t = table(&m);
     assert_eq!((tile(&m, "[adapters]"), tile(&m, "[signins]"), tile(&m, "[failed]"), tile(&m, "[unplugged]")), (1, 3, 1, 1));
     let adapter = row(t, "Sample Ethernet Adapter");
@@ -369,7 +370,7 @@ fn wired_sign_ins() {
 fn windows_update() {
     // The sample holds both logs: installations from System, checks and downloads from
     // Windows Update's own.
-    let m = model("windows-update", "windows-update");
+    let m = model("windows-update");
     assert_eq!(tile(&m, "[installed]"), 1);
     assert_eq!(tile(&m, "[failed.installs]"), 2);
     assert_eq!(tile(&m, "[failed.downloads]"), 1);
@@ -405,7 +406,7 @@ fn windows_update() {
 fn applocker_blocks() {
     // The sample also holds what was allowed, the policy being applied, Managed Installer
     // checks that failed (one of them an error) and publisher information: none is counted.
-    let m = model("applocker", "applocker");
+    let m = model("applocker");
     let t = table(&m);
     assert_eq!(tile(&m, "[files]"), t.rows.len() as u64);
     assert_eq!((tile(&m, "[files]"), tile(&m, "[blocked]"), tile(&m, "[audited]")), (7, 5, 3));
@@ -435,7 +436,7 @@ fn applocker_blocks() {
 fn code_integrity_blocks() {
     // The sample has a signature event after each block (two after one of them), a policy
     // refresh and a Managed Installer check: only the blocks themselves are counted.
-    let m = model("code-integrity", "code-integrity");
+    let m = model("code-integrity");
     let t = table(&m);
     assert_eq!((tile(&m, "[files]"), tile(&m, "[events]"), tile(&m, "[blocked]")), (3, 4, 3));
     assert_eq!(t.rows.iter().map(|r| number(r, 2)).sum::<i64>(), 4);
@@ -463,7 +464,7 @@ fn code_integrity_blocks() {
 
 #[test]
 fn sign_ins_and_accounts() {
-    let m = model("sign-ins", "sign-ins");
+    let m = model("sign-ins");
     assert_eq!((tile(&m, "[signins]"), tile(&m, "[failed]"), tile(&m, "[lockouts]")), (2, 7, 1));
     let [failed, signed_in, changes] = tables(&m).try_into().unwrap_or_else(|_| panic!("three tables"));
 

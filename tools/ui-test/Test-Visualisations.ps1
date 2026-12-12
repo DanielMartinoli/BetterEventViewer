@@ -35,9 +35,9 @@ New-Item -ItemType Directory -Force $Pictures | Out-Null
 # over time has Counts: such a bar stands for no one event.
 $samples = @(@(
         @{ Log = 'dns'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true; Search = 'name.invalid'; Found = 1 }
-        @{ Log = 'capi2'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
+        @{ Log = 'certificates'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
         @{ Log = 'tasks'; Tiles = 0; Table = 1; Open = 0; Counted = $true; Search = 'id:101'; Found = 1 }
-        @{ Log = 'device-management-sync'; Tiles = 0; Bars = 1; Table = 2; Open = 1; Counted = $true }
+        @{ Log = 'device-sync'; Tiles = 0; Bars = 1; Table = 2; Open = 1; Counted = $true }
         @{ Log = 'group-policy'; Tiles = 0; Bars = 1; Table = 2; Open = $null; Counted = $true }
         @{ Log = 'boot'; Tiles = 0; Bars = 1; Table = 4; Open = $null; Counted = $true }
         @{ Log = 'wlan'; Tiles = 0; Bars = 1; Table = 2; Open = 0; Counted = $true; Search = 'Example Guest'; Found = 1 }

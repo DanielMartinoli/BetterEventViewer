@@ -561,9 +561,9 @@ choice of language and fallback, and could disagree with it.
   of a session, an end with a status), so Windows formats them with the provider's real
   templates; the log is then saved as a file. This works (step 0). Until someone tries the
   definition on a managed device, the feature list says it hasn't been.
-- **Making the samples.** `tools\sandbox\run-sample-logs.ps1` makes all three in a fresh
-  sandbox (`sample-logs.ps1` there) and copies them to `target\sample-logs`. Step 1 adds
-  them to the repository for the UI tests.
+- **Making the samples.** `tools\sandbox\run-sample-logs.ps1` makes them in a fresh sandbox,
+  each with its visualisation's own script (`tools\sandbox\samples\<name>.ps1`), and copies them
+  to `target\sample-logs`. Step 1 adds them to the repository for the UI tests.
 
 ## Steps
 

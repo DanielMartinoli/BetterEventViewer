@@ -104,26 +104,44 @@ on a real PC: it changes the logs, tasks and services.
 
 ## `sandbox\`: sample logs
 
-`run-sample-logs.ps1` makes the logs the visualisations are tested with
-(`docs/VISUALISATIONS.md`) in a fresh sandbox with network access: it runs
-`sample-logs.ps1` there and copies the saved logs to `target\sample-logs`
-(`-Install` also copies them to `core\tests\samples`, where the tests read them). It
-takes about a quarter of an hour, most of it restarting the sandbox for the last two logs:
+Each visualisation is tested with a sample log made for it in a fresh sandbox
+(`docs/VISUALISATIONS.md`), by a script of its own: `samples\<name>.ps1` makes `<name>.evtx`,
+the sample of `ui\src\visuals\<name>.xml`. `sample-logs.ps1` runs them one by one in the
+sandbox; `sample-common.ps1` holds what they share. `run-sample-logs.ps1` starts the sandbox,
+with network access, runs them there and copies the saved logs to `target\sample-logs`
+(`-Install` also copies them to `core\tests\samples`, where the tests read them). All of them
+take about a quarter of an hour, most of it restarting the sandbox for the start-up and Group
+Policy samples; `-Only wlan, wired` makes just those.
 
-| Log | How it is made |
+```powershell
+.\tools\sandbox\run-sample-logs.ps1            # or -Only wlan, wired; -Install to use them
+```
+
+| Script | How its sample is made |
 | --- | --- |
-| `dns.evtx` | Turns on the DNS client log and looks up example names (found, not found, both address types, answered from the cache). Only those lookups are kept. For the cache answers it adds a name to the sandbox's hosts file and asks a public DNS server (1.1.1.1) for one name twice: the sandbox's own server gives answers no time to live, so Windows keeps none of them. |
-| `capi2.evtx` | Turns on the CAPI2 log, then checks a web site's certificate, a signed file and a certificate nothing trusts. |
-| `tasks.evtx` | Turns on the Task Scheduler's history log and runs four tasks made for it: one that works (twice), one whose action returns an error, one whose program doesn't exist, one that takes a few seconds. Only those tasks are kept. |
-| `group-policy.evtx` | Sets a local policy with one registry setting and applies policy by hand: as it is, and once with a policy file that can't be read, so that applying it fails. The restarts below add the runs Windows does itself, at start-up and at sign-in. |
-| `boot.evtx` | Start-up times are only logged by starting up. The sandbox is restarted three times; a task left in it waits each time for Windows to log the start-up, and after the last one saves this log and the Group Policy log to the folder the sandbox shares with this PC (the test agent doesn't come back after a restart). Both logs are saved without the events from when the sandbox's image was made. |
-| `device-management-sync.evtx` | A sandbox isn't enrolled, so this writes sync events under the device management provider's own identity, as its manifest declares them. They are made up: a real sync may log more, or in another order. |
-| `sign-ins.evtx` | Real Security events (`more-sample-logs.ps1`, as are the logs below): creates two accounts, signs in as one, fails to (a wrong password, an account that doesn't exist), locks the other out with wrong passwords, then disables, enables and deletes them. Only those accounts' sign-ins and the account changes made meanwhile are kept. |
-| `wlan.evtx`, `wired.evtx`, `windows-update.evtx`, `applocker.evtx`, `code-integrity.evtx` | A sandbox has no Wi-Fi adapter, no 802.1X switch, no updates to install and no policy that blocks anything, so these are written under each provider's own identity, as its manifest declares them (`Write-Event`: the fields by name, each as its template's type). They are made up: a real log may hold more, or in another order. Each also holds events its visualisation must leave out (what was allowed, Managed Installer checks, policy refreshes, signature information), which the tests check. `windows-update.evtx` and `applocker.evtx` hold events of several logs, as a view of those logs would. |
+| `dns` | Turns on the DNS client log and looks up example names (found, not found, both address types, answered from the cache). Only those lookups are kept. For the cache answers it adds a name to the sandbox's hosts file and asks a public DNS server (1.1.1.1) for one name twice: the sandbox's own server gives answers no time to live, so Windows keeps none of them. |
+| `certificates` | Turns on the CAPI2 log, then checks a web site's certificate, a signed file and a certificate nothing trusts. |
+| `tasks` | Turns on the Task Scheduler's history log and runs four tasks made for it: one that works (twice), one whose action returns an error, one whose program doesn't exist, one that takes a few seconds. Only those tasks are kept. |
+| `group-policy` | Sets a local policy with one registry setting and applies policy by hand: as it is, and once with a policy file that can't be read, so that applying it fails. After each restart it adds the runs Windows does itself, at start-up and at sign-in. |
+| `boot` | Start-up times are only logged by starting up, and a sandbox logs none when it first starts. After each restart it waits for Windows to log the start-up, and saves the log again. |
+| `device-sync` | A sandbox isn't enrolled, so this writes sync events under the device management provider's own identity. They are made up: a real sync may log more, or in another order. |
+| `sign-ins` | Real Security events: creates two accounts, signs in as one, fails to (a wrong password, an account that doesn't exist), locks the other out with wrong passwords, then disables, enables and deletes them. Only those accounts' sign-ins and the account changes made meanwhile are kept. |
+| `wlan`, `wired`, `windows-update`, `applocker`, `code-integrity` | A sandbox has no Wi-Fi adapter, no 802.1X switch, no updates to install and no policy that blocks anything, so these are written under each provider's own identity. They are made up: a real log may hold more, or in another order. Each also holds events its visualisation must leave out (what was allowed, Managed Installer checks, policy refreshes, signature information), which the tests check. `windows-update.evtx` and `applocker.evtx` hold events of several logs, as a view of those logs would. |
 
-Everything in them is made up or public, so they can be shared; real logs of these kinds are a
-browsing history or name a device and its organisation. Never run `sample-logs.ps1` or
-`more-sample-logs.ps1` on a real PC: they turn logs on, create accounts, change the lockout
+To add a sample for a new visualisation, add `samples\<name>.ps1`: it takes `-Out`, dot-sources
+`sample-common.ps1` and saves `<name>.evtx` there, holding only what it did. For a log the
+sandbox can't cause events in, `Open-Provider` and `Write-Event` write them under the
+provider's own identity, as its manifest declares them (the fields by name, each as its
+template's type), and `Save-Sample` saves what this process wrote. If the log only gets events
+when Windows starts up, give the script an `-AfterStartUp` switch and a `-Since` time: the
+sandbox is then restarted, and the script is run again with them after each start-up, to wait
+for its events and save its sample again. A task left in the sandbox does that, as the test
+agent doesn't come back after a restart; the samples go to the folder the sandbox shares with
+this PC.
+
+Everything in the samples is made up or public, so they can be shared; real logs of these kinds
+are a browsing history or name a device and its organisation. Never run `sample-logs.ps1` or a
+script in `samples\` on a real PC: they turn logs on, create accounts, change the lockout
 policy and write events.
 ## `build`
 
