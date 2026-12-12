@@ -78,6 +78,11 @@ no visualisations look as they always have.
 - **Tabs.** *Events* is first and is the list as it is now. Each visualisation's tab carries the
   definition's name. Tabs are the app's existing tab style (`xaml::wire_tabs`): one tab stop,
   arrow keys to switch.
+- **Narrow windows.** The log's name keeps its place. Tabs that do not fit go into the menu of a
+  **More tabs** button after the others, as NavigationView's do: the selected tab always stays in
+  the row, and choosing one from the menu brings it there. The arrow keys still go through every
+  tab. Before the tabs go, the level chips drop their counts; only when the selected tab alone
+  does not fit beside it is the name cut short (`header.rs`).
 - **Range.** A visualisation reads a span of time: the definition gives the default (such as the
   last hour), and a control on the tab changes it (last hour, 24 hours, 7 days, everything).
 - **Filter.** A visualisation reads the log through the filter set with Filter Current Log, so

@@ -79,6 +79,8 @@ pub struct Main {
     pub preview: Preview,
     pub overview: crate::overview::Overview,
     pub visual: crate::visual::Visual,
+    /// The toolbar's row, fitted to the room it has.
+    pub header: crate::header::Header,
 
     pub view: ViewState,
     pub system_dialog_open: Cell<bool>,
@@ -279,6 +281,7 @@ impl Main {
             preview: Preview::new()?,
             overview: crate::overview::Overview::new(&fe),
             visual: crate::visual::Visual::new(&fe),
+            header: crate::header::Header::new(&fe),
             view: ViewState {
                 tree_pane: Cell::new(settings::get_bool(settings::key::TREE_PANE, true)),
                 preview_pane: Cell::new(settings::get_bool(settings::key::PREVIEW_PANE, true)),
@@ -371,6 +374,7 @@ impl Main {
 
         self.wire_toolbar()?;
         self.wire_compact()?;
+        self.wire_header()?;
         self.wire_tree()?;
         self.wire_table()?;
         self.wire_preview();

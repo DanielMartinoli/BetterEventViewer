@@ -108,22 +108,29 @@
                 <TextBlock Text="&#xE712;" Style="{StaticResource Glyph}" />
             </Button>
         </StackPanel>
+        <!-- (header.rs works out the room for these from the window's width and this row's
+             padding, column spacing and margins: it keeps their sum as ROW_SPACE.) -->
         <!-- The view's name; the tabs of a log that has visualisations (visual.rs): Events, with
-             the count, then one each; and what is said of the whole view (the count when it has
-             no tabs, whether it is filtered). The grid is as wide as these need, so the tabs
-             follow the name; when the row is short of room the name gives way, not the tabs. -->
-        <Grid Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0">
+             the count, then one each, and the button for those there is no room for; and what is
+             said of the whole view (the count when it has no tabs, whether it is filtered). Short
+             of room, what is said is cut short first, and the name last (header.rs). -->
+        <Grid Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="ViewTitle" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        AutomationProperties.HeadingLevel="Level1" />
             <!-- (A tab's line under its name takes 4 more than the space above it: the margin
                  lines its name up with the title.) -->
             <Grid x:Name="ContentTabs" Grid.Column="1" Visibility="Collapsed" Margin="6,4,0,0" VerticalAlignment="Center" />
-            <TextBlock x:Name="ViewInfo" Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="10,0,0,0"
+            <Button x:Name="TabsMore" Grid.Column="2" Style="{StaticResource ToolButton}" Visibility="Collapsed" Margin="2,0,0,0" VerticalAlignment="Center"
+                    AutomationProperties.Name="$(visual.tabs.more)" ToolTipService.ToolTip="$(visual.tabs.more)">
+                <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" />
+            </Button>
+            <TextBlock x:Name="ViewInfo" Grid.Column="3" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="10,0,0,0"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
         </Grid>
         <StackPanel x:Name="Chips" Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">

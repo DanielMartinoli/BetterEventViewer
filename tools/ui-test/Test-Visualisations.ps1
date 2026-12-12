@@ -32,7 +32,8 @@ New-Item -ItemType Directory -Force $Pictures | Out-Null
 # The sample logs, and for each page: which of its items are its tiles and its (first) table,
 # which row of the table opens (none when its rows open to nothing), whether the first tile
 # counts the table's rows, and which item is a timeline or chart. A chart whose bars count rows
-# over time has Counts: such a bar stands for no one event.
+# over time has Counts: such a bar stands for no one event. A log whose name and tabs are too
+# wide together for a narrow window's row is Crowded: one of its tabs is in the More tabs menu.
 $samples = @(@(
         @{ Log = 'dns'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true; Search = 'name.invalid'; Found = 1 }
         @{ Log = 'certificates'; Tiles = 0; Table = 1; Open = 0; Counted = $true }
@@ -44,7 +45,7 @@ $samples = @(@(
         @{ Log = 'wired'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
         @{ Log = 'windows-update'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $false }
         @{ Log = 'applocker'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
-        @{ Log = 'code-integrity'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true }
+        @{ Log = 'code-integrity'; Tiles = 0; Bars = 1; Counts = $true; Table = 2; Open = 0; Counted = $true; Crowded = $true }
         @{ Log = 'sign-ins'; Tiles = 0; Bars = 2; Counts = $true; Table = 3; Open = 0; Counted = $false }
     ) | Where-Object { -not $Only -or $Only -contains $_.Log })
 
@@ -69,6 +70,14 @@ function Wait-Until([scriptblock]$done, [int]$seconds = 15) {
     $false
 }
 function Key([int]$vk) { Send-AppKey -Vk $vk; Start-Sleep -Milliseconds 500 }
+# Chooses tab $n (0 is Events): in the row, or in the More tabs menu when the row has no room
+# for it. The menu has the tabs that are not in the row, in their order.
+function Select-Tab([int]$n) {
+    $tab = Element "VTab$n"
+    if ($tab) { $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); return }
+    $before = @(0..$n | Where-Object { $_ -lt $n -and -not (Element "VTab$_") }).Count
+    Invoke-UiMenuItem -Id TabsMore -Item $before -WaitMilliseconds 600 | Out-Null
+}
 # Types into the search box. A missing box is one failed check, not the end of the run.
 function Search([string]$text) {
     if (-not (Element 'SearchBox')) { Check $false 'the search box is there'; return $false }
@@ -100,14 +109,24 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     if ($language) { $arguments += " /lang:$language" }
     Start-TestApp -AppArgs $arguments -Settings $settings | Out-Null
 
-    # The tab strip comes once the log is read: Events, then the visualisation.
-    Check (Wait-Until { Element 'VTab1' }) 'the log has a visualisation tab'
-    if (-not (Element 'VTab1')) { return }
+    # The tab strip comes once the log is read: Events, then the visualisation (or, in a
+    # narrow window, the More tabs button that has it).
+    $tabs = { (Element 'VTab1') -or (Element 'TabsMore') }
+    Check (Wait-Until $tabs) 'the log has a visualisation tab'
+    if (-not (& $tabs)) { return }
     Check (Selected (Element 'VTab0')) 'the Events tab is selected first'
     # The tabs are in the toolbar's row, beside the log's name: the count is the Events tab's.
     Check (Wait-Until { (Name 'VTab0') -match '\d' } 5) "the Events tab's name says how many events ($(Name 'VTab0'))"
     Check (-not (Name 'ViewInfo')) "and the log's name has nothing beside it ($(Name 'ViewInfo'))"
-    (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    if ($settings -eq 'VisualNarrow') {
+        # The log's name stays whole: a tab that does not fit goes into the More tabs menu.
+        $menu = [bool](Element 'TabsMore')
+        Check ($menu -ne [bool](Element 'VTab1')) "in a narrow window the visualisation tab is in the row or in the More tabs menu (menu: $menu)"
+        if ($sample.Crowded) { Check $menu 'with the name this log has, it is in the menu' }
+        Select-Tab 1
+        if ($menu) { Check (Wait-Until { Selected (Element 'VTab1') } 5) 'choosing it from the menu selects it, and it is in the row' }
+    }
+    else { Select-Tab 1 }
     $list = "VList$($sample.Table)"
     Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the table has rows'
     # The preview pane is the page's: the Events tab's event goes until one is selected here.
@@ -161,7 +180,7 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     if ($null -ne $sample.Bars) {
         # A timeline or chart: one tab stop, the arrow keys go from bar to bar, each bar has
         # a name, the preview pane shows its event and Enter goes to it.
-        (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Select-Tab 1
         $item = $sample.Bars
         Check (Wait-Until { Element "VBar${item}_0" }) 'the timeline or chart has bars'
         $last = 0; while (Element "VBar${item}_$($last + 1)") { $last++ }
@@ -189,7 +208,7 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
     }
 
     # Back on the visualisation, the time range can be changed without an error.
-    (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab 1
     Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the tab shows again'
     $range = Element 'VRange'
     if ($range) {
@@ -246,7 +265,7 @@ function Test-Sample($sample, [string]$language, [string]$settings) {
         Check ((Name 'VTab1') -match '^\[') "the tab's name is translated ('$(Name 'VTab1')')"
         Check ((Name 'VInfo') -match '^\[') "the status line is translated ('$(Name 'VInfo')')"
     }
-    (Element 'VTab0').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab 0
     Check (Wait-Until { (& $chips) -gt 0 } 5) 'and the chips are back on the Events tab'
 }
 
@@ -274,11 +293,11 @@ function Test-Views {
     & $open (& $view 'DNS view' 'dns' '*')
     Check (Wait-Until { Element 'VTab1' }) 'a view of a saved log has its visualisation tab'
     if (Element 'VTab1') {
-        (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Select-Tab 1
         Check (Wait-Until { (Rows 'VList2').Count -eq 7 }) "and reads all of the log, as the saved log does ($((Rows 'VList2').Count) rows)"
     }
     & $open (& $view 'DNS view of two IDs' 'dns' '*[System[(EventID=3008 or EventID=3020)]]')
-    if (Element 'VTab1') { (Element 'VTab1').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+    if (Element 'VTab1') { Select-Tab 1 }
     Check (Wait-Until { (Name 'VInfo') -match '\d' -and -not (Element 'VT0_0') }) 'a view without the events rows start with shows a message, not zeros'
     & $open (& $view 'Two logs' @('dns', 'tasks') '*')
     Start-Sleep -Seconds 2
@@ -296,6 +315,8 @@ try {
         Test-Sample $samples[0] '' 'VisualNarrow'
         Test-Sample $samples[0] 'qps-plocm' 'Visual'
     }
+    # A log whose name and tabs are too wide for a narrow window's row: the More tabs menu.
+    foreach ($s in $samples | Where-Object { $_.Crowded }) { Test-Sample $s '' 'VisualNarrow' }
 } finally {
     try { Stop-TestApp } catch {}
 }

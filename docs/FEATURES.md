@@ -19,7 +19,8 @@ Everything the built-in Event Viewer does for logs, with the same names and file
 - **Preview pane** (to the right of the list, or below it) and **Event Properties** with General, Details (friendly view) and XML
   (syntax highlighted, with line numbers), previous/next and Copy. Copy produces Event Viewer's text format (fields plus event XML).
 - **Small windows**: the level buttons drop their
-  counts (their tooltips keep them), the title bar drops the app's name and the search box folds into a button beside the
+  counts (their tooltips keep them), a log's tabs that do not fit go into a **More tabs** menu (the selected one stays, and
+  so does the log's name), the title bar drops the app's name and the search box folds into a button beside the
   icon, as in Task Manager (Ctrl+F or a click opens it; it folds again when left empty), and the preview pane moves below the list when it would squeeze the list on the
   right (shorter, if the window is short; Settings greys out *Preview pane on the right* meanwhile, and says why), stepping aside only
   when there is no room below either (double-click an

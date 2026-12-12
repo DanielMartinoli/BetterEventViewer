@@ -35,6 +35,8 @@ use crate::xaml::{self, Row, esc, find, load, visibility};
 
 /// The most columns a row has: the row template has this many cells.
 const MAX_COLUMNS: usize = 8;
+/// Between the tabs (header.rs fits them to the toolbar's row).
+pub(crate) const TAB_SPACING: f64 = 2.0;
 /// How far a row inside another is moved in.
 const INDENT: f64 = 18.0;
 /// The width a tile needs (at the standard text size): fewer fit on a line in a narrow tab.
@@ -138,7 +140,10 @@ pub struct Visual {
     definitions: Vec<(&'static str, Definition)>,
     /// The definitions for the open view (indexes into `definitions`), in tab order.
     applicable: RefCell<Vec<usize>>,
-    tabs: RefCell<Vec<RadioButton>>,
+    /// The tabs: Events, then one per visualisation (in the toolbar's row, fitted by header.rs).
+    pub(crate) tabs: RefCell<Vec<RadioButton>>,
+    /// The visualisations' tabs' names, for the More tabs menu.
+    pub(crate) tab_names: RefCell<Vec<String>>,
     /// The count beside the Events tab's name: how many events the list shows.
     events_count: RefCell<Option<TextBlock>>,
     /// The definition whose tab is selected; None on the Events tab.
@@ -183,6 +188,7 @@ impl Visual {
             definitions,
             applicable: RefCell::new(Vec::new()),
             tabs: RefCell::new(Vec::new()),
+            tab_names: RefCell::new(Vec::new()),
             events_count: RefCell::new(None),
             active: Cell::new(None),
             range: Cell::new(Range::All),
@@ -321,6 +327,7 @@ impl Main {
         v.active.set(None);
         v.applicable.borrow_mut().clear();
         v.tabs.borrow_mut().clear();
+        v.tab_names.borrow_mut().clear();
         *v.events_count.borrow_mut() = None;
         *v.page.borrow_mut() = None;
         v.bars.borrow_mut().clear();
@@ -373,15 +380,16 @@ impl Main {
         }
         // The Events tab's name and the count, which its screen reader name also says
         // (update_events_tab).
-        let mut tabs = String::from(
-            r#"<StackPanel {NS} Orientation="Horizontal" Spacing="2" AutomationProperties.Name="$(visual.tabs)">
-                <RadioButton x:Name="VTab0" Style="{StaticResource Tab}" GroupName="ContentTabs" IsChecked="True">
+        let mut tabs = format!(
+            r#"<StackPanel {{NS}} Orientation="Horizontal" Spacing="{TAB_SPACING}" AutomationProperties.Name="$(visual.tabs)">
+                <RadioButton x:Name="VTab0" Style="{{StaticResource Tab}}" GroupName="ContentTabs" IsChecked="True">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="$(visual.tab.events)" AutomationProperties.AccessibilityView="Raw" />
-                        <TextBlock x:Name="VTabCount" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock x:Name="VTabCount" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />
                     </StackPanel>
-                </RadioButton>"#,
+                </RadioButton>"#
         );
+        let mut names = Vec::new();
         for (n, &i) in applicable.iter().enumerate() {
             let (name, def) = &v.definitions[i];
             let text = def.name.text(&|key| strings::visual(name, key));
@@ -390,12 +398,16 @@ impl Main {
                 n + 1,
                 esc(&text)
             ));
+            names.push(text);
         }
         tabs.push_str("</StackPanel>");
         let Ok(strip) = load::<FrameworkElement>(&tabs) else { return };
         let buttons: Vec<RadioButton> = (0..=applicable.len()).map(|n| find(&strip, &format!("VTab{n}"))).collect();
         for (n, b) in buttons.iter().enumerate() {
             rt::keep(b.Checked(move |_, _| {
+                // A tab chosen from the keyboard may be one there was no room for: it is shown
+                // at once, so it can take the focus.
+                app().reveal_tab(n);
                 app().select_visual_tab(n);
                 Ok(())
             }));
@@ -408,6 +420,7 @@ impl Main {
         let _ = v.tabs_host.Children().and_then(|c| c.Append(&strip));
         let _ = v.tabs_host.SetVisibility(Visibility::Visible);
         *v.tabs.borrow_mut() = buttons;
+        *v.tab_names.borrow_mut() = names;
         *v.events_count.borrow_mut() = Some(find(&strip, "VTabCount"));
         *v.applicable.borrow_mut() = applicable;
         // The count moves from beside the view's title to the Events tab.
@@ -440,15 +453,6 @@ impl Main {
             a11y::set_name(&tab, &tr!("visual.tab.events.name", count = self.count_text()));
         }
         true
-    }
-
-    /// How wide the view's tabs are in the toolbar's row (0 when it has none): the level
-    /// chips give up their counts sooner to leave them room.
-    pub fn visual_tabs_width(&self) -> f64 {
-        if self.visual.tabs.borrow().is_empty() {
-            return 0.0;
-        }
-        self.visual.tabs_host.ActualWidth().unwrap_or(0.0)
     }
 
     /// Shows a tab: 0 is the list of events, the others the view's visualisations.
