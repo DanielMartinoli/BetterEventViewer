@@ -16,8 +16,8 @@ the definitions themselves are the examples (`dns.xml` is the fullest).
   doesn't exist, a missing string: each fails `build.ps1 -Check` with the file and line.
 - **Sample logs** are made in Windows Sandbox (`tools\sandbox\run-sample-logs.ps1`), never
   copied from a real PC. A new definition gets a script that makes its sample,
-  `tools\sandbox\samples\<name>.ps1`, and a test over it in `core/tests/visuals.rs` (see
-  `tools/README.md`).
+  `tools\sandbox\samples\<name>.ps1`, a test over it in `core/tests/visuals.rs`, and one that
+  drives the app over it, `tools\tests\ui\visual-<name>.ps1` (see `tools/README.md`).
 - **Start with a comment** that says what the log records and which events matter.
 
 ## What goes where
@@ -147,8 +147,9 @@ had to skip. All three carry the backup's `JobId`.
 
 4. **Try it** against a saved log with `cargo run --example visual` (above), then run
    `build.ps1 -Check`: it reads every definition, so a mistake fails there with its line.
-5. **Add a sample log and a test** (`core/tests/samples`, `core/tests/visuals.rs`) so the
-   definition is checked against real events from then on.
+5. **Add a sample log and tests** (`core/tests/samples`, `core/tests/visuals.rs`,
+   `tools\tests\ui\visual-<name>.ps1`) so the definition is checked against real events from
+   then on.
 
 That is all: the build picks up the two files, and the log gets a "Backups" tab. (A test
 reads this example out of this page and runs it, so it stays correct.)

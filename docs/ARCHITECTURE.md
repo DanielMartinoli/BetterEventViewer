@@ -57,8 +57,10 @@ almost no metadata twice, and a large log from one provider still uses every thr
 `examples/bench.rs` times both passes and the log tree; run it before and after a change to
 the read path.
 
-The engine has no dependency on the app. Its tests (`core/tests/engine.rs`) read this
-computer's logs and need no administrator rights.
+The engine has no dependency on the app. Its tests (`core/tests`, a file per subject: filters,
+the log tree, reading, saving, live updates, the history, the visualisations) read this
+computer's logs and need no administrator rights; `tools\tests\run-tests.ps1 -Sandbox` also runs
+them on a fresh machine's logs.
 
 ## The app (`ui/`, binary `BetterEventViewer`)
 

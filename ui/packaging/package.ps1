@@ -56,7 +56,7 @@
 
 .PARAMETER Bundle
     Also packs the Dev build: dist\BetterEventViewer-Dev_<version>_<architectures>.msixbundle,
-    for the sandbox test (tools\sandbox\run-admin-test.ps1) or to sign and install on another PC.
+    for the sandbox tests (tools\tests\run-tests.ps1 -Sandbox) or to sign and install on another PC.
 
 .PARAMETER Store
     Builds the bundle to upload to Partner Center: x64 and arm64, after running the tests. The
@@ -486,7 +486,7 @@ if ($Bundle) {
 if ($Store) {
     Write-Host "Upload it in Partner Center (the app's submission > Packages). The Store signs it; see docs/STORE.md."
 } elseif ($Bundle) {
-    Write-Host 'The Dev bundle is unsigned: sign it (signtool) to install it, or test it in a sandbox (tools\sandbox\run-admin-test.ps1).'
+    Write-Host 'The Dev bundle is unsigned: sign it (signtool) to install it, or test it in a sandbox (tools\tests\run-tests.ps1 -Sandbox -NoBuild).'
 } elseif (-not $Register) {
     Write-Host 'The Dev package folder is not installed: run again with -Register (needs Developer Mode).'
 }

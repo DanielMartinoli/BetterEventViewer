@@ -30,12 +30,8 @@ param([string[]]$Only, [int]$Restarts = 3, [switch]$Install, [switch]$Keep)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
-$sbx = Get-Command sbx -ErrorAction SilentlyContinue
-$sbx = if ($sbx) { $sbx.Source } else {
-    Get-ChildItem "$env:LOCALAPPDATA\sandbox-mcp\releases\*\sbx.cmd" -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
-}
-if (-not $sbx) { throw 'sbx not found: install sandbox-mcp (see tools\README.md).' }
+. (Join-Path $PSScriptRoot 'sandbox-common.ps1')
+$sbx = Get-Sbx
 $names = @(Get-ChildItem (Join-Path $PSScriptRoot 'samples') -Filter *.ps1 | ForEach-Object BaseName)
 # powershell -File passes -Only as one argument: a,b.
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
