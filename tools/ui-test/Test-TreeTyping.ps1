@@ -5,9 +5,12 @@
 .DESCRIPTION
     Starts a test instance on the System log (settings-TreeTyping.ini, never the person's),
     puts the focus on a tree row and checks: typed text lands in the box with its first
-    character, capitals and digits as typed, also when typed with no pause; Esc, Down and
-    Enter in the box go back to the tree; Ctrl+L still goes to the box; Up, Down, Left, Right,
-    Space, Enter and the numpad's +, - and * stay with the tree; and the app logged no error
+    character, capitals and digits as typed, also when typed with no pause; a dead key's
+    letter, an AltGr character and one of two UTF-16 units arrive whole, and a letter with Alt
+    or Ctrl held types nothing; Esc, Down and Enter in the box go back to the tree; the context
+    menu's Expand and Collapse keep the focus on the folder; Ctrl+L still goes to the box; Up,
+    Down, Left, Right, Space, Enter and the numpad's +, - and * stay with the tree; the same
+    in a right-to-left layout, where Left and Right swap; and the app logged no error
     (%TEMP%\BetterEventViewer.log, only what this run added).
 .EXAMPLE
     .\tools\ui-test\Test-TreeTyping.ps1
@@ -77,26 +80,33 @@ public class TreeTypingNative {
 }
 "@
 }
-function Send-CtrlKey([int]$vk) {
+# Runs $do with these keys held, as the app reads them.
+function With-Keys([int[]]$vks, [scriptblock]$do) {
     $t = & $module { Get-InputWindow 0 }
     $id = 0; $app = [TreeTypingNative]::GetWindowThreadProcessId($t, [ref]$id); $me = [TreeTypingNative]::GetCurrentThreadId()
     if (-not [TreeTypingNative]::AttachThreadInput($me, $app, $true)) { throw 'Could not share the app''s input state.' }
     try {
         $state = New-Object byte[] 256
         [TreeTypingNative]::GetKeyboardState($state) | Out-Null
-        $state[0x11] = 0x80; $state[0xA2] = 0x80                      # VK_CONTROL, VK_LCONTROL
+        foreach ($held in $vks) { $state[$held] = 0x80 }
         [TreeTypingNative]::SetKeyboardState($state) | Out-Null
-        [UiTestNative]::PostMessage($t, 0x100, [IntPtr]$vk, [IntPtr]1) | Out-Null
-        [UiTestNative]::PostMessage($t, 0x101, [IntPtr]$vk, [IntPtr]0xC0000001) | Out-Null
+        & $do
         Start-Sleep -Milliseconds 500
-        $state[0x11] = 0; $state[0xA2] = 0
+        foreach ($held in $vks) { $state[$held] = 0 }
         [TreeTypingNative]::SetKeyboardState($state) | Out-Null
     } finally { [TreeTypingNative]::AttachThreadInput($me, $app, $false) | Out-Null }
 }
+$ctrl = @(0x11, 0xA2)            # VK_CONTROL, VK_LCONTROL
+$alt = @(0x12, 0xA4)             # VK_MENU, VK_LMENU
+$altGr = @(0x11, 0xA2, 0x12, 0xA5)   # AltGr: Windows holds Ctrl and the right Alt
+function Post([int]$message, [int]$wparam, [int64]$lparam = 1) {
+    $t = & $module { Get-InputWindow 0 }
+    [UiTestNative]::PostMessage($t, $message, [IntPtr]$wparam, [IntPtr]$lparam) | Out-Null
+}
+function Send-CtrlKey([int]$vk) { With-Keys $ctrl { Post 0x100 $vk; Post 0x101 $vk 0xC0000001 } }
 # Characters posted all at once, with no pause between them.
 function Send-Burst([string]$text) {
-    $t = & $module { Get-InputWindow 0 }
-    foreach ($ch in $text.ToCharArray()) { [UiTestNative]::PostMessage($t, 0x102, [IntPtr][int]$ch, [IntPtr]1) | Out-Null }
+    foreach ($ch in $text.ToCharArray()) { Post 0x102 ([int]$ch) }
     Start-Sleep -Milliseconds 800
 }
 
@@ -146,6 +156,48 @@ try {
     Check ((Box) -eq '-') "a '-' typed (not the numpad's) goes to the box too ('$(Box)')"
     Key 0x1B
 
+    Write-Host '== Characters as the keyboard sends them'
+    Check (Focus-Row 'System,*') 'the System log takes the focus'
+    Post 0x103 0xB4   # WM_DEADCHAR: an accent key that waits for the letter
+    Start-Sleep -Milliseconds 300
+    Check ((InTree) -and (Box) -eq '') "a dead key types nothing yet ('$(Box)')"
+    Post 0x102 0xE9   # the letter it makes
+    Start-Sleep -Milliseconds 400
+    Check ((Box) -ceq 'é') "the letter it makes goes to the box ('$(Box)')"
+    Key 0x1B
+    With-Keys $altGr { Post 0x102 0x20AC }
+    Check ((Box) -ceq '€') "an AltGr character goes to the box ('$(Box)')"
+    Key 0x1B
+    With-Keys $alt { Post 0x106 0x78 0x20000001 }   # WM_SYSCHAR: Alt+X
+    With-Keys $alt { Post 0x102 0x78 0x20000001 }
+    Check ((InTree) -and (Box) -eq '') "a letter with Alt held types nothing ('$(Box)')"
+    With-Keys $ctrl { Post 0x102 0x78 }
+    Check ((InTree) -and (Box) -eq '') "a letter with Ctrl held types nothing ('$(Box)')"
+    Post 0x102 0xD83D; Post 0x102 0xDE00   # one character in two UTF-16 units
+    Start-Sleep -Milliseconds 500
+    Check ((Box) -ceq ([char]0xD83D + [char]0xDE00)) "a character of two UTF-16 units goes to the box whole ('$(Box)')"
+    Key 0x1B
+    Check ((InTree) -and (FocusName) -like 'System,*') 'Esc goes back to the tree'
+
+    Write-Host '== The context menu'
+    Key 0x25   # Left: the log's folder
+    $menuItem = {
+        $root = & $module { Get-TestAppRoot 0 }
+        $isItem = New-Object System.Windows.Automation.PropertyCondition ($A::ControlTypeProperty), ([System.Windows.Automation.ControlType]::MenuItem)
+        @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $isItem)) | Select-Object -First 1
+    }
+    foreach ($state in 'collapsed', 'expanded') {
+        Key 0x5D   # the Menu key
+        $first = & $menuItem
+        Check ([bool]$first) 'the Menu key opens the folder''s context menu'
+        if (-not $first) { break }
+        $first.SetFocus(); Start-Sleep -Milliseconds 200
+        Key 0x0D
+        Start-Sleep -Milliseconds 300
+        Check ((InTree) -and (FocusName) -like "Windows Logs, $state") "its first item ($($first.Current.Name)) leaves the folder $state and the focus on it ('$(FocusName)')"
+    }
+    Check (Focus-Row 'System,*') 'the System log takes the focus again'
+
     Write-Host '== Ctrl+L'
     Send-CtrlKey 0x4C
     Check ((Focused).Current.AutomationId -eq 'TreeSearch') 'Ctrl+L goes to the box'
@@ -193,6 +245,25 @@ try {
     Key 0x0D
     Check (Wait-Until { -not (InTree) -and (Focused).Current.AutomationId -ne 'TreeSearch' } 5) "Enter on a log goes to its events ('$(FocusName)')"
     Check ((Box) -eq '') 'and types nothing into the box'
+
+    Write-Host '== Right to left (qps-plocm)'
+    # The arrow that points into the tree, Left here, opens a folder; Right goes up and closes.
+    Stop-TestApp
+    Start-TestApp -AppArgs '/c:System /lang:qps-plocm' -Settings 'TreeTyping' | Out-Null
+    Check (Wait-Until { Row 'System,*' }) 'the tree shows the System log'
+    Check (Focus-Row 'System,*') 'a tree row takes the focus'
+    Send-AppText 'sec'
+    Check ((Box) -ceq 'sec' -and (Focused).Current.AutomationId -eq 'TreeSearch') "typing in the tree goes to the box ('$(Box)')"
+    Key 0x1B
+    Check ((InTree) -and (FocusName) -like 'System,*') "Esc goes back to the selected log ('$(FocusName)')"
+    Key 0x27   # Right: the log's folder
+    $expanded = FocusName
+    Check ((InTree) -and $expanded -notlike 'System,*') "Right goes to the log's folder ('$expanded')"
+    Key 0x27
+    $collapsed = FocusName
+    Check ((InTree) -and $collapsed -ne $expanded) "Right again collapses it, and it keeps the focus ('$collapsed')"
+    Key 0x25   # Left
+    Check ((InTree) -and (FocusName) -eq $expanded) "Left expands it ('$(FocusName)')"
 } finally {
     try { Stop-TestApp } catch {}
 }

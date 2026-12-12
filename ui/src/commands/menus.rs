@@ -262,7 +262,9 @@ impl Main {
             add(
                 &items,
                 &item(if node.expanded() { "menu.tree.collapse" } else { "menu.tree.expand" }, true, None, move || {
-                    app().toggle_node(n.get())
+                    let m = app();
+                    m.toggle_node(n.get());
+                    m.focus_tree_later();
                 }),
             );
         }

@@ -490,7 +490,12 @@ impl Main {
                     && let Some(node) = m.nav.node_from(&src)
                 {
                     match part.as_str() {
-                        "Chevron" => m.toggle_node(&node),
+                        // Pressing the row selected it; toggling replaces the rows, the focused
+                        // one too, so the focus goes back to it.
+                        "Chevron" => {
+                            m.toggle_node(&node);
+                            m.focus_tree();
+                        }
                         part => {
                             if let Some((action, ..)) = node.actions().get(if part == "Act1" { 0 } else { 1 })
                                 && action.enabled()
@@ -512,6 +517,7 @@ impl Main {
                     && node.has_children()
                 {
                     m.toggle_node(&node);
+                    m.focus_tree();
                 }
                 Ok(())
             })?
@@ -724,6 +730,12 @@ impl Main {
             return;
         }
         let _ = self.nav.list.Focus(FocusState::Programmatic);
+    }
+
+    /// `focus_tree` once what is happening now is done: a menu closes and gives the focus
+    /// back to the row it was opened from, which expanding or collapsing has replaced.
+    pub fn focus_tree_later(&self) {
+        rt::poster().post(|| app().focus_tree());
     }
 
     pub fn toggle_node(&self, node: &Rc<Node>) {
