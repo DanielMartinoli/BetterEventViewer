@@ -81,6 +81,10 @@ Note "dns.evtx: $((Get-WinEvent -Path "$Out\dns.evtx" | Measure-Object).Count) e
 # whose program does not exist (it cannot start), and one that takes a few seconds.
 $tasks = 'Microsoft-Windows-TaskScheduler/Operational'
 wevtutil sl $tasks /e:true /q:true; Note "Task Scheduler log on: $LASTEXITCODE"
+# A task made with the default settings does not start on battery: it waits, queued. A sandbox
+# has the battery of the PC it runs on, so the tasks here (and the one that runs after each
+# restart, below) start whatever the power.
+$anyPower = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $sampleTasks = [ordered]@{
     'Backup files'  = @('cmd.exe', '/c exit 0')
     'Sync settings' = @('cmd.exe', '/c exit 3')
@@ -90,7 +94,7 @@ $sampleTasks = [ordered]@{
 foreach ($t in $sampleTasks.Keys) {
     $exe, $arguments = $sampleTasks[$t]
     $action = if ($arguments) { New-ScheduledTaskAction -Execute $exe -Argument $arguments } else { New-ScheduledTaskAction -Execute $exe }
-    Register-ScheduledTask -TaskName $t -TaskPath '\Sample\' -Action $action -Force | Out-Null
+    Register-ScheduledTask -TaskName $t -TaskPath '\Sample\' -Action $action -Settings $anyPower -Force | Out-Null
 }
 foreach ($t in @($sampleTasks.Keys) + 'Backup files') { Start-ScheduledTask -TaskPath '\Sample\' -TaskName $t; Start-Sleep -Seconds 2 }
 Start-Sleep -Seconds 5
@@ -217,6 +221,6 @@ Set-Content "$Shared\done.txt" (Get-Date)
     # When this sandbox started, a little early to be sure of its first events.
     $since = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.AddMinutes(-2).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.000Z')
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File C:\Windows\Temp\sample-after-restart.ps1 -Restarts $Restarts -Shared `"$Shared`" -Since $since"
-    Register-ScheduledTask -TaskName 'Sample after restart' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+    Register-ScheduledTask -TaskName 'Sample after restart' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -User 'SYSTEM' -RunLevel Highest -Settings $anyPower -Force | Out-Null
     Note "armed for $Restarts restarts; logs go to $Shared"
 }
