@@ -51,6 +51,11 @@ To test the Store bundle, pass it: `-Bundle dist\store\<name>.msixbundle`.
 Here, the UI tests drive the debug build (`cargo build` first), or with `-Installed` the
 installed Dev package. The admin tests refuse to run anywhere but in a sandbox.
 
+While they run, each test's checks are printed as they come, under a line with its place in the
+run, the time so far and how many tests have failed so far (`=== [12/52] search  (0:09:41 so
+far, 1 failed)`); a failed check is red. In the sandbox they come through a file it shares with
+this PC, so there is no need to watch the sandbox's window.
+
 Each test's result is in `target\test-out\<name>.txt` (PASS or FAIL, then what failed), what it
 printed in `<name>.log` and its pictures in `<name>\`; `results.txt` lists them all.
 
@@ -118,7 +123,10 @@ The bundle needs a signature the sandbox trusts: sign a copy with a throwaway se
 certificate whose subject is the package's publisher, and pass its `.cer`.
 
 `sandbox\sandbox-common.ps1` holds what the scripts that use a sandbox share: finding `sbx`,
-and signing a copy of a bundle that way (`New-SignedBundle`).
+signing a copy of a bundle that way (`New-SignedBundle`), and running a command there while
+showing what it writes as it comes (`Invoke-SbxWatched`: `sbx exec` prints a command's output
+only when the command ends, so the command also writes it to `C:\sbx\out\files`, the folder
+`sbx pull` copies into, which is the run's `out\files` folder on this PC).
 
 ## `sandbox\`: sample logs
 

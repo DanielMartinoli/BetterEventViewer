@@ -25,6 +25,10 @@
     the app runs elevated: the access-denied messages and Restart as Administrator are not
     tested there. It takes a minute to start, and about as long as here to run.
 
+    Each test's lines are printed as they come, under a line with its place in the run, the time
+    so far and how many tests failed so far; a failed check is red. (In the sandbox they come
+    through a file it shares with this PC: sbx exec prints a command's output only when it ends.)
+
     Each test writes <Out>\<name>.txt (its result), <Out>\<name>.log (what it printed) and its
     pictures in <Out>\<name>\; <Out>\results.txt lists them all.
 .PARAMETER Suite
@@ -55,6 +59,7 @@
 #>
 param([string[]]$Suite, [string[]]$Only, [switch]$Sandbox, [switch]$Installed, [string]$Bundle, [switch]$NoBuild, [switch]$Keep, [string]$Out)
 $ErrorActionPreference = 'Stop'
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $runOne = Join-Path $PSScriptRoot 'lib\run-one.ps1'
@@ -113,10 +118,24 @@ if (($tests | Where-Object Suite -eq 'engine') -and -not ($Sandbox -and $NoBuild
 }
 
 $results = [ordered]@{}
+# Before each test: its place in the run, the time so far and the failures so far (by exit code).
+function Write-TestHeader($Test) {
+    $failed = @($results.Values | Where-Object { $_ -ne 0 }).Count
+    $so = '{0:h\:mm\:ss} so far' -f $clock.Elapsed
+    if ($failed) { $so += ", $failed failed" }
+    Write-Host "`n=== [$($results.Count + 1)/$($tests.Count)] $($Test.Name)  ($so)" -ForegroundColor Cyan
+}
+# A line a test printed: a failed check (or test program) red, the result green or red.
+function Write-TestLine([string]$Line) {
+    if ($Line -match '^\s*FAILED|\.\.\. FAILED$|^FAIL ') { Write-Host $Line -ForegroundColor Red }
+    elseif ($Line -match '^PASS ') { Write-Host $Line -ForegroundColor Green }
+    else { Write-Host $Line }
+}
+
 if (-not $Sandbox) {
     foreach ($t in $tests) {
-        Write-Host "`n=== $($t.Name)" -ForegroundColor Cyan
-        & $runOne -Suite $t.Suite -Name $t.Name -Out $Out -Installed:$Installed -Programs $programs
+        Write-TestHeader $t
+        & $runOne -Suite $t.Suite -Name $t.Name -Out $Out -Installed:$Installed -Programs $programs | ForEach-Object { Write-TestLine $_ }
         $results[$t.Name] = $LASTEXITCODE
     }
 } else {
@@ -164,10 +183,15 @@ if (-not $Sandbox) {
         $bundleName = Split-Path $signed.Bundle -Leaf
         & $sbx exec --timeout 300 "Import-Certificate -FilePath $guest\install\test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null; Add-AppxPackage -Path $guest\install\$bundleName; (Get-AppxPackage | Where-Object Name -like '*BetterEventViewer').PackageFullName"
         if ($LASTEXITCODE -ne 0) { throw "The bundle did not install in the sandbox ($LASTEXITCODE)." }
+        # Each test also writes its lines to a file the sandbox shares with this PC, to show them as
+        # they come.
+        $shared = Get-SbxSharedFiles $sbx
         foreach ($t in $tests) {
-            Write-Host "`n=== $($t.Name)" -ForegroundColor Cyan
-            & $sbx exec --timeout 1800 "& $guest\tools\tests\lib\run-one.ps1 -Suite $($t.Suite) -Name $($t.Name) -Out $guestOut -Installed -Programs $guest\target\test-programs"
-            $results[$t.Name] = $LASTEXITCODE
+            Write-TestHeader $t
+            $live = "live\$($t.Name).log"
+            $command = "& $guest\tools\tests\lib\run-one.ps1 -Suite $($t.Suite) -Name $($t.Name) -Out $guestOut -Installed -Programs $guest\target\test-programs -Live $SbxSharedFiles\$live"
+            $watch = if ($shared) { Join-Path $shared $live } else { $null }
+            $results[$t.Name] = Invoke-SbxWatched -Sbx $sbx -Command $command -Watch $watch -TimeoutSeconds 1800 -OnLine { param($Line) Write-TestLine $Line }
         }
         & $sbx pull $guestOut test-out | Out-Null
         $pulled = Get-SbxPulled test-out
