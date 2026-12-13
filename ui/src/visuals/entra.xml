@@ -1,0 +1,85 @@
+<!-- Microsoft Entra: the errors Windows logs when it signs in to Microsoft Entra ID (formerly
+     Azure AD) or gets a token for an app: why single sign-on, Outlook, Teams or a Microsoft 365
+     app keeps asking for a password, or why a joined PC can't sign in. Grouped by the error,
+     with Entra ID's own code (AADSTS50076 and the like) when it gave one. See
+     docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-AAD/Operational" />
+
+  <!-- 1097 and 1098 (and their twins 1100, 1101, 1111, 1112) a token request failed, with
+       the error, a message, and Entra ID's answer. 1081-1083, 1088 and 1090 Entra ID refused
+       a request. 1085 and 1160-1165 sign-in failed, 1094 and 1117 the sign-in token couldn't
+       be refreshed, 1096 and 1120 it had expired. 1089 the PC isn't joined. 1025 and 1084
+       network errors. 1104, 1105 and 1230 a call failed. 1202 a browser's single sign-on
+       failed. 1210 and 1212 the password has expired. 1250-1253 the details of a token
+       request. -->
+  <Events ids="1025,1081-1098,1100,1101,1104,1105,1111,1112,1116-1118,1120,1122,1124,1131,1133,1142,1155,1159-1165,1202,1210,1212,1230,1244,1245,1250-1253" last="30d" />
+
+  <Field name="Error" data="Error" ids="1097,1098,1100,1101,1111,1112" as="hresult" />
+  <Field name="Error" data="Error" ids="1081-1083,1088,1090" />
+  <Field name="Error" data="Result" ids="1084,1091,1093,1103-1105,1202,1230,1250-1253" as="hresult" />
+  <Field name="Error" data="Status" ids="1085-1087,1089,1094,1116-1118,1124,1131,1133,1155,1159-1165,1212,1244,1245" as="ntstatus" />
+  <Field name="Error" data="value" ids="1025" as="number" />
+  <!-- Entra ID's own code, at the start of its description. -->
+  <Field name="Code" data="AdditionalInformation" ids="1097,1098,1100,1101,1111,1112" pick="* Description: {}: *" />
+  <Field name="Code" data="ErrorDescription" ids="1081-1083,1088,1090,1250-1253" pick="{}: *" />
+  <Field name="Message" data="ErrorMessage" ids="1097,1098,1100,1101,1111,1112,1202" />
+  <Field name="Message" data="ErrorDescription" ids="1081-1083,1088,1090,1250-1253" />
+  <Field name="Detail" data="AdditionalInformation" ids="1097,1098,1100,1101,1111,1112" />
+  <Field name="Account" data="UserIdentity" ids="1250-1253" />
+  <Field name="Call" data="API" ids="1093,1104,1105,1230" />
+  <Field name="Call" data="Method" ids="1025,1202,1250-1253" />
+  <Field name="Address" data="EndpointUri" ids="1025,1250-1253" />
+  <!-- For the tile: the events of a sign-in that failed. -->
+  <Field name="SignIn" of="EventID" ids="1085,1118,1160-1165" />
+  <Field name="Step" of="EventID">
+    <Value is="1097, 1100, 1111" text="$(step.token.warning)" tone="warning" />
+    <Value is="1098, 1101, 1112" text="$(step.token)" tone="bad" />
+    <Value is="1081, 1082, 1083, 1088, 1090" text="$(step.refused)" tone="bad" />
+    <Value is="1085, 1118, 1160, 1161, 1162, 1163, 1164, 1165" text="$(step.signin)" tone="bad" />
+    <Value is="1094, 1117" text="$(step.refresh)" tone="bad" />
+    <Value is="1095, 1096, 1120, 1122, 1142" text="$(step.expired)" tone="warning" />
+    <Value is="1089, 1124" text="$(step.not.joined)" tone="bad" />
+    <Value is="1025, 1084" text="$(step.network)" tone="bad" />
+    <Value is="1104, 1105, 1230, 1093" text="$(step.call)" tone="bad" />
+    <Value is="1202" text="$(step.browser)" tone="bad" />
+    <Value is="1210, 1212" text="$(step.password)" tone="warning" />
+    <Value is="1250, 1251, 1252, 1253" text="$(step.details)" />
+    <Otherwise text="$(step.other)" />
+  </Field>
+
+  <Groups name="Errors" of="events" by="Error" where="Level &lt;= 3">
+    <Count name="Count" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastCode" field="Code" />
+    <Last name="LastMessage" field="Message" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(errors)" icon="bad" count="events" where="Level = 2" />
+      <Tile label="$(warnings)" icon="warning" count="events" where="Level = 3" />
+      <Tile label="$(kinds)" icon="list" count="Errors" />
+      <Tile label="$(signin)" icon="person" count="events" where="SignIn >= 0" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(section.errors)" />
+    <Table of="Errors" sort="Count desc, LastSeen desc">
+      <Column field="Error" label="$(col.error)" />
+      <Column field="LastCode" label="$(col.code)" />
+      <Column field="Count" label="$(col.times)" />
+      <Column field="LastStep" label="$(col.what)" />
+      <Column field="LastMessage" label="$(col.text)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Code" />
+        <Column field="Call" />
+        <Column field="Account" />
+        <Column field="Message" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

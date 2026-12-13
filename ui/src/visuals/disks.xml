@@ -1,0 +1,92 @@
+<!-- Disks and hardware: the System log's warnings that a disk, a volume or the hardware is
+     failing: bad blocks, retried and failed reads, controller resets, a disk that predicts its
+     own failure, file system corruption, and hardware errors the processor, memory or a
+     PCI Express device reported. A few a year are normal; a disk that logs them every day is
+     failing. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="System" />
+
+  <!-- disk: 7 a bad block, 11 a controller error, 15 not ready, 51 an error while paging,
+       52 the disk predicts it will fail, 153 a read or write was retried, 154 one failed,
+       157 the disk was removed without warning. Storage controllers: 9 a device didn't answer
+       in time, 129 a device was reset. Ntfs: 55 file system corruption, 130 repaired, 131
+       can't be repaired; 98 a volume's health when it is mounted, 140 data not written to the
+       file system's log. WHEA-Logger: 17, 19 and 47 a corrected hardware error (PCI Express,
+       processor, memory), 1, 18 and 20 a fatal one. -->
+  <Events providers="disk, Ntfs, Microsoft-Windows-Ntfs, storahci, stornvme, storvsc, iaStorA, iaStorAC, iaStorAVC, iaStorVD, Microsoft-Windows-WHEA-Logger"
+          ids="1,7,9,11,15,17-20,47,51,52,55,98,129-131,140,153,154,157" last="30d" tone="Step, Health" />
+
+  <!-- The disk, as Windows names it (Harddisk1), the controller (RaidPort0), or the volume
+       (C:). Hardware errors name no device, only the kind of hardware (in Detail), so they
+       are one device of their own. -->
+  <Field name="Device" data="%1" ids="7,9,11,15,51,52,129,153,154,157" pick="\Device\{}\DR*, \Device\{}, {}" />
+  <Field name="Device" data="DriveName, VolumeName, VolumeId" ids="55,98,130,131,140" />
+  <Field name="Device" of="Provider" ids="1,17-20,47">
+    <Otherwise text="$(device.hardware)" />
+  </Field>
+  <!-- Where on the disk: the logical block address of a read or write that was retried. -->
+  <Field name="Block" data="%2" ids="153,154" />
+  <Field name="Detail" data="Description" ids="55" />
+  <Field name="Detail" data="RepairDetail" ids="130,131" />
+  <Field name="Detail" of="EventID" ids="1,17-20,47">
+    <Value is="17" text="$(device.pcie)" />
+    <Value is="18, 19, 20" text="$(device.processor)" />
+    <Value is="47" text="$(device.memory)" />
+  </Field>
+  <Field name="Health" data="CorruptionActionState" ids="98" as="number">
+    <Value is="0" text="$(health.ok)" tone="good" />
+    <Otherwise text="$(health.check)" tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="7" text="$(step.badblock)" tone="bad" />
+    <Value is="11" text="$(step.controller)" tone="bad" />
+    <Value is="15" text="$(step.notready)" tone="warning" />
+    <Value is="51" text="$(step.paging)" tone="warning" />
+    <Value is="52" text="$(step.predicted)" tone="critical" />
+    <Value is="153" text="$(step.retried)" tone="warning" />
+    <Value is="154" text="$(step.ioerror)" tone="bad" />
+    <Value is="157" text="$(step.removed)" tone="warning" />
+    <Value is="9" text="$(step.timeout)" tone="bad" />
+    <Value is="129" text="$(step.reset)" tone="warning" />
+    <Value is="55" text="$(step.corrupt)" tone="bad" />
+    <Value is="130" text="$(step.repaired)" tone="warning" />
+    <Value is="131" text="$(step.notrepaired)" tone="bad" />
+    <Value is="98" text="$(step.checked)" />
+    <Value is="140" text="$(step.flush)" tone="warning" />
+    <Value is="17, 19, 47" text="$(step.corrected)" tone="warning" />
+    <Value is="1, 18, 20" text="$(step.fatal)" tone="critical" />
+  </Field>
+
+  <Groups name="Devices" of="events" by="Device">
+    <Count name="Problems" tone="warning" />
+    <Last name="LastStep" field="Step" />
+    <First name="FirstSeen" field="Time" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(devices)" count="Devices" tone="warning" />
+      <Tile label="$(errors)" count="events" tone="bad" />
+      <Tile label="$(predicted)" icon="critical" count="events" where="EventID = 52" />
+      <Tile label="$(hardware)" icon="device" count="events" where="Provider = Microsoft-Windows-WHEA-Logger" />
+    </Tiles>
+    <Chart of="events" where="EventID != 98" title="$(chart)" />
+    <Section label="$(section.devices)" />
+    <Table of="Devices" sort="Problems desc, LastSeen desc">
+      <Column field="Device" label="$(col.device)" />
+      <Column field="Problems" label="$(col.problems)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="FirstSeen" label="$(col.first)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Health" />
+        <Column field="Block" />
+        <Column field="Detail" />
+        <Column field="Provider" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

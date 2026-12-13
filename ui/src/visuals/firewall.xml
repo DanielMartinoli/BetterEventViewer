@@ -1,0 +1,120 @@
+<!-- Firewall: changes to Windows Firewall's rules and settings, by rule: what was allowed or
+     blocked, for which program, and what made the change. Each kind of change has had a new
+     event ID with each new version of Windows; all of them are read. See
+     docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-Windows Firewall With Advanced Security/Firewall" />
+
+  <!-- A rule added (2004, 2071, 2097), changed (2005, 2073, 2099) or deleted (2006, 2052);
+       every rule deleted (2033); a setting changed, for one profile (2003, 2082) or for all
+       (2002, 2083). Left out: the rules listed when the firewall starts (2072, in another
+       log) and network changes (2010). -->
+  <Events ids="2002-2006,2033,2052,2071,2073,2082,2083,2097,2099" last="30d" />
+
+  <Field name="Rule" data="RuleName" />
+  <Field name="RuleId" data="RuleId" />
+  <Field name="Program" data="ApplicationPath" />
+  <Field name="Service" data="ServiceName" />
+  <Field name="Direction" data="Direction" as="number">
+    <Value is="1" text="$(direction.in)" />
+    <Value is="2" text="$(direction.out)" />
+  </Field>
+  <Field name="Action" data="Action" as="number">
+    <Value is="1, 3" text="$(action.allow)" />
+    <Value is="2" text="$(action.block)" />
+  </Field>
+  <Field name="Protocol" data="Protocol" as="number">
+    <Value is="1" text="ICMP" />
+    <Value is="6" text="TCP" />
+    <Value is="17" text="UDP" />
+    <Value is="58" text="ICMPv6" />
+    <Value is="256" text="$(protocol.any)" />
+  </Field>
+  <Field name="Ports" data="LocalPorts" />
+  <Field name="Profiles" data="Profiles" as="number">
+    <Value is="1" text="$(profile.domain)" />
+    <Value is="2" text="$(profile.private)" />
+    <Value is="4" text="$(profile.public)" />
+    <Value is="3" text="$(profile.domain.private)" />
+    <Value is="5" text="$(profile.domain.public)" />
+    <Value is="6" text="$(profile.private.public)" />
+    <Value is="7, 2147483647" text="$(profile.all)" />
+  </Field>
+  <!-- What made the change: the program, and the account it ran as. A rule PowerShell or an
+       installer adds through WMI has WmiPrvSE.exe here. -->
+  <Field name="By" data="ModifyingApplication" />
+  <Field name="Account" data="ModifyingUser" as="sid" />
+  <!-- A profile setting: which, and its new value ("Yes", "No", "Block"). -->
+  <Field name="Setting" data="SettingType" ids="2002,2003,2082,2083" as="number">
+    <Value is="1" text="$(setting.enabled)" />
+    <Value is="2" text="$(setting.stealth)" />
+    <Value is="3" text="$(setting.shielded)" />
+    <Value is="4" text="$(setting.multicast)" />
+    <Value is="5" text="$(setting.log.dropped)" />
+    <Value is="6" text="$(setting.log.allowed)" />
+    <Value is="10" text="$(setting.notify)" />
+    <Value is="13" text="$(setting.local.rules)" />
+    <Value is="16" text="$(setting.outbound)" />
+    <Value is="17" text="$(setting.inbound)" />
+  </Field>
+  <Field name="NewValue" data="SettingValueString, SettingValueDisplay" ids="2002,2003,2082,2083" />
+  <Field name="Step" of="EventID">
+    <Value is="2004, 2071, 2097" text="$(step.added)" />
+    <Value is="2005, 2073, 2099" text="$(step.changed)" />
+    <Value is="2006, 2052" text="$(step.deleted)" />
+    <Value is="2033" text="$(step.all.deleted)" tone="warning" />
+    <Value is="2002, 2003, 2082, 2083" text="$(step.setting)" />
+  </Field>
+
+  <Groups name="Rules" of="events" by="RuleId">
+    <Last name="Name" field="Rule" />
+    <Count name="Changes" />
+    <Last name="Last" field="Step" />
+    <Last name="LastAction" field="Action" />
+    <Last name="LastDirection" field="Direction" />
+    <Last name="LastProgram" field="Program" />
+    <Last name="LastBy" field="By" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(rules)" icon="shield" count="Rules" />
+      <Tile label="$(settings.changed)" icon="clipboard" count="events" where="Setting >= 0" />
+      <Tile label="$(blocked)" icon="lock" count="Rules" where="LastAction = 2" />
+      <!-- The firewall turned off, for any profile. -->
+      <Tile label="$(off)" icon="bad" count="events" where="Setting = 1 and NewValue = No" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(rules)" />
+    <Table of="Rules" sort="LastSeen desc">
+      <Column field="Name" label="$(col.rule)" />
+      <Column field="Last" label="$(col.last)" />
+      <Column field="LastAction" label="$(col.action)" />
+      <Column field="LastDirection" label="$(col.direction)" />
+      <Column field="LastProgram" label="$(col.program)" />
+      <Column field="LastBy" label="$(col.by)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Action" />
+        <Column field="Direction" />
+        <Column field="Protocol" />
+        <Column field="Ports" />
+        <Column field="Profiles" />
+        <Column field="Service" />
+        <Column field="Account" />
+      </Row>
+    </Table>
+    <Section label="$(settings)" />
+    <Table of="events" where="Setting >= 0" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Profiles" label="$(col.profiles)" />
+      <Column field="Setting" label="$(col.setting)" />
+      <Column field="NewValue" label="$(col.value)" />
+      <Column field="By" label="$(col.by)" />
+      <Column field="Account" label="$(col.account)" />
+    </Table>
+  </Page>
+</Visualisation>

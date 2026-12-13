@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Disks and hardware" visualisation (ui/src/visuals/disks.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\disks.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Disks and hardware</value><comment>The tab of the System log&apos;s disk, file system and hardware errors.</comment></data>
+  <data name="devices" xml:space="preserve"><value>Devices with problems</value><comment>A tile: disks, volumes and hardware that logged warnings or errors.</comment></data>
+  <data name="errors" xml:space="preserve"><value>Errors</value></data>
+  <data name="predicted" xml:space="preserve"><value>Predicted to fail</value><comment>A tile: how many times a disk warned that it is about to fail.</comment></data>
+  <data name="hardware" xml:space="preserve"><value>Hardware errors</value><comment>A tile: errors the processor, memory or other hardware reported.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Problems over time</value></data>
+  <data name="section.devices" xml:space="preserve"><value>Devices</value></data>
+  <data name="device.pcie" xml:space="preserve"><value>PCI Express device</value><comment>Hardware that reported an error.</comment></data>
+  <data name="device.processor" xml:space="preserve"><value>Processor</value></data>
+  <data name="device.memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="device.hardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="health.ok" xml:space="preserve"><value>Healthy</value><comment>A volume&apos;s health, checked when Windows mounted it.</comment></data>
+  <data name="health.check" xml:space="preserve"><value>Needs a check</value><comment>The volume needs to be checked for errors (chkdsk).</comment></data>
+  <data name="step.badblock" xml:space="preserve"><value>Bad block</value><comment>What a disk, volume or piece of hardware reported.</comment></data>
+  <data name="step.controller" xml:space="preserve"><value>Controller error</value></data>
+  <data name="step.notready" xml:space="preserve"><value>Not ready</value></data>
+  <data name="step.paging" xml:space="preserve"><value>Error while paging</value></data>
+  <data name="step.predicted" xml:space="preserve"><value>Predicts it will fail</value></data>
+  <data name="step.retried" xml:space="preserve"><value>Read or write retried</value></data>
+  <data name="step.ioerror" xml:space="preserve"><value>Read or write failed</value></data>
+  <data name="step.removed" xml:space="preserve"><value>Removed without warning</value></data>
+  <data name="step.timeout" xml:space="preserve"><value>Didn&apos;t respond in time</value></data>
+  <data name="step.reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="step.corrupt" xml:space="preserve"><value>File system corrupt</value></data>
+  <data name="step.repaired" xml:space="preserve"><value>File system repaired</value></data>
+  <data name="step.notrepaired" xml:space="preserve"><value>Can&apos;t be repaired</value></data>
+  <data name="step.checked" xml:space="preserve"><value>Checked</value></data>
+  <data name="step.flush" xml:space="preserve"><value>Data not written to the log</value><comment>The file system couldn&apos;t write to its log, so its data may become corrupt.</comment></data>
+  <data name="step.corrected" xml:space="preserve"><value>Corrected hardware error</value></data>
+  <data name="step.fatal" xml:space="preserve"><value>Fatal hardware error</value></data>
+  <data name="col.device" xml:space="preserve"><value>Device</value></data>
+  <data name="col.problems" xml:space="preserve"><value>Problems</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="col.first" xml:space="preserve"><value>First</value></data>
+  <data name="col.when" xml:space="preserve"><value>Last seen</value></data>
+</root>

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Security changes" visualisation (ui/src/visuals/security-changes.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\security-changes.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Security changes</value><comment>The tab of the Security log&apos;s changes to security: the log cleared, audit policy, services and scheduled tasks added, user rights.</comment></data>
+  <data name="changes" xml:space="preserve"><value>Changes</value></data>
+  <data name="cleared" xml:space="preserve"><value>Log cleared</value><comment>A tile: how many times the Security log was cleared.</comment></data>
+  <data name="audit" xml:space="preserve"><value>Audit policy changes</value></data>
+  <data name="persistence" xml:space="preserve"><value>Services and tasks added</value><comment>A tile: services installed and scheduled tasks created: how programs make themselves run.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Changes over time</value></data>
+  <data name="section.persistence" xml:space="preserve"><value>Services and scheduled tasks</value></data>
+  <data name="section.accounts" xml:space="preserve"><value>Who made changes</value></data>
+  <data name="change.less" xml:space="preserve"><value>Less audited</value><comment>Auditing of successes or failures was turned off for a subcategory.</comment></data>
+  <data name="change.more" xml:space="preserve"><value>More audited</value></data>
+  <data name="step.cleared" xml:space="preserve"><value>Log cleared</value><comment>A change to the PC&apos;s security.</comment></data>
+  <data name="step.audit" xml:space="preserve"><value>Audit policy changed</value></data>
+  <data name="step.service" xml:space="preserve"><value>Service installed</value></data>
+  <data name="step.task.created" xml:space="preserve"><value>Scheduled task created</value></data>
+  <data name="step.task.deleted" xml:space="preserve"><value>Scheduled task deleted</value></data>
+  <data name="step.task.enabled" xml:space="preserve"><value>Scheduled task enabled</value></data>
+  <data name="step.task.disabled" xml:space="preserve"><value>Scheduled task disabled</value></data>
+  <data name="step.task.changed" xml:space="preserve"><value>Scheduled task changed</value></data>
+  <data name="step.right.given" xml:space="preserve"><value>User right given</value></data>
+  <data name="step.right.removed" xml:space="preserve"><value>User right removed</value></data>
+  <data name="step.access.given" xml:space="preserve"><value>Sign-in kind allowed</value><comment>An account was allowed a kind of sign-in (at the PC, over the network, as a service).</comment></data>
+  <data name="step.access.removed" xml:space="preserve"><value>Sign-in kind no longer allowed</value></data>
+  <data name="step.kerberos" xml:space="preserve"><value>Kerberos policy changed</value></data>
+  <data name="step.domain" xml:space="preserve"><value>Domain policy changed</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.what" xml:space="preserve"><value>What</value></data>
+  <data name="col.target" xml:space="preserve"><value>Changed</value></data>
+  <data name="col.change" xml:space="preserve"><value>Change</value></data>
+  <data name="col.detail" xml:space="preserve"><value>Detail</value></data>
+  <data name="col.by" xml:space="preserve"><value>By</value></data>
+  <data name="col.name" xml:space="preserve"><value>Name</value></data>
+  <data name="col.runs" xml:space="preserve"><value>Runs</value></data>
+  <data name="col.as" xml:space="preserve"><value>As</value></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value></data>
+  <data name="col.domain" xml:space="preserve"><value>Domain</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="sub.12288" xml:space="preserve"><value>Security State Change</value><comment>An audit policy subcategory, as Windows names it (Local Security Policy, auditpol).</comment></data>
+  <data name="sub.12289" xml:space="preserve"><value>Security System Extension</value></data>
+  <data name="sub.12290" xml:space="preserve"><value>System Integrity</value></data>
+  <data name="sub.12291" xml:space="preserve"><value>IPsec Driver</value></data>
+  <data name="sub.12292" xml:space="preserve"><value>Other System Events</value></data>
+  <data name="sub.12544" xml:space="preserve"><value>Logon</value></data>
+  <data name="sub.12545" xml:space="preserve"><value>Logoff</value></data>
+  <data name="sub.12546" xml:space="preserve"><value>Account Lockout</value></data>
+  <data name="sub.12547" xml:space="preserve"><value>IPsec Main Mode</value></data>
+  <data name="sub.12548" xml:space="preserve"><value>Special Logon</value></data>
+  <data name="sub.12549" xml:space="preserve"><value>IPsec Quick Mode</value></data>
+  <data name="sub.12550" xml:space="preserve"><value>IPsec Extended Mode</value></data>
+  <data name="sub.12551" xml:space="preserve"><value>Other Logon/Logoff Events</value></data>
+  <data name="sub.12552" xml:space="preserve"><value>Network Policy Server</value></data>
+  <data name="sub.12553" xml:space="preserve"><value>User / Device Claims</value></data>
+  <data name="sub.12554" xml:space="preserve"><value>Group Membership</value></data>
+  <data name="sub.12555" xml:space="preserve"><value>Access Rights</value></data>
+  <data name="sub.12800" xml:space="preserve"><value>File System</value></data>
+  <data name="sub.12801" xml:space="preserve"><value>Registry</value></data>
+  <data name="sub.12802" xml:space="preserve"><value>Kernel Object</value></data>
+  <data name="sub.12803" xml:space="preserve"><value>SAM</value></data>
+  <data name="sub.12804" xml:space="preserve"><value>Other Object Access Events</value></data>
+  <data name="sub.12805" xml:space="preserve"><value>Certification Services</value></data>
+  <data name="sub.12806" xml:space="preserve"><value>Application Generated</value></data>
+  <data name="sub.12807" xml:space="preserve"><value>Handle Manipulation</value></data>
+  <data name="sub.12808" xml:space="preserve"><value>File Share</value></data>
+  <data name="sub.12809" xml:space="preserve"><value>Filtering Platform Packet Drop</value></data>
+  <data name="sub.12810" xml:space="preserve"><value>Filtering Platform Connection</value></data>
+  <data name="sub.12811" xml:space="preserve"><value>Detailed File Share</value></data>
+  <data name="sub.12812" xml:space="preserve"><value>Removable Storage</value></data>
+  <data name="sub.12813" xml:space="preserve"><value>Central Policy Staging</value></data>
+  <data name="sub.13056" xml:space="preserve"><value>Sensitive Privilege Use</value></data>
+  <data name="sub.13057" xml:space="preserve"><value>Non Sensitive Privilege Use</value></data>
+  <data name="sub.13058" xml:space="preserve"><value>Other Privilege Use Events</value></data>
+  <data name="sub.13312" xml:space="preserve"><value>Process Creation</value></data>
+  <data name="sub.13313" xml:space="preserve"><value>Process Termination</value></data>
+  <data name="sub.13314" xml:space="preserve"><value>DPAPI Activity</value></data>
+  <data name="sub.13315" xml:space="preserve"><value>RPC Events</value></data>
+  <data name="sub.13316" xml:space="preserve"><value>Plug and Play Events</value></data>
+  <data name="sub.13317" xml:space="preserve"><value>Token Right Adjusted Events</value></data>
+  <data name="sub.13568" xml:space="preserve"><value>Audit Policy Change</value></data>
+  <data name="sub.13569" xml:space="preserve"><value>Authentication Policy Change</value></data>
+  <data name="sub.13570" xml:space="preserve"><value>Authorization Policy Change</value></data>
+  <data name="sub.13571" xml:space="preserve"><value>MPSSVC Rule-Level Policy Change</value></data>
+  <data name="sub.13572" xml:space="preserve"><value>Filtering Platform Policy Change</value></data>
+  <data name="sub.13573" xml:space="preserve"><value>Other Policy Change Events</value></data>
+  <data name="sub.13824" xml:space="preserve"><value>User Account Management</value></data>
+  <data name="sub.13825" xml:space="preserve"><value>Computer Account Management</value></data>
+  <data name="sub.13826" xml:space="preserve"><value>Security Group Management</value></data>
+  <data name="sub.13827" xml:space="preserve"><value>Distribution Group Management</value></data>
+  <data name="sub.13828" xml:space="preserve"><value>Application Group Management</value></data>
+  <data name="sub.13829" xml:space="preserve"><value>Other Account Management Events</value></data>
+  <data name="sub.14080" xml:space="preserve"><value>Directory Service Access</value></data>
+  <data name="sub.14081" xml:space="preserve"><value>Directory Service Changes</value></data>
+  <data name="sub.14082" xml:space="preserve"><value>Directory Service Replication</value></data>
+  <data name="sub.14083" xml:space="preserve"><value>Detailed Directory Service Replication</value></data>
+  <data name="sub.14336" xml:space="preserve"><value>Credential Validation</value></data>
+  <data name="sub.14337" xml:space="preserve"><value>Kerberos Service Ticket Operations</value></data>
+  <data name="sub.14338" xml:space="preserve"><value>Other Account Logon Events</value></data>
+  <data name="sub.14339" xml:space="preserve"><value>Kerberos Authentication Service</value></data>
+</root>

@@ -1,0 +1,101 @@
+<!-- Services: the System log's Service Control Manager events, by service. Windows logs every
+     start and stop of every service there, far too many to read; what is usually asked of it
+     is which services crash or fail to start, and what changed: a service installed, or its
+     start type changed. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="System" />
+
+  <!-- 7000 a service failed to start, 7001 one it needs failed to, 7009 and 7011 it didn't
+       answer in time, 7022 it hung starting; 7023 and 7024 it stopped with an error; 7031 and
+       7034 it crashed (7031 with what Windows does next), 7032 that failed. 7040 its start
+       type was changed, 7045 a service was installed.
+       Left out: 7036 (every start and stop), 7042 (stops asked for) and 7026 (boot drivers
+       that didn't load: usually ones for hardware the PC doesn't have). -->
+  <Events providers="Service Control Manager" ids="7000,7001,7009,7011,7022-7024,7031,7032,7034,7040,7045" last="7d" />
+
+  <!-- The service's display name. Most events have it first; 7009 and 7011 second (after
+       the time waited), 7032 third. -->
+  <Field name="Service" data="param1" ids="7000,7001,7022-7024,7031,7034,7040" />
+  <Field name="Service" data="param2" ids="7009,7011" />
+  <Field name="Service" data="param3" ids="7032" />
+  <Field name="Service" data="ServiceName" ids="7045" />
+  <!-- The error, as Windows writes it for its own message table: "%%1053". 7024's is the
+       service's own code, which only the service knows the meaning of. -->
+  <Field name="Error" data="param2" ids="7000,7023" pick="%%{}, {}" as="win32" />
+  <Field name="Error" data="param3" ids="7001" pick="%%{}, {}" as="win32" />
+  <Field name="Error" data="param4" ids="7032" pick="%%{}, {}" as="win32" />
+  <Field name="Error" data="param2" ids="7024" pick="%%{}, {}" as="number" />
+  <Field name="Needs" data="param2" ids="7001" />
+  <Field name="Times" data="param2" ids="7031,7034" as="number" />
+  <!-- What Windows does after a crash ("Restart the service"), or tried to and couldn't. -->
+  <Field name="Then" data="param5" ids="7031" />
+  <Field name="Then" data="param2" ids="7032" />
+  <!-- Start types, as Windows words them: "auto start", "demand start", "disabled". -->
+  <Field name="From" data="param2" ids="7040" />
+  <Field name="StartType" data="param3" ids="7040" />
+  <Field name="StartType" data="StartType" ids="7045" />
+  <Field name="Image" data="ImagePath" ids="7045" />
+  <Field name="Account" data="AccountName" ids="7045" />
+  <Field name="Step" of="EventID">
+    <Value is="7000" text="$(step.failed)" tone="bad" />
+    <Value is="7001" text="$(step.needs)" tone="bad" />
+    <Value is="7009, 7011" text="$(step.timeout)" tone="bad" />
+    <Value is="7022" text="$(step.hung)" tone="bad" />
+    <Value is="7023, 7024" text="$(step.stopped)" tone="bad" />
+    <Value is="7031, 7034" text="$(step.crashed)" tone="bad" />
+    <Value is="7032" text="$(step.recovery)" tone="bad" />
+    <Value is="7040" text="$(step.starttype)" />
+    <Value is="7045" text="$(step.installed)" />
+  </Field>
+
+  <Groups name="Services" of="events" by="Service">
+    <Count name="Problems" tone="bad" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastError" field="Error" />
+    <Last name="Now" field="StartType" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(failing)" count="Services" tone="bad" />
+      <Tile label="$(crashes)" icon="bad" count="events" where="EventID >= 7031 and EventID != 7032 and EventID != 7040 and EventID != 7045" />
+      <Tile label="$(startfailures)" icon="warning" count="events" where="EventID &lt;= 7022" />
+      <Tile label="$(installed)" icon="package" count="events" where="EventID = 7045" />
+    </Tiles>
+    <!-- Problems over time: one service crashing over and over, or many failing at once
+         after an update. -->
+    <Chart of="events" where="EventID != 7040 and EventID != 7045" title="$(chart)" />
+    <Section label="$(services)" />
+    <!-- The services with the most problems first. -->
+    <Table of="Services" sort="Problems desc, LastSeen desc">
+      <Column field="Service" label="$(col.service)" />
+      <Column field="Problems" label="$(col.problems)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastError" label="$(col.error)" />
+      <Column field="Now" label="$(col.starttype)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Error" />
+        <Column field="Needs" />
+        <Column field="Times" />
+        <Column field="Then" />
+        <Column field="From" />
+        <Column field="StartType" />
+      </Row>
+    </Table>
+    <!-- A service installed is how a lot of software, and some malware, gets to run at
+         start-up: each with what it runs and as whom. -->
+    <Section label="$(section.installed)" />
+    <Table of="events" where="EventID = 7045" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Service" label="$(col.service)" />
+      <Column field="Image" label="$(col.image)" />
+      <Column field="StartType" label="$(col.starttype)" />
+      <Column field="Account" label="$(col.account)" />
+      <Column field="User" label="$(col.by)" />
+    </Table>
+  </Page>
+</Visualisation>

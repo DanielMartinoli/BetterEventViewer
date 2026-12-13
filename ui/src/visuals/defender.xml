@@ -1,0 +1,122 @@
+<!-- Microsoft Defender: Microsoft Defender Antivirus's log: the threats it found and what it
+     did about them, its scans, its updates, and protection turned off or changed. See
+     docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-Windows Defender/Operational" />
+
+  <!-- Threats: 1116 found, 1117 dealt with, 1118 and 1119 it couldn't deal with them.
+       Scans: 1000 started, 1001 finished, 1002 stopped, 1005 failed. Updates: 2000 and 2002
+       security intelligence and the engine updated, 2001, 2003 and 2004 an update failed.
+       Protection: 5001, 5010 and 5012 turned off, 5004 and 5007 a setting changed, 5008 the
+       engine failed, 5013 Tamper Protection stopped a change. Left out: 1006 to 1008, the
+       same as 1116 to 1119 in older versions, and 1150 and 1151 (it is running). -->
+  <Events ids="1000-1002,1005,1116-1119,2000-2004,5001,5004,5007,5008,5010,5012,5013" last="30d" />
+
+  <Field name="Threat" data="Threat Name" ids="1116-1119" />
+  <Field name="Severity" data="Severity Name" ids="1116-1119">
+    <Value is="Severe" tone="critical" />
+    <Value is="High" tone="bad" />
+    <Value is="Medium, Moderate" tone="warning" />
+  </Field>
+  <Field name="Category" data="Category Name" ids="1116-1119" />
+  <!-- Where it was: "file:_C:\…" for a file; several are separated by ";". -->
+  <Field name="Path" data="Path" ids="1116-1119" pick="file:_{}, {}" />
+  <Field name="Process" data="Process Name" ids="1116-1119" />
+  <Field name="Account" data="Detection User" ids="1116-1119" />
+  <Field name="Source" data="Source Name" ids="1116-1119" />
+  <Field name="Action" data="Action Name" ids="1116-1119" />
+  <Field name="Error" data="Error Code" ids="1005,1118,1119,2001,2003,2004" as="hresult" />
+  <Field name="Why" data="Error Description" ids="1005,1118,1119,2001,2003,2004" />
+  <!-- A scan: the ID its start and end share, and which scan it was (quick, full, custom). -->
+  <Field name="ScanId" data="Scan ID" ids="1000-1002,1005" />
+  <Field name="Scan" data="Scan Parameters" ids="1000-1002,1005" />
+  <Field name="ScanAccount" data="User" ids="1000-1002,1005" />
+  <Field name="Stopped" data="Stop Reason" ids="1002" />
+  <Field name="Version" data="Current security intelligence Version, Current Engine Version, Security intelligence Attempted" ids="2000-2004" />
+  <!-- A setting: its registry value and new data, "…\Real-Time Protection\DisableRealtimeMonitoring = 0x1". -->
+  <Field name="Setting" data="New Value" ids="5007" />
+  <Field name="Setting" data="Feature Name" ids="5004" />
+  <Field name="Setting" data="Value" ids="5013" />
+  <Field name="Was" data="Old Value" ids="5007" />
+  <Field name="Step" of="EventID">
+    <Value is="1116" text="$(step.found)" tone="warning" />
+    <Value is="1117" text="$(step.dealt)" tone="good" />
+    <Value is="1118, 1119" text="$(step.failed)" tone="bad" />
+    <Value is="1000" text="$(step.scan.started)" />
+    <Value is="1001" text="$(step.scan.done)" tone="good" />
+    <Value is="1002" text="$(step.scan.stopped)" tone="warning" />
+    <Value is="1005" text="$(step.scan.failed)" tone="bad" />
+    <Value is="2000" text="$(step.intelligence)" />
+    <Value is="2002" text="$(step.engine)" />
+    <Value is="2001, 2003, 2004" text="$(step.update.failed)" tone="bad" />
+    <Value is="5001, 5010, 5012" text="$(step.off)" tone="bad" />
+    <Value is="5004, 5007" text="$(step.setting)" />
+    <Value is="5008" text="$(step.engine.failed)" tone="bad" />
+    <Value is="5013" text="$(step.tamper)" tone="warning" />
+  </Field>
+
+  <Groups name="Threats" of="events" by="Threat">
+    <Count name="Found" />
+    <Last name="LastSeverity" field="Severity" />
+    <Last name="LastCategory" field="Category" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastAction" field="Action" />
+    <Last name="LastPath" field="Path" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+  <Spans name="Scans" start="1000" end="1001,1002,1005" key="ScanId" tone="Step" />
+
+  <Page>
+    <Tiles>
+      <Tile label="$(threats)" icon="shield" count="Threats" />
+      <Tile label="$(failed)" icon="bad" count="events" where="EventID >= 1118 and EventID &lt;= 1119" />
+      <Tile label="$(off)" icon="bad" count="events" where="EventID >= 5001 and EventID != 5004 and EventID != 5007 and EventID != 5008 and EventID != 5013" />
+      <Tile label="$(update.failed)" icon="warning" count="events" where="EventID >= 2001 and EventID &lt;= 2004 and EventID != 2002" />
+    </Tiles>
+    <Chart of="events" where="EventID >= 1116 and EventID &lt;= 1119" title="$(chart)" />
+    <Section label="$(threats)" />
+    <Table of="Threats" sort="LastSeen desc">
+      <Column field="Threat" label="$(col.threat)" />
+      <Column field="LastSeverity" label="$(col.severity)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastAction" label="$(col.action)" />
+      <Column field="LastPath" label="$(col.path)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Action" />
+        <Column field="Path" />
+        <Column field="Process" />
+        <Column field="Account" />
+        <Column field="Source" />
+        <Column field="Error" />
+      </Row>
+    </Table>
+    <!-- What protected the PC less: protection off, settings changed, the engine failing. -->
+    <Section label="$(protection)" />
+    <Table of="events" where="EventID >= 5001" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Setting" label="$(col.setting)" />
+      <Column field="Was" label="$(col.was)" />
+    </Table>
+    <Section label="$(scans)" />
+    <Table of="Scans" sort="Start desc">
+      <Column field="Start" label="$(col.when)" />
+      <Column field="Scan" label="$(col.scan)" />
+      <Column field="Step" label="$(col.result)" />
+      <Column field="Duration" label="$(col.took)" />
+      <Column field="ScanAccount" label="$(col.account)" />
+      <Column field="Error" label="$(col.error)" />
+    </Table>
+    <Section label="$(updates)" />
+    <Table of="events" where="EventID >= 2000 and EventID &lt;= 2004" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Version" label="$(col.version)" />
+      <Column field="Error" label="$(col.error)" />
+      <Column field="Why" label="$(col.why)" />
+    </Table>
+  </Page>
+</Visualisation>

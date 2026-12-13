@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Software installs" visualisation (ui/src/visuals/software-installs.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\software-installs.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Software installs</value><comment>The tab of the Application log&apos;s Windows Installer (MSI) events: programs installed, updated, repaired and removed.</comment></data>
+  <data name="products" xml:space="preserve"><value>Products</value><comment>Programs installed with Windows Installer.</comment></data>
+  <data name="installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="removed" xml:space="preserve"><value>Removed</value></data>
+  <data name="chart" xml:space="preserve"><value>Installs over time</value></data>
+  <data name="status.ok" xml:space="preserve"><value>Done</value><comment>An install, update or removal worked.</comment></data>
+  <data name="status.restart" xml:space="preserve"><value>Done, after a restart</value></data>
+  <data name="status.cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="step.install" xml:space="preserve"><value>Install</value><comment>What was done to a program.</comment></data>
+  <data name="step.remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="step.change" xml:space="preserve"><value>Change or repair</value></data>
+  <data name="step.update" xml:space="preserve"><value>Install an update</value></data>
+  <data name="step.update.remove" xml:space="preserve"><value>Remove an update</value></data>
+  <data name="step.restart" xml:space="preserve"><value>Restart needed</value></data>
+  <data name="col.product" xml:space="preserve"><value>Product</value></data>
+  <data name="col.version" xml:space="preserve"><value>Version</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last done</value></data>
+  <data name="col.status" xml:space="preserve"><value>Result</value></data>
+  <data name="col.failures" xml:space="preserve"><value>Failures</value></data>
+  <data name="col.manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+</root>

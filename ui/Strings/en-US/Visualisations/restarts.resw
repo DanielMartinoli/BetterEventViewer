@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Restarts" visualisation (ui/src/visuals/restarts.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\restarts.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Restarts</value><comment>The tab of the System log&apos;s start-ups and shutdowns: how long Windows ran each time, why it was restarted, and unexpected shutdowns.</comment></data>
+  <data name="starts" xml:space="preserve"><value>Start-ups</value></data>
+  <data name="unexpected" xml:space="preserve"><value>After an unexpected shutdown</value><comment>A tile: start-ups that came after Windows stopped without shutting down (a crash, or the power lost).</comment></data>
+  <data name="bugchecks" xml:space="preserve"><value>Bug checks</value><comment>A tile: how many times Windows stopped with a bug check (a blue screen).</comment></data>
+  <data name="asked" xml:space="preserve"><value>Shutdowns asked for</value><comment>A tile: shutdowns and restarts a program or a person asked for.</comment></data>
+  <data name="chart" xml:space="preserve"><value>How long Windows ran</value></data>
+  <data name="section.runs" xml:space="preserve"><value>Each time Windows ran</value></data>
+  <data name="section.reasons" xml:space="preserve"><value>Reasons given</value></data>
+  <data name="bugcheck.none" xml:space="preserve"><value>None</value><comment>No bug check: Windows stopped because the power was lost or the PC was reset.</comment></data>
+  <data name="after.unexpected" xml:space="preserve"><value>An unexpected shutdown</value><comment>What a start-up of Windows came after.</comment></data>
+  <data name="after.bugcheck" xml:space="preserve"><value>A bug check</value></data>
+  <data name="step.started" xml:space="preserve"><value>Started</value><comment>What happened while Windows ran.</comment></data>
+  <data name="step.stopped" xml:space="preserve"><value>Shut down</value></data>
+  <data name="step.asked" xml:space="preserve"><value>Shutdown asked for</value></data>
+  <data name="step.unexpected" xml:space="preserve"><value>Didn&apos;t shut down cleanly before</value></data>
+  <data name="step.unexpected.when" xml:space="preserve"><value>When it stopped</value></data>
+  <data name="step.bugcheck" xml:space="preserve"><value>Bug check</value></data>
+  <data name="col.start" xml:space="preserve"><value>Started</value></data>
+  <data name="col.ran" xml:space="preserve"><value>Ran for</value></data>
+  <data name="col.end" xml:space="preserve"><value>Shut down</value></data>
+  <data name="col.after" xml:space="preserve"><value>Started after</value></data>
+  <data name="col.bugcheck" xml:space="preserve"><value>Bug check</value></data>
+  <data name="col.by" xml:space="preserve"><value>Asked for by</value></data>
+  <data name="col.reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="col.times" xml:space="preserve"><value>Times</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+</root>

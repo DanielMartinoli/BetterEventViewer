@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "PowerShell" visualisation (ui/src/visuals/powershell.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\powershell.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>PowerShell</value><comment>The tab of PowerShell&apos;s log: the scripts and commands it ran, the ones it flagged as suspicious, and its errors.</comment></data>
+  <data name="blocks" xml:space="preserve"><value>Script blocks</value><comment>Scripts and commands PowerShell logged as it ran them.</comment></data>
+  <data name="suspicious" xml:space="preserve"><value>Flagged as suspicious</value><comment>Script blocks PowerShell logged as warnings because they look like what malware does.</comment></data>
+  <data name="errors" xml:space="preserve"><value>Errors</value></data>
+  <data name="consoles" xml:space="preserve"><value>Consoles started</value></data>
+  <data name="chart" xml:space="preserve"><value>Activity over time</value></data>
+  <data name="step.block" xml:space="preserve"><value>Script block</value><comment>What PowerShell logged.</comment></data>
+  <data name="step.error" xml:space="preserve"><value>Error</value></data>
+  <data name="step.command" xml:space="preserve"><value>Command</value></data>
+  <data name="step.console" xml:space="preserve"><value>Console started</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.script" xml:space="preserve"><value>Script</value></data>
+  <data name="col.path" xml:space="preserve"><value>Script file</value></data>
+  <data name="col.part" xml:space="preserve"><value>Part</value><comment>Which part of a long script block this is.</comment></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value></data>
+  <data name="col.count" xml:space="preserve"><value>Times</value></data>
+  <data name="col.accounts" xml:space="preserve"><value>Accounts</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="col.command" xml:space="preserve"><value>Command</value></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.host" xml:space="preserve"><value>Run by</value><comment>The program that ran PowerShell, with its command line.</comment></data>
+</root>

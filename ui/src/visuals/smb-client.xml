@@ -1,0 +1,80 @@
+<!-- File shares: the SMB client's problems reaching file servers and shares, by server: names
+     that didn't resolve, connections that failed or dropped, shares that couldn't be opened,
+     and sign-ins the server refused. Why a mapped drive is disconnected or a share is slow to
+     open. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-SMBClient/Connectivity" />
+  <AppliesTo channel="Microsoft-Windows-SMBClient/Security" />
+
+  <!-- Connectivity: 30800 the server's name didn't resolve, 30803 no connection to it, 30804 a
+       connection dropped, 30805 a session lost and 30806 got back, 30807 a share lost and 30808
+       got back, 30809 a request timed out, 30816 the server refused to negotiate, 30823 and
+       30824 a connection ended, 30829 no session, 30839 the server only speaks SMB 1. Security:
+       31001 signing in to the server failed, 31010 the share couldn't be opened, 31013-31015
+       signing or encryption failed, 31017 a guest sign-in refused, 31022 one allowed, 31020 too
+       weak a key, 31023 NTLM not allowed. -->
+  <Events ids="30800,30803-30809,30816,30823,30824,30829,30839,31001,31010,31013-31015,31017,31020,31022,31023" last="30d" />
+
+  <!-- The server: its name, or a share's (\fs01\Projects) server part. -->
+  <Field name="Server" data="ServerName" ids="30800,30803-30809,30816,30823,30824,30829,30839,31001,31013-31015,31017,31020,31022,31023" pick="\{}\*, \{}, {}" />
+  <Field name="Server" data="ShareName" ids="31010" pick="\{}\*, \{}, {}" />
+  <Field name="Share" data="ServerName" ids="30807,30808" />
+  <Field name="Share" data="ShareName" ids="31010" />
+  <Field name="Error" data="Status" ids="30800,30803-30809,30816,30823,30824,30829,31001,31010,31013-31015" as="ntstatus" />
+  <Field name="Account" data="UserName" ids="31001,31017,31020,31022" />
+  <Field name="Waited" data="ElapsedTimeInMs" ids="30809" as="duration" />
+  <!-- A connection, session or share that dropped, or a request with no answer: for a tile. -->
+  <Field name="Dropped" of="EventID" ids="30804,30805,30807,30809,30823,30824" />
+  <Field name="Step" of="EventID">
+    <Value is="30800" text="$(step.name)" tone="bad" />
+    <Value is="30803" text="$(step.connect)" tone="bad" />
+    <Value is="30804, 30823, 30824" text="$(step.dropped)" tone="warning" />
+    <Value is="30805" text="$(step.session.lost)" tone="warning" />
+    <Value is="30806" text="$(step.session.back)" tone="good" />
+    <Value is="30807" text="$(step.share.lost)" tone="warning" />
+    <Value is="30808" text="$(step.share.back)" tone="good" />
+    <Value is="30809" text="$(step.timeout)" tone="warning" />
+    <Value is="30816, 30829" text="$(step.session)" tone="bad" />
+    <Value is="30839" text="$(step.smb1)" tone="bad" />
+    <Value is="31001" text="$(step.signin)" tone="bad" />
+    <Value is="31010" text="$(step.open)" tone="bad" />
+    <Value is="31013, 31014, 31015, 31020, 31023" text="$(step.security)" tone="bad" />
+    <Value is="31017" text="$(step.guest.refused)" tone="bad" />
+    <Value is="31022" text="$(step.guest)" tone="warning" />
+  </Field>
+
+  <Groups name="Servers" of="events" by="Server" where="Server >= 0">
+    <Count name="Problems" tone="warning" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastError" field="Error" />
+    <Distinct name="Shares" field="Share" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(servers)" icon="network" count="Servers" />
+      <Tile label="$(failed)" icon="bad" count="events" tone="bad" />
+      <Tile label="$(dropped)" icon="warning" count="events" where="Dropped >= 0" />
+      <Tile label="$(signin)" icon="person" count="events" where="EventID = 31001" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(servers)" />
+    <Table of="Servers" sort="Problems desc, LastSeen desc">
+      <Column field="Server" label="$(col.server)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastError" label="$(col.error)" />
+      <Column field="Problems" label="$(col.problems)" />
+      <Column field="Shares" label="$(col.shares)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Share" />
+        <Column field="Account" />
+        <Column field="Error" />
+        <Column field="Waited" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

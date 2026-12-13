@@ -1,0 +1,167 @@
+<!-- Security changes: the Security log's changes to how the PC is secured and audited: the log
+     cleared, audit policy changed, services and scheduled tasks added (how most software, and
+     much malware, makes itself run), and user rights given or taken away; each with the
+     account that did it. Reading the log needs administrator rights. See
+     docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Security" />
+
+  <!-- 1102 the log was cleared; 4719 audit policy changed; 4697 a service installed;
+       4698 to 4702 a scheduled task created, deleted, enabled, disabled or changed; 4704 and
+       4705 a user right given and taken away; 4717 and 4718 a kind of sign-in allowed and no
+       longer allowed for an account; 4713 Kerberos policy and 4739 domain policy changed.
+       Left out: sign-ins and accounts (the Sign-ins tab), and object access. -->
+  <Events ids="1102,4697-4702,4704,4705,4713,4717-4719,4739" last="30d" tone="Step, Change" />
+
+  <!-- Who did it. The log cleared names them under UserData. -->
+  <Field name="Account" data="SubjectUserName" ids="4697-4702,4704,4705,4713,4717-4719,4739" />
+  <Field name="Account" path="UserData/*/SubjectUserName" ids="1102" />
+  <Field name="Domain" data="SubjectDomainName" ids="4697-4702,4704,4705,4713,4717-4719,4739" />
+  <Field name="Domain" path="UserData/*/SubjectDomainName" ids="1102" />
+  <!-- What was changed: the service, the task, the account given a right, the audit
+       subcategory (as Windows names it in its message table). -->
+  <Field name="Target" data="ServiceName" ids="4697" />
+  <Field name="Target" data="TaskName" ids="4698-4702" />
+  <Field name="Target" data="TargetSid" ids="4704,4705,4717,4718" as="sid" />
+  <Field name="Target" data="DomainName" ids="4739" />
+  <Field name="Target" data="SubcategoryId" ids="4719">
+    <Value is="%%12288" text="$(sub.12288)" />
+    <Value is="%%12289" text="$(sub.12289)" />
+    <Value is="%%12290" text="$(sub.12290)" />
+    <Value is="%%12291" text="$(sub.12291)" />
+    <Value is="%%12292" text="$(sub.12292)" />
+    <Value is="%%12544" text="$(sub.12544)" />
+    <Value is="%%12545" text="$(sub.12545)" />
+    <Value is="%%12546" text="$(sub.12546)" />
+    <Value is="%%12547" text="$(sub.12547)" />
+    <Value is="%%12548" text="$(sub.12548)" />
+    <Value is="%%12549" text="$(sub.12549)" />
+    <Value is="%%12550" text="$(sub.12550)" />
+    <Value is="%%12551" text="$(sub.12551)" />
+    <Value is="%%12552" text="$(sub.12552)" />
+    <Value is="%%12553" text="$(sub.12553)" />
+    <Value is="%%12554" text="$(sub.12554)" />
+    <Value is="%%12555" text="$(sub.12555)" />
+    <Value is="%%12800" text="$(sub.12800)" />
+    <Value is="%%12801" text="$(sub.12801)" />
+    <Value is="%%12802" text="$(sub.12802)" />
+    <Value is="%%12803" text="$(sub.12803)" />
+    <Value is="%%12804" text="$(sub.12804)" />
+    <Value is="%%12805" text="$(sub.12805)" />
+    <Value is="%%12806" text="$(sub.12806)" />
+    <Value is="%%12807" text="$(sub.12807)" />
+    <Value is="%%12808" text="$(sub.12808)" />
+    <Value is="%%12809" text="$(sub.12809)" />
+    <Value is="%%12810" text="$(sub.12810)" />
+    <Value is="%%12811" text="$(sub.12811)" />
+    <Value is="%%12812" text="$(sub.12812)" />
+    <Value is="%%12813" text="$(sub.12813)" />
+    <Value is="%%13056" text="$(sub.13056)" />
+    <Value is="%%13057" text="$(sub.13057)" />
+    <Value is="%%13058" text="$(sub.13058)" />
+    <Value is="%%13312" text="$(sub.13312)" />
+    <Value is="%%13313" text="$(sub.13313)" />
+    <Value is="%%13314" text="$(sub.13314)" />
+    <Value is="%%13315" text="$(sub.13315)" />
+    <Value is="%%13316" text="$(sub.13316)" />
+    <Value is="%%13317" text="$(sub.13317)" />
+    <Value is="%%13568" text="$(sub.13568)" />
+    <Value is="%%13569" text="$(sub.13569)" />
+    <Value is="%%13570" text="$(sub.13570)" />
+    <Value is="%%13571" text="$(sub.13571)" />
+    <Value is="%%13572" text="$(sub.13572)" />
+    <Value is="%%13573" text="$(sub.13573)" />
+    <Value is="%%13824" text="$(sub.13824)" />
+    <Value is="%%13825" text="$(sub.13825)" />
+    <Value is="%%13826" text="$(sub.13826)" />
+    <Value is="%%13827" text="$(sub.13827)" />
+    <Value is="%%13828" text="$(sub.13828)" />
+    <Value is="%%13829" text="$(sub.13829)" />
+    <Value is="%%14080" text="$(sub.14080)" />
+    <Value is="%%14081" text="$(sub.14081)" />
+    <Value is="%%14082" text="$(sub.14082)" />
+    <Value is="%%14083" text="$(sub.14083)" />
+    <Value is="%%14336" text="$(sub.14336)" />
+    <Value is="%%14337" text="$(sub.14337)" />
+    <Value is="%%14338" text="$(sub.14338)" />
+    <Value is="%%14339" text="$(sub.14339)" />
+  </Field>
+  <!-- More about it: what the service or task runs, the right. -->
+  <Field name="Detail" data="ServiceFileName" ids="4697" />
+  <Field name="Detail" data="TaskContent, TaskContentNew" ids="4698,4700-4702" pick="*&lt;Command&gt;{}&lt;/Command&gt;*" />
+  <Field name="Detail" data="PrivilegeList" ids="4704,4705" />
+  <Field name="Detail" data="AccessGranted, AccessRemoved" ids="4717,4718" />
+  <Field name="RunsAs" data="ServiceAccount" ids="4697" />
+  <!-- What an audit policy change did: success or failure auditing added or removed. Any
+       removed means less is audited: worth knowing who did it. -->
+  <Field name="Change" data="AuditPolicyChanges" ids="4719">
+    <Value contains="%%8448, %%8450" text="$(change.less)" tone="warning" />
+    <Otherwise text="$(change.more)" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="1102" text="$(step.cleared)" tone="bad" />
+    <Value is="4719" text="$(step.audit)" />
+    <Value is="4697" text="$(step.service)" />
+    <Value is="4698" text="$(step.task.created)" />
+    <Value is="4699" text="$(step.task.deleted)" />
+    <Value is="4700" text="$(step.task.enabled)" />
+    <Value is="4701" text="$(step.task.disabled)" />
+    <Value is="4702" text="$(step.task.changed)" />
+    <Value is="4704" text="$(step.right.given)" />
+    <Value is="4705" text="$(step.right.removed)" />
+    <Value is="4717" text="$(step.access.given)" />
+    <Value is="4718" text="$(step.access.removed)" />
+    <Value is="4713" text="$(step.kerberos)" />
+    <Value is="4739" text="$(step.domain)" />
+  </Field>
+
+  <Groups name="Accounts" of="events" by="Account, Domain">
+    <Count name="Changes" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastTarget" field="Target" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(changes)" icon="shield" count="events" />
+      <Tile label="$(cleared)" icon="bad" count="events" where="EventID = 1102" />
+      <Tile label="$(audit)" icon="eye" count="events" where="EventID = 4719" />
+      <Tile label="$(persistence)" icon="calendar" count="events" where="EventID >= 4697 and EventID &lt;= 4698" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(changes)" />
+    <Table of="events" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Target" label="$(col.target)" />
+      <Column field="Change" label="$(col.change)" />
+      <Column field="Detail" label="$(col.detail)" />
+      <Column field="Account" label="$(col.by)" />
+    </Table>
+    <!-- Services and scheduled tasks: what each runs, and as whom. -->
+    <Section label="$(section.persistence)" />
+    <Table of="events" where="EventID >= 4697 and EventID &lt;= 4702" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Target" label="$(col.name)" />
+      <Column field="Detail" label="$(col.runs)" />
+      <Column field="RunsAs" label="$(col.as)" />
+      <Column field="Account" label="$(col.by)" />
+    </Table>
+    <Section label="$(section.accounts)" />
+    <Table of="Accounts" sort="Changes desc">
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Domain" label="$(col.domain)" />
+      <Column field="Changes" label="$(changes)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Target" />
+        <Column field="Detail" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

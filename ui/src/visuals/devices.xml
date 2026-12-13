@@ -1,0 +1,124 @@
+<!-- Devices: Plug and Play's log of devices: drivers installed for them, devices that had a
+     problem starting (with Device Manager's problem code), and devices removed. A device that
+     won't start is the first thing to look for when hardware doesn't work. See
+     docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-Kernel-PnP/Configuration" />
+
+  <!-- 400 a device was configured (a driver installed or updated for it), 411 it had a
+       problem starting, 420 it was deleted, 430 it needs further installation, 441 its
+       settings couldn't be moved from an older Windows. Left out: 410, each device started,
+       many at every start-up. -->
+  <Events ids="400,411,420,430,441" last="30d" />
+
+  <!-- The device: its instance ID, as Device Manager shows under Details
+       (USB\VID_046D&PID_C52B\…). -->
+  <Field name="Device" data="DeviceInstanceId" />
+  <Field name="Class" data="ClassGuid">
+    <Value is="{c166523c-fe0c-4a94-a586-f1a80cfbbf3e}" text="$(class.audio)" />
+    <Value is="{4d36e96c-e325-11ce-bfc1-08002be10318}" text="$(class.sound)" />
+    <Value is="{72631e54-78a4-11d0-bcf7-00aa00b7b32a}" text="$(class.battery)" />
+    <Value is="{53d29ef7-377c-4d14-864b-eb3a85769359}" text="$(class.biometric)" />
+    <Value is="{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}" text="$(class.bluetooth)" />
+    <Value is="{ca3e7ab9-b4c3-4ae6-8251-579ef933890f}" text="$(class.camera)" />
+    <Value is="{6bdd1fc6-810f-11d0-bec7-08002be2092f}" text="$(class.image)" />
+    <Value is="{4d36e967-e325-11ce-bfc1-08002be10318}" text="$(class.disk)" />
+    <Value is="{4d36e968-e325-11ce-bfc1-08002be10318}" text="$(class.display)" />
+    <Value is="{4d36e96e-e325-11ce-bfc1-08002be10318}" text="$(class.monitor)" />
+    <Value is="{f2e7dd72-6468-4e36-b6f1-6488f42c1b52}" text="$(class.firmware)" />
+    <Value is="{4d36e96a-e325-11ce-bfc1-08002be10318}" text="$(class.ata)" />
+    <Value is="{4d36e97b-e325-11ce-bfc1-08002be10318}" text="$(class.storage)" />
+    <Value is="{745a17a0-74d3-11d0-b6fe-00a0c90f57da}" text="$(class.hid)" />
+    <Value is="{4d36e96b-e325-11ce-bfc1-08002be10318}" text="$(class.keyboard)" />
+    <Value is="{4d36e96f-e325-11ce-bfc1-08002be10318}" text="$(class.mouse)" />
+    <Value is="{4d36e972-e325-11ce-bfc1-08002be10318}" text="$(class.net)" />
+    <Value is="{4d36e978-e325-11ce-bfc1-08002be10318}" text="$(class.ports)" />
+    <Value is="{4d36e979-e325-11ce-bfc1-08002be10318}" text="$(class.printer)" />
+    <Value is="{50127dc3-0f36-415e-a6cc-4cb3be910b65}" text="$(class.processor)" />
+    <Value is="{d94ee5d8-d189-4994-83d2-f68d7d41b0e6}" text="$(class.security)" />
+    <Value is="{5175d334-c371-4806-b3ba-71fd53c9258d}" text="$(class.sensor)" />
+    <Value is="{50dd5230-ba8a-11d1-bf5d-0000f805f530}" text="$(class.smartcard)" />
+    <Value is="{5c4c3332-344d-483c-8739-259e934c9cc8}" text="$(class.component)" />
+    <Value is="{62f9c741-b25a-46ce-b54c-9bccce08b6f2}" text="$(class.software)" />
+    <Value is="{4d36e97d-e325-11ce-bfc1-08002be10318}" text="$(class.system)" />
+    <Value is="{36fc9e60-c465-11cf-8056-444553540000}" text="$(class.usb)" />
+    <Value is="{88bae032-5a81-49f0-bc3d-a4ff138216d6}" text="$(class.usbdevice)" />
+    <Value is="{71a27cdd-812a-11d0-bec7-08002be2092f}" text="$(class.volume)" />
+    <Value is="{eec5ad98-8080-425f-922a-dabf3de3f69a}" text="$(class.portable)" />
+    <Value is="{e2f84ce7-8efa-411c-aa69-97454ca4cb57}" text="$(class.extension)" />
+    <Value is="{4d36e97e-e325-11ce-bfc1-08002be10318}" text="$(class.other)" />
+  </Field>
+  <Field name="Driver" data="DriverName" ids="400,411" />
+  <Field name="Version" data="DriverVersion" ids="400" />
+  <Field name="Maker" data="DriverProvider" ids="400" />
+  <Field name="Service" data="ServiceName" ids="411" />
+  <!-- Device Manager's problem code: what it shows as "Code 43" and the like. -->
+  <Field name="Problem" data="Problem" ids="411,420" as="number">
+    <Value is="1" text="$(problem.1)" />
+    <Value is="3" text="$(problem.3)" />
+    <Value is="10" text="$(problem.10)" />
+    <Value is="12" text="$(problem.12)" />
+    <Value is="14" text="$(problem.14)" />
+    <Value is="18" text="$(problem.18)" />
+    <Value is="19" text="$(problem.19)" />
+    <Value is="21" text="$(problem.21)" />
+    <Value is="22" text="$(problem.22)" />
+    <Value is="24" text="$(problem.24)" />
+    <Value is="28" text="$(problem.28)" />
+    <Value is="31" text="$(problem.31)" />
+    <Value is="32" text="$(problem.32)" />
+    <Value is="39" text="$(problem.39)" />
+    <Value is="43" text="$(problem.43)" />
+    <Value is="45" text="$(problem.45)" />
+    <Value is="48" text="$(problem.48)" />
+    <Value is="52" text="$(problem.52)" />
+  </Field>
+  <Field name="Status" data="Status" ids="411" as="ntstatus" />
+  <Field name="Step" of="EventID">
+    <Value is="400" text="$(step.configured)" />
+    <Value is="411" text="$(step.problem)" tone="bad" />
+    <Value is="420" text="$(step.deleted)" />
+    <Value is="430" text="$(step.install)" tone="warning" />
+    <Value is="441" text="$(step.migration)" tone="warning" />
+  </Field>
+
+  <Groups name="Devices" of="events" by="Device">
+    <Last name="LastClass" field="Class" />
+    <Count name="Problems" tone="warning" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastProblem" field="Problem" />
+    <Last name="LastDriver" field="Driver" />
+    <Last name="LastVersion" field="Version" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(devices)" icon="device" count="Devices" />
+      <Tile label="$(problems)" count="Devices" tone="warning" />
+      <Tile label="$(drivers)" icon="package" count="events" where="EventID = 400" />
+      <Tile label="$(deleted)" icon="list" count="events" where="EventID = 420" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(devices)" />
+    <Table of="Devices" sort="Problems desc, LastSeen desc">
+      <Column field="Device" label="$(col.device)" />
+      <Column field="LastClass" label="$(col.class)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastProblem" label="$(col.problem)" />
+      <Column field="LastDriver" label="$(col.driver)" />
+      <Column field="LastVersion" label="$(col.version)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Problem" />
+        <Column field="Status" />
+        <Column field="Driver" />
+        <Column field="Version" />
+        <Column field="Maker" />
+        <Column field="Service" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

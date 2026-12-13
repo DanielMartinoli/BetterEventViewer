@@ -1,0 +1,94 @@
+<!-- Remote Desktop: the Local Session Manager's log of sessions on this PC: who signed in,
+     from where, when they disconnected and came back, and when they signed out. Sessions at
+     the PC itself are here too, from the address LOCAL. See docs/VISUALISATIONS.md for the
+     format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" />
+
+  <!-- 21 signed in, 22 the desktop started, 23 signed out, 24 disconnected, 25 reconnected;
+       39 disconnected by another session, 40 disconnected, with why. Left out: 41 and 42
+       (session arbitration, which says nothing new). -->
+  <Events ids="21-25,39,40" last="7d" />
+
+  <!-- The log's data is under UserData. -->
+  <Field name="Account" path="UserData/*/User" ids="21-25" />
+  <Field name="Session" path="UserData/*/SessionID" ids="21-25" as="number" />
+  <Field name="Session" path="UserData/*/TargetSession" ids="39" as="number" />
+  <Field name="Session" path="UserData/*/Session" ids="40" as="number" />
+  <Field name="Address" path="UserData/*/Address" ids="21,22,24,25" />
+  <Field name="By" path="UserData/*/Source" ids="39" as="number" />
+  <!-- Why a session was disconnected, as Remote Desktop's own codes say. -->
+  <Field name="Reason" path="UserData/*/Reason" ids="40" as="number">
+    <Value is="0" text="$(reason.none)" />
+    <Value is="1" text="$(reason.app)" />
+    <Value is="2" text="$(reason.app.signout)" />
+    <Value is="3" text="$(reason.idle)" tone="warning" />
+    <Value is="4" text="$(reason.limit)" tone="warning" />
+    <Value is="5" text="$(reason.replaced)" />
+    <Value is="6" text="$(reason.memory)" tone="bad" />
+    <Value is="7, 8, 9" text="$(reason.denied)" tone="bad" />
+    <Value is="10" text="$(reason.credentials)" tone="warning" />
+    <Value is="11" text="$(reason.user)" />
+    <Value is="12" text="$(reason.signout)" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="21" text="$(step.signin)" />
+    <Value is="22" text="$(step.desktop)" />
+    <Value is="23" text="$(step.signout)" />
+    <Value is="24" text="$(step.disconnect)" />
+    <Value is="25" text="$(step.reconnect)" />
+    <Value is="39" text="$(step.disconnect.by)" />
+    <Value is="40" text="$(step.disconnect.why)" />
+  </Field>
+
+  <!-- A session, from sign-in to sign-out, with everything in between. Windows reuses session
+       numbers, so a sign-out ends the newest session with its number. -->
+  <Spans name="Sessions" start="21" end="23" key="Session" include="Session" tone="Reason" />
+  <Groups name="Accounts" of="Sessions" by="Account">
+    <Count name="Count" />
+    <Distinct name="Addresses" field="Address" />
+    <Sum name="Total" field="Duration" />
+    <Last name="LastAddress" field="Address" />
+    <Last name="LastSeen" field="Start" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(sessions)" icon="remote" count="Sessions" />
+      <Tile label="$(remote)" icon="network" count="Sessions" where="Address >= 0 and Address != LOCAL" />
+      <Tile label="$(accounts)" icon="person" count="Accounts" />
+      <Tile label="$(addresses)" icon="globe" count="Sessions" distinct="Address" where="Address >= 0 and Address != LOCAL" />
+    </Tiles>
+    <Timeline of="Sessions" lane="Account" label="Address" />
+    <Section label="$(sessions)" />
+    <Table of="Sessions" sort="Start desc">
+      <Column field="Start" label="$(col.start)" />
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Address" label="$(col.address)" />
+      <Column field="Duration" label="$(col.duration)" />
+      <Column field="End" label="$(col.end)" />
+      <Column field="Session" label="$(col.session)" />
+      <Row sort="Time">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Address" />
+        <Column field="Reason" />
+        <Column field="By" />
+      </Row>
+    </Table>
+    <Section label="$(accounts)" />
+    <Table of="Accounts" sort="LastSeen desc">
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Count" label="$(sessions)" />
+      <Column field="Addresses" label="$(addresses)" />
+      <Column field="LastAddress" label="$(col.address.last)" />
+      <Column field="Total" label="$(col.total)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <Row sort="Start desc">
+        <Column field="Start" />
+        <Column field="Address" />
+        <Column field="Duration" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

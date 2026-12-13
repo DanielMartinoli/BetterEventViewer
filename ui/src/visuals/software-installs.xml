@@ -1,0 +1,82 @@
+<!-- Software installs: the Application log's Windows Installer events, by product: what was
+     installed, updated, repaired and removed, by whom, and what failed. Windows Installer logs
+     each of these as information whether it worked or not; its status code says which. Apps
+     installed as MSIX or APPX packages are in the App packages tab, not here. See
+     docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Application" />
+
+  <!-- 1033 a product was installed (or not: the status says), 1034 removed, 1035 changed or
+       repaired; 1036 and 1037 an update (a patch) installed and removed; 1038 a restart is
+       needed to finish. Left out: 11707 to 11729, which say the same in words, without the
+       version or the status. -->
+  <Events providers="MsiInstaller" ids="1033-1038" last="30d" tone="Status, Step" />
+
+  <!-- Windows Installer's data has no names, only places: the product first, then its
+       version and language. -->
+  <Field name="Product" data="%1" />
+  <Field name="Version" data="%2" />
+  <Field name="Manufacturer" data="%5" ids="1033-1035" />
+  <Field name="Manufacturer" data="%6" ids="1036,1037" />
+  <Field name="Update" data="%4" ids="1036,1037" />
+  <!-- 0 it worked; 1641 and 3010 it worked once Windows restarts; 1602 someone cancelled it;
+       anything else, it failed (1603 is the usual "fatal error"). -->
+  <Field name="Status" data="%4" ids="1033-1035" as="win32">
+    <Value is="0" text="$(status.ok)" tone="good" />
+    <Value is="1641, 3010" text="$(status.restart)" tone="warning" />
+    <Value is="1602" text="$(status.cancelled)" tone="warning" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Status" data="%5" ids="1036,1037" as="win32">
+    <Value is="0" text="$(status.ok)" tone="good" />
+    <Value is="1641, 3010" text="$(status.restart)" tone="warning" />
+    <Value is="1602" text="$(status.cancelled)" tone="warning" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="1033" text="$(step.install)" />
+    <Value is="1034" text="$(step.remove)" />
+    <Value is="1035" text="$(step.change)" />
+    <Value is="1036" text="$(step.update)" />
+    <Value is="1037" text="$(step.update.remove)" />
+    <Value is="1038" text="$(step.restart)" tone="warning" />
+  </Field>
+
+  <Groups name="Products" of="events" by="Product">
+    <Count name="Failures" tone="bad" />
+    <Last name="LastVersion" field="Version" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastStatus" field="Status" />
+    <Last name="LastManufacturer" field="Manufacturer" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(products)" icon="package" count="Products" />
+      <Tile label="$(installed)" icon="good" count="events" where="EventID = 1033 and Status = 0" />
+      <Tile label="$(failed)" count="events" tone="bad" />
+      <Tile label="$(removed)" icon="list" count="events" where="EventID = 1034" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(products)" />
+    <!-- Failures first, then the newest. -->
+    <Table of="Products" sort="Failures desc, LastSeen desc">
+      <Column field="Product" label="$(col.product)" />
+      <Column field="LastVersion" label="$(col.version)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastStatus" label="$(col.status)" />
+      <Column field="Failures" label="$(col.failures)" />
+      <Column field="LastManufacturer" label="$(col.manufacturer)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Version" />
+        <Column field="Update" />
+        <Column field="Status" />
+        <Column field="User" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

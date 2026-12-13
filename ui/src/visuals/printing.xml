@@ -1,0 +1,108 @@
+<!-- Printing: the print spooler's logs, by printer. Admin, which Windows keeps by default, has
+     what failed: documents that didn't print, printers that couldn't be shared, drivers that
+     couldn't be installed, plug-ins that couldn't load. Operational, which must be turned on,
+     has every document printed, by whom and how many pages, and printers and drivers added and
+     removed. The same tab reads either. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-PrintService/Admin" />
+  <AppliesTo channel="Microsoft-Windows-PrintService/Operational" />
+
+  <!-- Admin: 315 a printer couldn't be shared, 372 a document failed to print, 600 and 601 a
+       driver couldn't be installed, 808 a plug-in couldn't load. Operational: 300 a printer
+       added, 301 deleted, 306 its settings changed, 307 a document printed, 310 a document
+       deleted, 316 a driver added or updated. Left out: the steps of each print job (800 and
+       up), many for every document. -->
+  <Events ids="300,301,306,307,310,315,316,372,600,601,808" last="30d" />
+
+  <!-- The spooler's data has no useful names: Param1, Param2… under UserData, in the order
+       of each event's message. -->
+  <Field name="Printer" path="UserData/*/Param1" ids="300,301,306" />
+  <Field name="Printer" path="UserData/*/Param5" ids="307" />
+  <Field name="Printer" path="UserData/*/Param4" ids="310" />
+  <Field name="Printer" path="UserData/*/Param2" ids="315" />
+  <Field name="Printer" path="UserData/*/Param3" ids="372" />
+  <Field name="Document" path="UserData/*/Param2" ids="307,310" />
+  <Field name="Document" path="UserData/*/Param1" ids="372" />
+  <Field name="Owner" path="UserData/*/Param3" ids="307,310" />
+  <Field name="Owner" path="UserData/*/Param2" ids="372" />
+  <Field name="Client" path="UserData/*/Param4" ids="307" />
+  <Field name="Client" path="UserData/*/Param9" ids="372" />
+  <Field name="Port" path="UserData/*/Param6" ids="307" />
+  <Field name="Size" path="UserData/*/Param7" ids="307" as="size" />
+  <Field name="Pages" path="UserData/*/Param8" ids="307" as="number" />
+  <Field name="Driver" path="UserData/*/Param1" ids="316" />
+  <Field name="Driver" path="UserData/*/Driver" ids="600,601" />
+  <Field name="Plugin" path="UserData/*/PluginDllName" ids="808" />
+  <Field name="Error" path="UserData/*/Param10" ids="372" as="win32" />
+  <Field name="Error" path="UserData/*/Param1" ids="315" as="win32" />
+  <Field name="Error" path="UserData/*/Error" ids="600,601" as="hresult" />
+  <Field name="Error" path="UserData/*/ErrorCode" ids="808" as="win32" />
+  <Field name="Step" of="EventID">
+    <Value is="300" text="$(step.added)" />
+    <Value is="301" text="$(step.deleted)" />
+    <Value is="306" text="$(step.changed)" />
+    <Value is="307" text="$(step.printed)" tone="good" />
+    <Value is="310" text="$(step.document.deleted)" />
+    <Value is="316" text="$(step.driver)" />
+    <Value is="315" text="$(step.share.failed)" tone="bad" />
+    <Value is="372" text="$(step.print.failed)" tone="bad" />
+    <Value is="600, 601" text="$(step.driver.failed)" tone="bad" />
+    <Value is="808" text="$(step.plugin.failed)" tone="bad" />
+  </Field>
+
+  <Groups name="Printers" of="events" by="Printer">
+    <Count name="Failures" tone="bad" />
+    <Sum name="PagesPrinted" field="Pages" />
+    <Distinct name="People" field="Owner" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(printers)" icon="printer" count="Printers" />
+      <Tile label="$(printed)" icon="file" count="events" where="EventID = 307" />
+      <Tile label="$(failed)" count="events" tone="bad" />
+      <Tile label="$(drivers)" icon="package" count="events" where="EventID = 316" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(printers)" />
+    <Table of="Printers" sort="Failures desc, LastSeen desc">
+      <Column field="Printer" label="$(col.printer)" />
+      <Column field="Failures" label="$(col.failures)" />
+      <Column field="PagesPrinted" label="$(col.pages)" />
+      <Column field="People" label="$(col.people)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Document" />
+        <Column field="Owner" />
+        <Column field="Pages" />
+        <Column field="Error" />
+      </Row>
+    </Table>
+    <!-- What failed that belongs to no printer, or to every one: drivers and plug-ins. -->
+    <Section label="$(section.failures)" />
+    <Table of="events" where="EventID >= 315 and EventID != 316" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Printer" label="$(col.printer)" />
+      <Column field="Document" label="$(col.document)" />
+      <Column field="Driver" label="$(col.driver)" />
+      <Column field="Plugin" label="$(col.plugin)" />
+      <Column field="Error" label="$(col.error)" />
+    </Table>
+    <Section label="$(section.documents)" />
+    <Table of="events" where="EventID = 307" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Document" label="$(col.document)" />
+      <Column field="Owner" label="$(col.owner)" />
+      <Column field="Printer" label="$(col.printer)" />
+      <Column field="Pages" label="$(col.pages)" />
+      <Column field="Size" label="$(col.size)" />
+      <Column field="Client" label="$(col.client)" />
+    </Table>
+  </Page>
+</Visualisation>

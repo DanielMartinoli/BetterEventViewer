@@ -1,0 +1,105 @@
+<!-- App crashes: the Application log's crashes and hangs, by app. Each crash of a program is
+     logged by Application Error, with the module it failed in and the exception; a .NET
+     program's also by the .NET Runtime, with the .NET exception; a program that stopped
+     responding and was closed by Application Hang. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Application" />
+
+  <!-- 1000 a program crashed; 1002 it stopped responding and was closed; .NET Runtime 1023
+       the runtime itself failed, 1025 the program ended itself (FailFast), 1026 an exception
+       nothing caught. Left out: Windows Error Reporting's 1001, a report of each of these
+       (and of much else) that would count every crash twice. -->
+  <Events providers="Application Error, Application Hang, .NET Runtime" ids="1000,1002,1023,1025,1026" last="7d" />
+
+  <!-- The program's file name. The .NET Runtime's one text starts with it:
+       "Application: Sample.exe", a line break, "Framework Version: …". -->
+  <Field name="App" data="AppName" ids="1000,1002" />
+  <Field name="App" data="%1" ids="1023,1025,1026" pick="Application: {} *" />
+  <Field name="Version" data="AppVersion" ids="1000,1002" />
+  <!-- Where a crash happened: the module, and the place in it. -->
+  <Field name="Module" data="ModuleName" ids="1000" />
+  <Field name="ModuleVersion" data="ModuleVersion" ids="1000" />
+  <Field name="Offset" data="FaultingOffset" ids="1000" />
+  <!-- The exception: c0000005 an access violation, e0434352 a .NET exception, 80131623 a
+       .NET program that ended itself. -->
+  <Field name="Code" data="ExceptionCode" ids="1000" as="ntstatus" />
+  <!-- A .NET exception's type: "Exception Info: System.InvalidOperationException", then a
+       line break (.NET Framework) or ": " and its message (.NET). -->
+  <Field name="Exception" data="%1" ids="1026" pick="* Exception Info: {}: *, * Exception Info: {} *" />
+  <Field name="Message" data="%1" ids="1025" pick="* Message: {} Stack:*, * Message: {}" />
+  <Field name="Path" data="AppPath, ExeFileName" ids="1000,1002" />
+  <Field name="HangType" data="HangType" ids="1002" />
+  <!-- One crash or hang: its Windows Error Reporting report. -->
+  <Field name="Report" data="IntegratorReportId" ids="1000" />
+  <Field name="Report" data="ReportId" ids="1002" />
+  <Field name="Step" of="EventID">
+    <Value is="1000" text="$(step.crashed)" tone="bad" />
+    <Value is="1002" text="$(step.hung)" tone="bad" />
+    <Value is="1023" text="$(step.runtime)" tone="bad" />
+    <Value is="1025" text="$(step.failfast)" tone="bad" />
+    <Value is="1026" text="$(step.exception)" tone="bad" />
+  </Field>
+
+  <Groups name="Apps" of="events" by="App">
+    <!-- A .NET program's crash is two events, so the reports are counted. -->
+    <Distinct name="Times" field="Report" />
+    <Last name="LastVersion" field="Version" />
+    <Last name="LastModule" field="Module" />
+    <Last name="LastCode" field="Code" />
+    <Last name="LastException" field="Exception" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+  <!-- A module many programs crash in: a bad driver, an add-in, a security product. -->
+  <Groups name="Modules" of="events" by="Module" where="EventID = 1000">
+    <Count name="Crashes" />
+    <Distinct name="Apps" field="App" />
+    <Last name="LastVersion" field="ModuleVersion" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(crashes)" icon="bad" count="events" where="EventID = 1000" />
+      <Tile label="$(hangs)" icon="warning" count="events" where="EventID = 1002" />
+      <Tile label="$(apps)" icon="list" count="Apps" />
+      <Tile label="$(modules)" icon="file" count="Modules" />
+    </Tiles>
+    <Chart of="events" where="EventID &lt;= 1002" title="$(chart)" />
+    <Section label="$(section.apps)" />
+    <Table of="Apps" sort="Times desc, LastSeen desc">
+      <Column field="App" label="$(col.app)" />
+      <Column field="Times" label="$(col.times)" />
+      <Column field="LastVersion" label="$(col.version)" />
+      <Column field="LastModule" label="$(col.module)" />
+      <Column field="LastCode" label="$(col.code)" />
+      <Column field="LastException" label="$(col.exception)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Version" />
+        <Column field="Module" />
+        <Column field="Code" />
+        <Column field="Exception" />
+        <Column field="Message" />
+        <Column field="HangType" />
+        <Column field="Path" />
+      </Row>
+    </Table>
+    <Section label="$(section.modules)" />
+    <Table of="Modules" sort="Apps desc, Crashes desc">
+      <Column field="Module" label="$(col.module)" />
+      <Column field="Apps" label="$(col.apps)" />
+      <Column field="Crashes" label="$(crashes)" />
+      <Column field="LastVersion" label="$(col.version)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="App" />
+        <Column field="Version" />
+        <Column field="Code" />
+        <Column field="Offset" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

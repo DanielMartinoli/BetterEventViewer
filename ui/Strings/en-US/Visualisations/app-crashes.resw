@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "App crashes" visualisation (ui/src/visuals/app-crashes.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\app-crashes.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>App crashes</value><comment>The tab of the Application log&apos;s crashes: programs that crashed or stopped responding, by program.</comment></data>
+  <data name="crashes" xml:space="preserve"><value>Crashes</value></data>
+  <data name="hangs" xml:space="preserve"><value>Stopped responding</value><comment>A tile: how many times a program stopped responding and was closed.</comment></data>
+  <data name="apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="modules" xml:space="preserve"><value>Modules crashed in</value><comment>A tile: how many different modules (program files and DLLs) programs crashed in.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Crashes over time</value></data>
+  <data name="section.apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="section.modules" xml:space="preserve"><value>Modules</value><comment>The program files and DLLs that programs crashed in: one that many programs crash in is often to blame.</comment></data>
+  <data name="step.crashed" xml:space="preserve"><value>Crashed</value><comment>What happened to a program.</comment></data>
+  <data name="step.hung" xml:space="preserve"><value>Stopped responding</value></data>
+  <data name="step.runtime" xml:space="preserve"><value>.NET failed</value><comment>The .NET runtime itself failed, inside the program.</comment></data>
+  <data name="step.failfast" xml:space="preserve"><value>Ended itself</value><comment>The .NET program ended itself on purpose, with a message (Environment.FailFast).</comment></data>
+  <data name="step.exception" xml:space="preserve"><value>Unhandled .NET exception</value></data>
+  <data name="col.app" xml:space="preserve"><value>App</value></data>
+  <data name="col.times" xml:space="preserve"><value>Times</value><comment>How many times a program crashed or stopped responding.</comment></data>
+  <data name="col.version" xml:space="preserve"><value>Version</value></data>
+  <data name="col.module" xml:space="preserve"><value>Module</value><comment>The program file or DLL a crash happened in.</comment></data>
+  <data name="col.code" xml:space="preserve"><value>Exception</value></data>
+  <data name="col.exception" xml:space="preserve"><value>.NET exception</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="col.apps" xml:space="preserve"><value>Apps</value></data>
+</root>
