@@ -13,12 +13,12 @@ if ($env:USERNAME -ne 'WDAGUtilityAccount') {
     throw 'The administrator tests change this machine''s logs, tasks and services: run them in Windows Sandbox (tools\tests\run-tests.ps1 -Sandbox -Suite admin).'
 }
 $Installed = $true
-. (Join-Path $PSScriptRoot 'common.ps1')
+# (events.ps1 loads common.ps1: the event list's helpers, for the tests that read a log's events.)
+. (Join-Path $PSScriptRoot 'events.ps1')
 Set-TestSettings Admin 1500 1000
 
 function Find([string]$Id) { & $UiModule { param($i) Find-UiElement 0 $i } $Id }
-function Toggle([string]$Id) { (Find $Id).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
-function Pick([string]$Id) { (Find $Id).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+# (Toggle, Select-Id and the other helpers are common.ps1's.)
 # How many events the list shows.
 function RowCount {
     $list = Find 'List'

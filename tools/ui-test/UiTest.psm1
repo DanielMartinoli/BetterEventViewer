@@ -85,7 +85,10 @@ function Start-TestApp {
     # person's own (see ui/src/settings.rs).
     $previous = $env:BETTEREVENTVIEWER_SETTINGS
     $env:BETTEREVENTVIEWER_SETTINGS = $Settings
-    try { $started = Start-Process $Exe -ArgumentList $AppArgs -PassThru } finally { $env:BETTEREVENTVIEWER_SETTINGS = $previous }
+    # (With no arguments, as from Start: Start-Process takes no empty argument list.)
+    $start = @{ FilePath = $Exe; PassThru = $true }
+    if ($AppArgs) { $start.ArgumentList = $AppArgs }
+    try { $started = Start-Process @start } finally { $env:BETTEREVENTVIEWER_SETTINGS = $previous }
     $deadline = (Get-Date).AddSeconds(20)
     do {
         Start-Sleep -Milliseconds 100

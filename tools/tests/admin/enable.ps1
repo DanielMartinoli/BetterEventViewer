@@ -10,7 +10,7 @@ Invoke-Run 'enable' {
     if ((LogConfig $log) -notmatch 'enabled: false') { wevtutil sl $log /e:false }
     Start-App "/c:$log" 'Admin'
     Properties | Out-Null
-    Toggle 'Enabled'
+    Toggle (Find 'Enabled')
     Close-AppDialog -Button Primary
     Start-Sleep 1
     $gl = LogConfig $log

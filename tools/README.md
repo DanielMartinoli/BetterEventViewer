@@ -58,7 +58,9 @@ printed in `<name>.log` and its pictures in `<name>\`; `results.txt` lists them 
 | --- | --- | --- |
 | `ui` | `visual-<name>`: a visualisation on its sample log (`core\tests\samples`): the tab, the tiles, opening and closing rows with the keyboard, the bars of a timeline or chart, the preview pane, Enter to the event, the time range, F5 and the search box, in English and the pseudo-locale. `visual-dns` is also run in the light theme, a narrow window and right to left, and `visual-code-integrity` in a narrow window, where its tab is in the More tabs menu. `visual-views`: visualisations in custom views. | `ui/src/visual.rs`, a definition, the engine |
 | | `tree-typing`, `tree-characters`, `tree-menu`, `tree-keys`, `tree-rtl`: the log tree's keyboard. Text typed in the tree goes to the Find a log box (its first character, capitals, digits, typing with no pause), and Esc, Down (wherever the caret is) and Enter go back to the tree; Ctrl+L goes to the box; characters as a keyboard sends them (a dead key, AltGr, a surrogate pair, Ctrl or Alt held); the context menu's Expand and Collapse; the keys the tree keeps (the arrows, Space, Enter, F6, the numpad's +, - and *); right to left. | `ui/src/nav.rs` |
-| `admin` | What needs an administrator (below). Only in the sandbox. | log properties, clearing, tasks, subscriptions, elevation |
+| | The event list, on the `tasks` sample, checked against what Windows reads from the file: `list-sort` (the headers, with the mouse and the keyboard, and column widths), `list-columns` (the header menu and Add/Remove Columns), `preview` (it follows the selection; its tabs), `event-properties` (Enter, Next and Previous, Copy), `copy` (Ctrl+C and Copy's formats, one event or several), `levels` (the chips, Ctrl to combine), `search` (each part of the syntax, no match, the pseudo-locale), `search-next` (Enter, F3 and Shift with them, wrapping; Match Case, Match Whole Word, recent searches), `quick-filters` (Show Only, Hide, Events Around This Time), `filter` (Filter Current Log's fields, XML, mistakes, Clear), `save-as` (each format, read back; a search; the selection; Cancel), `saved-logs` (Ctrl+O, Saved Logs, a restart, Remove from List, files it refuses). | `ui/src/table/`, `ui/src/details.rs`, `ui/src/dialogs/`, `ui/src/commands/` |
+| | The rest of the window: `command-line` (each switch, and its mistakes), `overview` (the first page: its tiles and tables, and what their rows open), `settings` (each switch applies at once; the theme and times are kept), `help` (F1, its tabs, Licenses), `panes` (F6 and Shift+F6, Ctrl+B, the splitters), `small-window` (a narrow window's search button and chips, the preview pane below the list or stepping aside). | `ui/src/window.rs`, `ui/src/compact.rs`, `ui/src/overview.rs`, `ui/src/cmdline.rs` |
+| `admin` | What needs an administrator or changes the machine (below). Only in the sandbox. | log properties, clearing, tasks, subscriptions, custom views, live updates, elevation |
 | `engine` | `engine-unit` (the library's own tests), and `engine-<file>` for each file in `core\tests`: filters, the log tree, reading, saving, live updates, the history, the visualisations on their samples. `build.ps1 -Check` runs them here too. | the engine |
 
 | Admin test | What it does |
@@ -69,10 +71,12 @@ printed in `<name>.log` and its pictures in `<name>\`; `results.txt` lists them 
 | `clear` | Clears the Application log: it is empty and event 104 is logged. |
 | `task` | Attaches a task to the log; it appears in `schtasks` and runs on a new event. |
 | `subscriptions` | Starts the collector service, creates a subscription, then disables and deletes it. |
+| `custom-views` | Creates a custom view of events it writes, edits, exports, deletes and imports it; checks the file Event Viewer reads, and runs its query with `wevtutil`. |
+| `live-updates` | Writes events to the Application log: they appear by themselves (only those the search lets through), not with Live updates off, until F5 or turning them on. |
 
 To add a test, add a script to its suite's folder. It takes `-Out` and `-Installed`,
-dot-sources `lib\common.ps1` (or `lib\visual.ps1`, `lib\tree.ps1` or `lib\admin.ps1`, which
-do), puts its checks in `Invoke-Run` blocks (each starts the app with `Start-App`; the app is
+dot-sources `lib\common.ps1` (or `lib\visual.ps1`, `lib\tree.ps1`, `lib\events.ps1` or
+`lib\admin.ps1`, which do; each says what it has), puts its checks in `Invoke-Run` blocks (each starts the app with `Start-App`; the app is
 ended after it and its log checked) and ends with `Complete-Test`. A new visualisation gets
 `ui\visual-<name>.ps1`, which describes its page to `Test-Sample` (see `lib\visual.ps1`). Write
 characters outside ASCII by their codes (`[char]0xE9`): Windows PowerShell, the only one in the
