@@ -2,7 +2,8 @@
 .SYNOPSIS
     Typing in the log tree goes to the Find a log box: typed text lands in the box with its
     first character, capitals and digits as typed, also when typed with no pause; Esc, Down
-    and Enter in the box go back to the tree; and Ctrl+L goes to the box and types nothing.
+    and Enter in the box go back to the tree (Down wherever the caret is, and Shift+Down
+    selects text); and Ctrl+L goes to the box and types nothing.
 #>
 param([string]$Out, [switch]$Installed)
 . (Join-Path $PSScriptRoot '..\lib\tree.ps1')
@@ -37,6 +38,19 @@ Invoke-Run 'typing in the tree' {
     Check ((InTree) -and (FocusName) -like 'System,*') "Enter in the box opens the first match, in the tree ('$(FocusName)')"
     Send-AppText '-'
     Check ((Box) -eq '-') "a '-' typed (not the numpad's) goes to the box too ('$(Box)')"
+    Key 0x1B
+}
+
+Invoke-Run 'Down with the caret before the end' {
+    Start-Tree
+    Send-AppText 'kernel'
+    Key 0x24   # Home: the caret before the text, where the text box would keep Down
+    With-Keys @(0x10, 0xA0) { Post 0x100 0x28; Post 0x101 0x28 0xC0000001 }   # Shift+Down
+    Check ((Focused).Current.AutomationId -eq 'TreeSearch') "Shift+Down stays in the box, to select text ($(Focus-Text))"
+    Key 0x24
+    Key 0x28   # Down
+    Check (InTree) "Down goes to the tree from anywhere in the text ($(Focus-Text))"
+    Check ((Box) -ceq 'kernel') 'and keeps the search'
     Key 0x1B
 }
 
