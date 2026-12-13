@@ -574,11 +574,18 @@ impl Main {
                 Ok(())
             })?
             .forget();
+        // Before the text box (PreviewKeyDown): it keeps Down for itself unless the caret is at
+        // the end of the text.
         nav.search
-            .KeyDown(|_, args| {
+            .PreviewKeyDown(|_, args| {
                 let Some(a) = args.as_ref() else { return Ok(()) };
                 let m = app();
-                match a.Key().unwrap_or_default() {
+                let key = a.Key().unwrap_or_default();
+                // (Shift+Down still selects text.)
+                if key == VirtualKey::Down && platform::shift_down() {
+                    return Ok(());
+                }
+                match key {
                     VirtualKey::Escape => {
                         let _ = m.nav.search.SetText(&HSTRING::new());
                         // TextChanged comes later: the tree is rebuilt now, so the selected log,

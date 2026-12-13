@@ -445,8 +445,10 @@ impl Main {
                 Ok(())
             })?
             .forget();
+        // Before the text box (PreviewKeyDown): it keeps Down for itself unless the caret is at
+        // the end of the text.
         self.search
-            .KeyDown(|_, args| {
+            .PreviewKeyDown(|_, args| {
                 if let Some(a) = args.as_ref() {
                     let m = app();
                     let text = xaml::text_of(&m.search);
@@ -466,7 +468,9 @@ impl Main {
                             m.search_step(!platform::shift_down());
                             let _ = a.SetHandled(true);
                         }
-                        VirtualKey::Down => {
+                        // Down goes to the list, wherever the caret is (Shift+Down still
+                        // selects text).
+                        VirtualKey::Down if !platform::shift_down() => {
                             m.remember_search(&text);
                             m.table.focus();
                             let _ = a.SetHandled(true);
