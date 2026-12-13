@@ -116,16 +116,16 @@ if (-not [Environment]::Is64BitProcess -and [Environment]::Is64BitOperatingSyste
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-# The Windows App SDK components the app uses, at the versions of Windows App SDK 2.5.1
+# The Windows App SDK components the app uses, at the versions of Windows App SDK 2.7.2
 # (the Microsoft.WindowsAppSDK package's dependencies). AI, ML, Search and Widgets are not used.
 $WindowsAppSdk = [ordered]@{
-    'Microsoft.WindowsAppSDK.Foundation'             = '2.3.12'
-    'Microsoft.WindowsAppSDK.WinUI'                  = '2.3.9'
-    'Microsoft.WindowsAppSDK.InteractiveExperiences' = '2.1.9'
-    'Microsoft.WindowsAppSDK.DWrite'                 = '2.1.0'
+    'Microsoft.WindowsAppSDK.Foundation'             = '2.7.2'
+    'Microsoft.WindowsAppSDK.WinUI'                  = '2.7.2'
+    'Microsoft.WindowsAppSDK.InteractiveExperiences' = '2.7.2'
+    'Microsoft.WindowsAppSDK.DWrite'                 = '2.7.2'
 }
 # makeappx and makepri.
-$BuildTools = @{ Id = 'Microsoft.Windows.SDK.BuildTools'; Version = '10.0.26100.4654' }
+$BuildTools = @{ Id = 'Microsoft.Windows.SDK.BuildTools'; Version = '10.0.28000.3231' }
 # Runtime files a self-contained app leaves out: the push notification proxy needs the
 # Windows App SDK's Singleton package, and the deployment agent installs framework packages.
 $Excluded = @('PushNotificationsLongRunningTask.ProxyStub.dll', 'DeploymentAgent.exe')

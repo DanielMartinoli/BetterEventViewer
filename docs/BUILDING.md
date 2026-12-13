@@ -32,8 +32,9 @@ Universal C Runtime, part of Windows, stays a DLL.
 The output is a single ~2 MB `target\release\BetterEventViewer.exe`, for the PC's own
 architecture. For the other one, name its target: `cargo build --release --target
 x86_64-pc-windows-msvc` (or `aarch64-pc-windows-msvc`) writes `target\<target>\release\`. Run on its own, it needs the
-Windows App SDK 2 runtime (framework package `Microsoft.WindowsAppRuntime.2`), loaded through the
-dynamic dependency API; the MSIX package brings its own copy.
+Windows App SDK 2 runtime, 2.7 or later (framework package `Microsoft.WindowsAppRuntime.2`; the
+newest one installed is used), loaded through the dynamic dependency API; the MSIX package brings
+its own copy.
 
 Tests, lints and formatting, as every change must pass (the engine tests read this computer's
 logs; no administrator rights needed):
@@ -89,7 +90,7 @@ Without `-Register`, a Dev build only writes the package folder. If a Dev copy i
 registered from that folder, the new build is registered in its place either way.
 
 - **Self-contained.** The Windows App SDK runtime the app uses (WinUI 3, Foundation,
-  InteractiveExperiences and DWriteCore, from Windows App SDK 2.5.1) is inside the package: its
+  InteractiveExperiences and DWriteCore, from Windows App SDK 2.7.2) is inside the package: its
   activatable classes are in the package manifest and its XAML resources are merged into
   `resources.pri`. Installing the package needs no runtime package. Run from a build folder, the
   app uses the installed runtime instead.

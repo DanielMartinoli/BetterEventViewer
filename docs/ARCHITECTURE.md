@@ -73,7 +73,7 @@ something is done, find the module for the subject, not a class.
 
 | Module | Subject |
 | --- | --- |
-| `main` | Entry point, the XAML `Application`, the log file (`log`). |
+| `main` | Entry point, the XAML `Application`, the optional XAML changes it opts in to before XAML starts (`XAML_CHANGES`), the log file (`log`). |
 | `window` | `Main` itself: layout, panes and splitters, theme, text size, accelerators, F6 pane cycling, settings on exit, announcements (`announce`, `set_status`). |
 | `compact` | A small window (the Overview's and the event details' own narrow layouts are in `overview` and `details`): the level chips drop their counts, the title bar drops its name and folds the search box into a button (as Task Manager does), the preview pane moves below the list (or steps aside) when it would squeeze it; the minimum window size. Follows the size, changes no setting. |
 | `header` | The toolbar's row: the view's name, its tabs, what is said of it and the level chips, fitted to the room there is. Short of room, what is said is cut short first, then the chips drop their counts, then the tabs that are not selected go into a More tabs menu (as NavigationView's do), and only then is the name cut short. |
@@ -134,7 +134,7 @@ The projection (`winio-winui3`) is a subset of WinUI and there is no markup comp
   title and subtitle (TitleBar), the notice over a log that cannot be read (InfoBar). A
   part of its template is found with `xaml::descendant` (the title bar's pane button).
 - Where a WinUI type or interface is missing from the projection but its factory or IID is
-  known, it is called through the vtable: see `window::set_resize_cursor`, `a11y` and
+  known, it is called through the vtable: see `window::set_resize_cursor`, `main::enable_xaml_changes`, `a11y` and
   `xaml::descendant` (VisualTreeHelper, for parts of a control's template), all with
   `rt::slot`. The slots come from the WinUI metadata (`tools/winmd-interface.ps1`), never
   from memory.
