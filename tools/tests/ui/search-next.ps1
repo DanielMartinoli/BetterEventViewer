@@ -2,7 +2,7 @@
 .SYNOPSIS
     Find Next in the search box: Enter selects the first result, then each next one, Shift+Enter
     goes back, F3 and Shift+F3 do the same anywhere, both wrap around, and the focus stays in the
-    box; Down goes to the list. The search options: Match Case and Match Whole Word narrow the
+    box; Down goes to the list, wherever the caret is (Shift+Down selects text). The search options: Match Case and Match Whole Word narrow the
     list and the options button says they are on; recent searches are offered again, and can be
     cleared.
 #>
@@ -36,11 +36,13 @@ Invoke-Run 'Find Next' {
     Check ((Selected-Index) -eq 0 -and (Status) -like "Result 1 of $found*end*first") "F3 after the last goes on from the first ('$(Status)')"
     Send-HeldKey $ShiftKeys 0x72
     Check ((Selected-Index) -eq ($found - 1)) "Shift+F3 goes back ('$(Status)')"
-    # Down with the caret at the end of the text, where typing leaves it (Set-UiValue leaves it
-    # at the start, and there the text box keeps Down for itself).
-    Key 0x23   # End
+    # With the caret at the start of the text, where the text box would keep Down for itself.
+    Key 0x24   # Home
+    Send-HeldKey $ShiftKeys 0x28
+    Check (In-Box) "Shift+Down stays in the box, to select text ($(Focus-Text))"
+    Key 0x24
     Key 0x28   # Down
-    Check (Wait-Until { Test-FocusInList } 3) "Down goes to the list ($(Focus-Text))"
+    Check (Wait-Until { Test-FocusInList } 3) "Down goes to the list from anywhere in the text ($(Focus-Text))"
     Key 0x72
     Check ((Selected-Index) -eq 0) "F3 works from the list too ('$(Status)')"
 
