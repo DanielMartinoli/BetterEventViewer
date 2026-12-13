@@ -45,7 +45,7 @@ if ($AfterStartUp) {
     foreach ($s in $startUp) { Invoke-Sample $s @{ Out = $Out; AfterStartUp = $true; Since = $Since } }
     if ($done + 1 -lt $Restarts) {
         Set-Content $state ($done + 1)
-        shutdown /r /t 5
+        shutdown /r /t 5 /d p:2:17 /c "Sample: a planned restart"
         return
     }
     Set-Content (Join-Path $Out 'done.txt') (Get-Date)

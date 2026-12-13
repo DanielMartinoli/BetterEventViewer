@@ -311,6 +311,16 @@ fn icon_glyph(icon: Icon) -> (&'static str, &'static str) {
         Icon::EthernetOff => "\u{E8CD}",
         Icon::Wifi => "\u{E701}",
         Icon::Link => "\u{E71B}",
+        Icon::Shield => "\u{EA18}",
+        Icon::Package => "\u{E7B8}",
+        Icon::Drive => "\u{EDA2}",
+        Icon::Printer => "\u{E749}",
+        Icon::Terminal => "\u{E756}",
+        Icon::Remote => "\u{E8AF}",
+        Icon::Device => "\u{E772}",
+        Icon::Clock => "\u{E823}",
+        Icon::Network => "\u{E968}",
+        Icon::Fingerprint => "\u{E928}",
     };
     (glyph, "AccentTextFillColorPrimaryBrush")
 }
@@ -330,13 +340,15 @@ impl Main {
                 let ms = *ticks as f64 / time::TICKS_PER_MS as f64;
                 // To a tenth, but a whole number without one: "2 s", "2.5 s".
                 let tenth = |n: f64| strings::decimal(n, if (n * 10.0).round() % 10.0 == 0.0 { 0 } else { 1 });
-                if ms < 10.0 {
+                // By its size: a clock set back changes by a negative duration.
+                let size = ms.abs();
+                if size < 10.0 {
                     tr!("visual.duration.ms", n = tenth(ms))
-                } else if ms < 1000.0 {
+                } else if size < 1000.0 {
                     tr!("visual.duration.ms", n = strings::decimal(ms, 0))
-                } else if ms < 60_000.0 {
+                } else if size < 60_000.0 {
                     tr!("visual.duration.s", n = tenth(ms / 1000.0))
-                } else if ms < 3_600_000.0 {
+                } else if size < 3_600_000.0 {
                     tr!("visual.duration.min", n = tenth(ms / 60_000.0))
                 } else {
                     tr!("visual.duration.h", n = tenth(ms / 3_600_000.0))

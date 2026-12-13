@@ -1,0 +1,124 @@
+<!-- App packages: the AppX deployment service's log. Every MSIX or APPX package added,
+     updated, registered for a user or removed is a deployment: 603 starts it, 400 ends it
+     well, 401 or 404 with a failure (604 starts one that also names its dependencies) (404 with the error's own explanation). All of a
+     deployment's events have its activity ID.
+     Who asked is in CallingProcess: a program (powershell.exe, an installer), or svchost.exe
+     and the service: EntAppSvc for device management (apps that Intune or another management
+     service installs, through the EnterpriseModernAppManagement CSP), wuauserv for Windows
+     Update, InstallService for the Microsoft Store, AppReadiness for registering a PC's apps
+     for a user when they sign in.
+     Found in Windows Sandbox with real packages (docs/specs/visualisations.md, 1.1 Step 0).
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-AppXDeploymentServer/Operational" />
+
+  <!-- 607: the deployment is running, and for whom. 403, 465 and 605: why one failed (497, which
+       follows 465, says only that it isn't a game package). -->
+  <Events ids="400,401,403,404,465,603,604,605,607" last="7d" />
+
+  <Field name="Operation" data="DeploymentOperation" ids="400,401,603,604,607" as="number">
+    <Value is="1" text="$(op.add)" />
+    <Value is="2" text="$(op.remove)" />
+    <Value is="4" text="$(op.stage)" />
+    <Value is="5" text="$(op.destage)" />
+    <Value is="6, 10" text="$(op.register)" />
+    <Value is="12" text="$(op.preregister)" />
+    <Value is="20, 27" text="$(op.registeruser)" />
+    <Value is="29" text="$(op.provision)" />
+  </Field>
+  <!-- The package: its full name once the service has read it; before that (and when that
+       fails), what it was asked for: a file, a package family or a full name. -->
+  <Field name="Package" data="PackageFullName, Path" ids="400,401,404,603,604,607" pick="{}_*" />
+  <Field name="Version" data="PackageFullName, Path" ids="400,401,404,603,604,607"
+         pick="*_{}_*, *_{}.msix, *_{}.appx, *_{}.msixbundle, *_{}.appxbundle" />
+  <Field name="App" data="PackageDisplayName" ids="400" />
+  <Field name="From" data="PackageSourceUri" ids="400" />
+  <Field name="RequestedBy" data="CallingProcess" ids="400,401,404,603,604,607">
+    <Value contains="EntAppSvc" text="$(by.mdm)" />
+    <Value contains="wuauserv" text="$(by.update)" />
+    <Value contains="InstallService" text="$(by.store)" />
+    <Value contains="AppReadiness" text="$(by.signin)" />
+  </Field>
+  <Field name="For" data="UserSid" ids="607" as="sid" />
+  <Field name="Result" of="EventID" ids="400">
+    <Otherwise text="$(result.ok)" tone="good" />
+  </Field>
+  <Field name="Result" data="ErrorCode" ids="401,403,404,465,605" as="hresult">
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Why" data="SummaryError" ids="404" />
+  <Field name="Uri" data="PackageUri" ids="403,465" />
+  <Field name="Step" of="EventID">
+    <Value is="603, 604" text="$(step.started)" />
+    <Value is="607" text="$(step.running)" />
+    <Value is="400" text="$(step.done)" />
+    <Value is="401, 404" text="$(step.failed)" />
+    <Value is="403" text="$(step.nosession)" />
+    <Value is="465" text="$(step.noopen)" />
+    <Value is="605" text="$(step.stepfailed)" />
+  </Field>
+
+  <Spans name="Deployments" start="603,604" end="400,401,404" key="ActivityID" include="ActivityID" tone="Result" />
+  <Groups name="Packages" of="Deployments" by="Package">
+    <Last name="Latest" field="Version" />
+    <Last name="Did" field="Operation" />
+    <Last name="Status" field="Result" />
+    <Last name="Changed" field="Start" />
+    <Last name="By" field="RequestedBy" />
+    <Count name="Failed" tone="bad" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(packages)" icon="package" count="Packages" />
+      <Tile label="$(deployments)" icon="list" count="Deployments" />
+      <Tile label="$(failed)" count="Deployments" tone="bad" />
+      <Tile label="$(by.mdm.tile)" icon="device" count="Deployments" where="RequestedBy contains EntAppSvc" />
+    </Tiles>
+    <Chart of="Deployments" title="$(chart)" />
+    <Section label="$(packages)" />
+      <Table of="Packages" sort="Failed desc, Changed desc">
+        <Column field="Package" label="$(col.package)" />
+        <Column field="Latest" label="$(col.version)" />
+        <Column field="Did" label="$(col.did)" />
+        <Column field="Status" label="$(col.result)" />
+        <Column field="Changed" label="$(col.when)" />
+        <Column field="Failed" label="$(col.failures)" />
+        <Column field="By" label="$(col.by)" />
+        <!-- A package opens to its deployments, newest first, and each to its events. -->
+        <Row sort="Start desc">
+          <Column field="Start" />
+          <Column field="Operation" />
+          <Column field="Version" />
+          <Column field="Result" />
+          <Column field="RequestedBy" />
+          <Column field="For" />
+          <Row>
+            <Column field="Time" />
+            <Column field="Step" />
+            <Column field="Result" />
+            <Column field="Why" />
+            <Column field="Uri" />
+          </Row>
+        </Row>
+      </Table>
+    <Section label="$(deployments)" />
+      <Table of="Deployments" sort="Start desc">
+        <Column field="Start" label="$(col.when)" />
+        <Column field="Package" label="$(col.package)" />
+        <Column field="Version" label="$(col.version)" />
+        <Column field="Operation" label="$(col.did)" />
+        <Column field="Result" label="$(col.result)" />
+        <Column field="RequestedBy" label="$(col.by)" />
+        <Column field="For" label="$(col.for)" />
+        <Column field="Duration" label="$(col.took)" />
+        <Row>
+          <Column field="Time" />
+          <Column field="Step" />
+          <Column field="Result" />
+          <Column field="Why" />
+          <Column field="Uri" />
+        </Row>
+      </Table>
+  </Page>
+</Visualisation>

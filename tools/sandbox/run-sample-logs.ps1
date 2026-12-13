@@ -47,6 +47,13 @@ try {
     foreach ($item in 'sample-logs.ps1', 'sample-common.ps1', 'samples') {
         & $sbx push (Join-Path $PSScriptRoot $item) "$guest\$item" | Out-Null
     }
+    # The App packages sample installs packages made here (with the SDK build tools).
+    if (-not $Only -or 'app-packages' -in $Only) {
+        $packages = Join-Path $repo 'target\sample-packages'
+        Remove-Item $packages -Recurse -Force -ErrorAction SilentlyContinue
+        New-SamplePackages $packages | Out-Null
+        & $sbx push $packages "$guest\packages" | Out-Null
+    }
     $chosen = if ($Only) { " -Only $($Only -join ',')" } else { '' }
     & $sbx exec --timeout 900 "& $guest\sample-logs.ps1 -Out $guest\out -Restarts $Restarts$chosen"
     if ($LASTEXITCODE -ne 0) { throw "sample-logs.ps1 failed in the sandbox ($LASTEXITCODE)." }
@@ -63,7 +70,7 @@ try {
         Remove-Item $armed
         # The connection drops as the sandbox goes down: that is not an error.
         $ErrorActionPreference = 'Continue'
-        & $sbx exec --timeout 30 'shutdown /r /t 2' 2>&1 | Out-Null
+        & $sbx exec --timeout 30 'shutdown /r /t 2 /d p:4:2' 2>&1 | Out-Null
         $ErrorActionPreference = 'Stop'
         $shared = Join-Path $run.FullName 'out\restart'
         Write-Host "Restarting the sandbox $Restarts times (about 4 minutes each)..."

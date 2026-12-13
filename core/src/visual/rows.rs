@@ -21,7 +21,8 @@ pub struct Span {
 /// A group: indexes into the rows of the set it is made of.
 #[derive(Debug, Clone)]
 pub struct Group {
-    pub key: Cell,
+    /// The values of the fields grouped by, in their order.
+    pub keys: Vec<Cell>,
     pub members: Vec<usize>,
     pub totals: Vec<Cell>,
     pub tone: Tone,
@@ -55,6 +56,8 @@ pub struct Rows<'a> {
     users: Vec<Cell>,
     /// With a search: whether each event is wanted.
     wanted: Option<Vec<bool>>,
+    /// Each event's tone.
+    tones: Vec<Tone>,
     /// The definition's sets, in its order.
     made: Vec<Made>,
 }
@@ -91,7 +94,14 @@ impl<'a> Rows<'a> {
                 })
                 .collect()
         });
-        let mut rows = Rows { def, events, cells, users, wanted, made: Vec::new() };
+        let mut rows = Rows { def, events, cells, users, wanted, tones: Vec::new(), made: Vec::new() };
+        // An event's tone: the worst its tone fields have (info with none of them), or its level's.
+        rows.tones = (0..events.len())
+            .map(|i| match &def.events.tone {
+                fields if fields.is_empty() => Tone::of_level(events[i].level),
+                fields => fields.iter().filter_map(|f| rows.event_cell(i, f).tone).max().unwrap_or(Tone::Info),
+            })
+            .collect();
         for set in &def.sets {
             let made = match set {
                 Set::Spans(s) => Made::Spans(rows.spans(s)),
@@ -122,7 +132,7 @@ impl<'a> Rows<'a> {
         }
         match self.events[index].system(field) {
             Some(c) => c,
-            None => self.def.fields.iter().position(|f| f.name == field).map(|f| self.cells[index][f].clone()).unwrap_or_default(),
+            None => self.def.field_for(field, self.events[index].id).map(|(f, _)| self.cells[index][f].clone()).unwrap_or_default(),
         }
     }
 
@@ -134,8 +144,8 @@ impl<'a> Rows<'a> {
             Some(Made::Groups(groups)) => {
                 let Some(Set::Groups(def)) = self.def.set(set) else { return Cell::default() };
                 let g = &groups[index];
-                if field == def.by {
-                    return g.key.clone();
+                if let Some(b) = def.by.iter().position(|b| b == field) {
+                    return g.keys[b].clone();
                 }
                 def.totals.iter().position(|t| t.name == field).map(|t| g.totals[t].clone()).unwrap_or_default()
             }
@@ -149,7 +159,7 @@ impl<'a> Rows<'a> {
         match self.made(set) {
             None => event(index),
             Some(Made::Spans(s)) => event(s[index].start),
-            Some(Made::Groups(g)) => g[index].key.key().to_lowercase(),
+            Some(Made::Groups(g)) => group_key(&g[index].keys),
         }
     }
 
@@ -166,7 +176,7 @@ impl<'a> Rows<'a> {
     /// A row's tone.
     pub fn tone(&self, set: &str, index: usize) -> Tone {
         match self.made(set) {
-            None => Tone::of_level(self.events[index].level),
+            None => self.tones[index],
             Some(Made::Spans(s)) => s[index].tone,
             Some(Made::Groups(g)) => g[index].tone,
         }
@@ -243,12 +253,12 @@ impl<'a> Rows<'a> {
             let tone = match named {
                 Some(tone) => tone,
                 None if !def.tone.is_empty() => Tone::Info,
-                // With no field named, the worst level among the span's own events.
+                // With no field named, the worst tone among the span's own events.
                 None => [Some(span.start), span.end]
                     .into_iter()
                     .flatten()
                     .chain(span.detail.iter().copied())
-                    .map(|i| Tone::of_level(self.events[i].level))
+                    .map(|i| self.tones[i])
                     .max()
                     .unwrap_or(Tone::Info),
             };
@@ -299,13 +309,13 @@ impl<'a> Rows<'a> {
             if !self.passes(&def.of, row, &def.filter) {
                 continue;
             }
-            // A row with no value to group by belongs to no group.
-            let key = self.cell(&def.of, row, &def.by);
-            if key.is_empty() {
+            // A row without a value of each field grouped by belongs to no group.
+            let keys: Vec<Cell> = def.by.iter().map(|b| self.cell(&def.of, row, b)).collect();
+            if keys.iter().any(Cell::is_empty) {
                 continue;
             }
-            let at = *index.entry(key.key().to_lowercase()).or_insert_with(|| {
-                groups.push(Group { key, members: Vec::new(), totals: Vec::new(), tone: Tone::Good });
+            let at = *index.entry(group_key(&keys)).or_insert_with(|| {
+                groups.push(Group { keys, members: Vec::new(), totals: Vec::new(), tone: Tone::Good });
                 groups.len() - 1
             });
             groups[at].members.push(row);
@@ -353,6 +363,12 @@ impl<'a> Rows<'a> {
         }
         groups
     }
+}
+
+/// What tells a group from the others: its values, in either case. (A character no value
+/// holds keeps "a" and "b c" apart from "a b" and "c".)
+fn group_key(keys: &[Cell]) -> String {
+    keys.iter().map(|k| k.key().to_lowercase()).collect::<Vec<_>>().join("\u{1f}")
 }
 
 /// Whether a cell passes one comparison. Numbers compare by size (a duration with a number of

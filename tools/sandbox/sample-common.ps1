@@ -10,7 +10,10 @@
     - Open-Provider and Write-Event: for a log a sandbox cannot cause events in. They write
       events under the provider's own identity, with the IDs, versions and values its manifest
       declares, so Windows stores and formats them as it does the real ones.
+    - Write-ClassicEvent: the same for a classic source (a driver's, Windows Installer's): its
+      values without names. Its events are this process's too, so Save-Sample keeps them.
     - Save-Sample: saves the events this process wrote to some logs as one sample.
+    - Save-Events: saves the events given, chosen from what the logs hold, as one sample.
 #>
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -129,6 +132,22 @@ function Write-Event($p, [int]$Id, [hashtable]$Values = @{}, [string]$Activity =
     if ($failed -ne 0) { Note "$($p.Name) event $Id not written: error $failed" }
 }
 
+# Writes one event as a classic source logs it (a driver, through the I/O manager): values
+# without names, as its message counts them (%1, %2…). $Id is the whole ID in the source's
+# message table, severity bits and all: 0xC0040007 is disk's error 7, 0x80040099 its warning
+# 153. A source with a manifest as well (the Service Control Manager) gets its data names
+# from it, as when Windows writes them; give its binary data ($Data) when the manifest has
+# some, or the event can't be read. $Type is the level, when the source logs one other than
+# its ID's bits say (Error, Warning, Information).
+function Write-ClassicEvent([string]$Source, [string]$Log, [int64]$Id, [string[]]$Values, [string]$Type, [byte[]]$Data) {
+    $Id = $Id -band 0xFFFFFFFFL   # (0xC0040007 is a negative Int32 to Windows PowerShell)
+    $type = if ($Type) { $Type } else { switch ($Id -shr 30) { 3 { 'Error' } 2 { 'Warning' } default { 'Information' } } }
+    $instance = New-Object Diagnostics.EventInstance ([int64]$Id), 0, ([Diagnostics.EventLogEntryType]$type)
+    $writer = New-Object Diagnostics.EventLog $Log
+    $writer.Source = $Source
+    try { $writer.WriteEvent($instance, $Data, [object[]]$Values) } catch { Note "$Source event $($Id -band 0xFFFF) not written: $($_.Exception.Message)" }
+}
+
 # Saves what this process wrote to some logs as one sample, $Out\$file: its events only, and
 # of one provider only if one is named.
 function Save-Sample([string]$file, [string[]]$logs, [string]$provider = '') {
@@ -138,6 +157,22 @@ function Save-Sample([string]$file, [string[]]$logs, [string]$provider = '') {
     $query = "<QueryList><Query Id='0'>" + (($logs | ForEach-Object { "<Select Path='$_'>$select</Select>" }) -join '') + "</Query></QueryList>"
     $queryFile = Join-Path $env:TEMP 'sample-query.xml'
     Set-Content $queryFile $query -Encoding UTF8
+    wevtutil epl $queryFile "$Out\$file" /sq:true /ow:true
+    Note "${file}: $LASTEXITCODE, $(Count-Events "$Out\$file") events"
+}
+# Saves exactly these events (as Get-WinEvent gives them, from any logs) as one sample, by
+# their record IDs: for a sample whose logs also hold what it didn't do, which a filter by
+# time or process can't leave out.
+function Save-Events([string]$file, $events) {
+    $selects = foreach ($log in @($events | Group-Object LogName)) {
+        $ids = @($log.Group | ForEach-Object RecordId)
+        for ($i = 0; $i -lt $ids.Count; $i += 15) {
+            $some = ($ids[$i..([Math]::Min($i + 14, $ids.Count - 1))] | ForEach-Object { "EventRecordID=$_" }) -join ' or '
+            "<Select Path='$($log.Name)'>*[System[$some]]</Select>"
+        }
+    }
+    $queryFile = Join-Path $env:TEMP 'sample-query.xml'
+    Set-Content $queryFile ("<QueryList><Query Id='0'>" + ($selects -join '') + "</Query></QueryList>") -Encoding UTF8
     wevtutil epl $queryFile "$Out\$file" /sq:true /ow:true
     Note "${file}: $LASTEXITCODE, $(Count-Events "$Out\$file") events"
 }

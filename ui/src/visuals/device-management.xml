@@ -1,0 +1,203 @@
+<!-- Device management: what the PC's management service (Intune or another MDM service) set
+     up on it, as the device management log records it: the policies it set, the MSI apps it
+     installed, and the commands that failed.
+     Tried in Windows Sandbox through the MDM WMI bridge, which takes the same commands as a
+     service does: policies set, changed, rejected and deleted. The MSI app events of the sample
+     are made up from the provider's own catalogue (the bridge can't install MSI apps).
+     MSIX and APPX apps: a service installs them through EnterpriseModernAppManagement, which
+     logs nothing here when it works (nor when the install fails later): the App packages tab of
+     the AppX deployment log has them, requested by EntAppSvc. A command it refuses at once is a
+     failed command here.
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider/Admin" />
+
+  <!-- Policies: 813, 814, 815 a policy set (a number, text, binary); 809 to 812 one that could
+       not be set; 819 deleted, 818 not deleted; 806 to 808, 817 and 820 to 828 other reasons a
+       policy was not applied. MSI apps (EnterpriseDesktopAppManagement): 1901 an app added, 1905
+       to 1908 its download, 1920 to 1925 its install and uninstall, 1903 gone. 400, 404, 450,
+       454: a command that failed, with its URI. No range: a policy set months ago still
+       applies. -->
+  <Events ids="400,404,450,454,806-828,1900-1930" />
+
+  <!-- The provider names its data Message1, Message2… whatever they hold, and the order
+       differs between events: each field is read from the events where the name means it. -->
+  <Field name="Policy" data="Message1" ids="809-828" />
+  <Field name="Policy" data="Message2" ids="806-808" />
+  <Field name="Area" data="Message2" ids="809-828" />
+  <Field name="Area" data="Message1" ids="806-808" />
+  <!-- A number policy's value is shown in hex (0x1); text is as it is. 809 and 810 have the
+       value that was refused. -->
+  <Field name="Value" data="HexInt1" ids="809,813" as="number" />
+  <Field name="Value" data="Message5" ids="810,814" />
+  <!-- What a policy is set to now: the last value set; a removed policy is not set. -->
+  <Field name="SetTo" of="Value" ids="813" as="number" />
+  <Field name="SetTo" of="Value" ids="814" />
+  <Field name="SetTo" of="EventID" ids="819">
+    <Otherwise text="$(value.none)" />
+  </Field>
+  <!-- The enrollment that asked: its ID, as under HKLM\SOFTWARE\Microsoft\Enrollments. -->
+  <Field name="Enrollment" data="Message3" ids="806-815,818,819" as="guid" />
+  <Field name="Enrollment" data="Message1" ids="400,404,450,454" as="guid" />
+  <!-- Who a policy or an app is for: "Device", or a user's SID. An app installed for the
+       device has a SID of zeros (as in the CSP's registry). -->
+  <Field name="For" data="Message4" ids="809-815,818,819,1924,1925" as="sid">
+    <Value is="Device, S-0-0-00-0000000000-0000000000-000000000-000" text="$(for.device)" />
+  </Field>
+  <Field name="For" data="Message2" ids="1903,1905-1908,1913-1916,1920-1923" as="sid">
+    <Value is="S-0-0-00-0000000000-0000000000-000000000-000" text="$(for.device)" />
+  </Field>
+  <Field name="For" data="Message3" ids="1901,1902" as="sid">
+    <Value is="S-0-0-00-0000000000-0000000000-000000000-000" text="$(for.device)" />
+  </Field>
+  <Field name="For" data="Message1" ids="1909" as="sid" />
+  <!-- Each failure has its result where its own event puts it. -->
+  <Field name="Result" data="HexInt5" ids="809" as="hresult">
+    <Value is="0" text="$(result.ok)" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Result" data="HexInt4" ids="810,811" as="hresult">
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Result" data="HexInt3" ids="812,818" as="hresult">
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Result" data="HexInt1" ids="400,404,450,454" as="hresult">
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Result" data="HRESULT" ids="806-808,817,820-828,1902,1907,1908,1911,1913-1916,1922-1925" as="hresult">
+    <Value is="0" text="$(result.ok)" tone="good" />
+    <Otherwise tone="bad" />
+  </Field>
+  <!-- A command's CSP and URI; the configuration source (the WMI bridge, or the service's
+       enrollment). -->
+  <Field name="CSP" data="Message3" ids="400,404,450,454" />
+  <Field name="Uri" data="Message5" ids="400,404,450,454" />
+  <Field name="Source" data="Message2" ids="400,404,450,454" />
+  <!-- MSI apps by product code; an MSIX app a command failed for, by its package family. -->
+  <Field name="App" data="Message1" ids="1901-1903,1905-1908,1913-1916,1920-1923" />
+  <Field name="App" data="Message3" ids="1924,1925" />
+  <Field name="App" data="Message2" ids="1909,1926" />
+  <Field name="App" of="Uri" ids="400,404,450,454"
+         pick="*/EnterpriseModernAppManagement/AppInstallation/{}/*, */EnterpriseModernAppManagement/AppInstallation/{},
+               */EnterpriseModernAppManagement/AppManagement/*/{}/*, */EnterpriseModernAppManagement/AppManagement/*/{}" />
+  <Field name="Installer" of="EventID" ids="1900-1930">
+    <Otherwise text="MSI" />
+  </Field>
+  <Field name="Installer" of="CSP" ids="400,404,450,454">
+    <Value is="EnterpriseModernAppManagement" text="MSIX" />
+  </Field>
+  <Field name="MsiLog" data="Message1" ids="1924,1925" />
+  <Field name="Command" data="Message2" ids="1924,1925" />
+  <Field name="Step" of="EventID">
+    <Value is="813, 814, 815" text="$(step.set)" tone="good" />
+    <Value is="819" text="$(step.deleted)" />
+    <Value is="809, 810, 811, 812" text="$(step.set.failed)" tone="bad" />
+    <Value is="818" text="$(step.delete.failed)" tone="bad" />
+    <Value is="806, 807, 808, 821, 822" text="$(step.merge.failed)" tone="bad" />
+    <Value is="817, 820" text="$(step.check.failed)" tone="bad" />
+    <Value is="823, 824, 825, 826" text="$(step.apply.failed)" tone="bad" />
+    <Value is="827" text="$(step.licence)" tone="bad" />
+    <Value is="828" text="$(step.not.allowed)" tone="bad" />
+    <Value is="1901" text="$(step.added)" />
+    <Value is="1902" text="$(step.add.failed)" tone="bad" />
+    <Value is="1903" text="$(step.gone)" tone="bad" />
+    <Value is="1904" text="$(step.installer.started)" />
+    <Value is="1905" text="$(step.download.started)" />
+    <Value is="1906" text="$(step.downloaded)" />
+    <Value is="1907" text="$(step.download.failed)" tone="bad" />
+    <Value is="1908" text="$(step.download.notstarted)" tone="bad" />
+    <Value is="1909" text="$(step.waiting)" tone="warning" />
+    <Value is="1913, 1914, 1915, 1916" text="$(step.job.failed)" tone="bad" />
+    <Value is="1920" text="$(step.install.started)" />
+    <Value is="1921" text="$(step.uninstall.started)" />
+    <Value is="1922" text="$(step.installed)" tone="good" />
+    <Value is="1923" text="$(step.uninstalled)" tone="good" />
+    <Value is="1924" text="$(step.install.failed)" tone="bad" />
+    <Value is="1925" text="$(step.uninstall.failed)" tone="bad" />
+    <Value is="1926" text="$(step.slow)" tone="warning" />
+    <Value is="1927" text="$(step.reported)" />
+    <Value is="1928" text="$(step.report.failed)" tone="warning" />
+    <Value is="400, 404, 450, 454" text="$(step.command.failed)" tone="bad" />
+  </Field>
+
+  <!-- A policy: its events, by area and name (the same name can be in two areas). Its value
+       is the last one set; what happened to it last says whether it still applies. -->
+  <Groups name="Policies" of="events" by="Area, Policy">
+    <Last name="Current" field="SetTo" />
+    <Last name="Status" field="Step" />
+    <Last name="Changed" field="Time" />
+    <Count name="Failed" tone="bad" />
+    <Last name="ForWhom" field="For" />
+  </Groups>
+  <Groups name="Apps" of="events" by="App">
+    <Last name="Status" field="Step" />
+    <Last name="Changed" field="Time" />
+    <Count name="Failed" tone="bad" />
+    <Last name="Kind" field="Installer" />
+    <Last name="ForWhom" field="For" />
+  </Groups>
+  <Groups name="Commands" of="events" by="CSP">
+    <Count name="Failed" />
+    <Last name="Changed" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(policies)" icon="clipboard" count="Policies" />
+      <Tile label="$(policies.failed)" count="Policies" tone="bad" />
+      <Tile label="$(apps)" icon="package" count="Apps" />
+      <Tile label="$(apps.failed)" count="Apps" tone="bad" />
+      <Tile label="$(commands.failed)" icon="bad" count="events" where="EventID &lt; 460" />
+    </Tiles>
+    <!-- What the service changed, over time: failures in their own colour. -->
+    <Chart of="events" title="$(chart.changes)" />
+    <Section label="$(section.policies)" />
+    <!-- Policies with failures first, then by area. -->
+    <Table of="Policies" sort="Failed desc, Area, Policy">
+      <Column field="Policy" label="$(col.policy)" />
+      <Column field="Area" label="$(col.area)" />
+      <Column field="Current" label="$(col.value)" />
+      <Column field="Status" label="$(col.status)" />
+      <Column field="Changed" label="$(col.changed)" />
+      <Column field="Failed" label="$(col.failed)" />
+      <Column field="ForWhom" label="$(col.for)" />
+      <!-- A policy opens to what was done to it, newest first. -->
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Value" />
+        <Column field="Result" />
+        <Column field="Enrollment" />
+      </Row>
+    </Table>
+    <Section label="$(section.apps)" />
+    <Table of="Apps" sort="Failed desc, Changed desc">
+      <Column field="App" label="$(col.app)" />
+      <Column field="Kind" label="$(col.kind)" />
+      <Column field="Status" label="$(col.status)" />
+      <Column field="Changed" label="$(col.changed)" />
+      <Column field="Failed" label="$(col.failed)" />
+      <Column field="ForWhom" label="$(col.for)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Result" />
+        <Column field="Command" />
+        <Column field="MsiLog" />
+      </Row>
+    </Table>
+    <Section label="$(section.commands)" />
+    <Table of="Commands" sort="Changed desc">
+      <Column field="CSP" label="$(col.csp)" />
+      <Column field="Failed" label="$(col.failed)" />
+      <Column field="Changed" label="$(col.last)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Uri" />
+        <Column field="Result" />
+        <Column field="Source" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

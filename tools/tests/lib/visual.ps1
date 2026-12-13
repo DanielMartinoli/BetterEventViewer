@@ -5,6 +5,8 @@
 .DESCRIPTION
     A sample is a hashtable that says what is on its page:
       Log      the sample's name (core\tests\samples\<Log>.evtx, ui\src\visuals\<Log>.xml)
+      Tab      which tab is its visualisation (1 when left out): a log has a tab for each
+               visualisation of its channel, in name order (System has several)
       Tiles    which item of the page is its tiles
       Table    which item is its (first) table
       Open     which row of the table opens ($null when its rows open to nothing: each
@@ -58,6 +60,7 @@ function Test-Sample($Sample, [string]$Language = '', [string]$Settings = 'Visua
     $name = "$($Sample.Log) $Language $Settings".Trim() -replace '\s+', ' '
     Invoke-Run $name {
         $path = Sample-Path $Sample.Log
+        $tab = if ($Sample.Tab) { $Sample.Tab } else { 1 }
         $arguments = "/l:`"$path`""
         if ($Language) { $arguments += " /lang:$Language" }
         Start-App $arguments $Settings
@@ -75,12 +78,12 @@ function Test-Sample($Sample, [string]$Language = '', [string]$Settings = 'Visua
         if ($Settings -eq 'VisualNarrow') {
             # The log's name stays whole: a tab that does not fit goes into the More tabs menu.
             $menu = [bool](Element 'TabsMore')
-            Check ($menu -ne [bool](Element 'VTab1')) "in a narrow window the visualisation tab is in the row or in the More tabs menu (menu: $menu)"
+            Check ($menu -ne [bool](Element "VTab$tab")) "in a narrow window the visualisation tab is in the row or in the More tabs menu (menu: $menu)"
             if ($Sample.Crowded) { Check $menu 'with the name this log has, it is in the menu' }
-            Select-Tab 1
-            if ($menu) { Check (Wait-Until { Selected (Element 'VTab1') } 5) 'choosing it from the menu selects it, and it is in the row' }
+            Select-Tab $tab
+            if ($menu) { Check (Wait-Until { Selected (Element "VTab$tab") } 5) 'choosing it from the menu selects it, and it is in the row' }
         }
-        else { Select-Tab 1 }
+        else { Select-Tab $tab }
         $list = "VList$($Sample.Table)"
         Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the table has rows'
         # The preview pane is the page's: the Events tab's event goes until one is selected here.
@@ -134,7 +137,7 @@ function Test-Sample($Sample, [string]$Language = '', [string]$Settings = 'Visua
         if ($null -ne $Sample.Bars) {
             # A timeline or chart: one tab stop, the arrow keys go from bar to bar, each bar has
             # a name, the preview pane shows its event and Enter goes to it.
-            Select-Tab 1
+            Select-Tab $tab
             $item = $Sample.Bars
             Check (Wait-Until { Element "VBar${item}_0" }) 'the timeline or chart has bars'
             $last = 0; while (Element "VBar${item}_$($last + 1)") { $last++ }
@@ -157,12 +160,12 @@ function Test-Sample($Sample, [string]$Language = '', [string]$Settings = 'Visua
                 Check ((Focused).Current.AutomationId -match "^VBar${item}_") "the arrow keys stay among the bars ($(Focus-Text))"
             }
             Key 0x0D
-            if ($Sample.Counts) { Start-Sleep -Milliseconds 600; Check (Selected (Element 'VTab1')) 'Enter on a bar that counts events stays on the tab' }
+            if ($Sample.Counts) { Start-Sleep -Milliseconds 600; Check (Selected (Element "VTab$tab")) 'Enter on a bar that counts events stays on the tab' }
             else { Check (Wait-Until { Selected (Element 'VTab0') } 5) 'Enter on a bar goes to the Events tab' }
         }
 
         # Back on the visualisation, the time range can be changed without an error.
-        Select-Tab 1
+        Select-Tab $tab
         Check (Wait-Until { (Rows $list).Count -gt 0 }) 'the tab shows again'
         $range = Element 'VRange'
         $isOption = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ListItem)
@@ -206,7 +209,7 @@ function Test-Sample($Sample, [string]$Language = '', [string]$Settings = 'Visua
                 $tile = Name "VT$($Sample.Tiles)_0"
                 Check ($tile -match "\b$($Sample.Found)$") "and the first tile counts them ('$tile')"
                 Key 0x0D   # Enter in the box: nothing to go to, and nothing breaks
-                Check ((Selected (Element 'VTab1')) -and (Rows $list).Count -eq $Sample.Found) 'Enter leaves the visualisation as it is'
+                Check ((Selected (Element "VTab$tab")) -and (Rows $list).Count -eq $Sample.Found) 'Enter leaves the visualisation as it is'
             }
             Search '' | Out-Null
             Check (Wait-Until { (Rows $list).Count -eq $all } 8) "an empty search shows all $all rows again (it shows $((Rows $list).Count))"
@@ -215,7 +218,7 @@ function Test-Sample($Sample, [string]$Language = '', [string]$Settings = 'Visua
         if ($Language) {
             # In the pseudo-locale every text of ours is in brackets: a plain tab name or heading
             # is text that is not in a string table.
-            Check ((Name 'VTab1') -match '^\[') "the tab's name is translated ('$(Name 'VTab1')')"
+            Check ((Name "VTab$tab") -match '^\[') "the tab's name is translated ('$(Name "VTab$tab")')"
             Check ((Name 'VInfo') -match '^\[') "the status line is translated ('$(Name 'VInfo')')"
         }
         Select-Tab 0

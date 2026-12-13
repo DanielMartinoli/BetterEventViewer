@@ -5,6 +5,7 @@
 .DESCRIPTION
     - Get-Sbx: sandbox-mcp's sbx, which starts a sandbox and works in it (see tools\README.md).
     - New-SignedBundle: a signed copy of a bundle, for a sandbox to install.
+    - New-SamplePackages: the MSIX packages the App packages sample installs.
     - Get-SbxPulled: where the last sbx pull put a folder on this PC.
     - Invoke-SbxWatched: sbx exec, showing what the command writes to a shared file as it comes
       ($SbxSharedFiles in the sandbox, Get-SbxSharedFiles here).
@@ -27,14 +28,7 @@ function Get-Sbx {
     only the sandbox, given the .cer, trusts it. Returns the signed bundle and the .cer.
 #>
 function New-SignedBundle([string]$Bundle, [string]$Dir) {
-    $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    . (Join-Path $repo 'tools\build\msvc.ps1')
-    $hostArch = Get-HostArch
-    # In the NuGet cache, where package.ps1 found (or put) the SDK build tools.
-    $cache = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
-    $signtool = Get-ChildItem "$cache\microsoft.windows.sdk.buildtools\*\bin\*\$hostArch\signtool.exe", "$cache\nuget\microsoft.windows.sdk.buildtools\*\bin\*\$hostArch\signtool.exe" -ErrorAction SilentlyContinue |
-        Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-    if (-not $signtool) { throw 'signtool not found: package.ps1 downloads it with the SDK build tools.' }
+    $signtool = Find-BuildTool 'signtool.exe'
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [System.IO.Compression.ZipFile]::OpenRead($Bundle)
@@ -65,6 +59,82 @@ function New-SignedBundle([string]$Bundle, [string]$Dir) {
         Remove-Item $pfx -Force -ErrorAction SilentlyContinue
     }
     @{ Bundle = $signed; Cer = $cer }
+}
+
+# A tool of the SDK build tools, in the NuGet cache where package.ps1 found (or put) them.
+function Find-BuildTool([string]$Name) {
+    $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    . (Join-Path $repo 'tools\build\msvc.ps1')
+    $hostArch = Get-HostArch
+    $cache = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+    $tool = Get-ChildItem "$cache\microsoft.windows.sdk.buildtools\*\bin\*\$hostArch\$Name", "$cache\nuget\microsoft.windows.sdk.buildtools\*\bin\*\$hostArch\$Name" -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+    if (-not $tool) { throw "$Name not found: package.ps1 downloads it with the SDK build tools." }
+    $tool
+}
+
+<#
+    Makes the MSIX packages the App packages sample installs (samples\app-packages.ps1) in
+    $Dir: Sample.Notes 1.0 and 1.1 and Sample.Tools 1.0, signed with a throwaway certificate
+    (CN=BevSample) whose .cer the sandbox is given, and Sample.Untrusted, signed with one it
+    isn't (CN=BevUntrusted), so that installing it fails. Each certificate is removed from this
+    PC's store straight after it is exported. A package holds only its manifest and a logo:
+    there is nothing in it to run.
+#>
+function New-SamplePackages([string]$Dir) {
+    $makeappx = Find-BuildTool 'makeappx.exe'
+    $signtool = Find-BuildTool 'signtool.exe'
+    New-Item -ItemType Directory -Force $Dir | Out-Null
+    Add-Type -AssemblyName System.Drawing
+    $signers = @{}
+    foreach ($subject in 'CN=BevSample', 'CN=BevUntrusted') {
+        $cert = New-SelfSignedCertificate -Type Custom -Subject $subject -KeyUsage DigitalSignature `
+            -FriendlyName 'BetterEventViewer sample package (temporary)' -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') -NotAfter (Get-Date).AddDays(1)
+        $password = [guid]::NewGuid().ToString('N')
+        $pfx = Join-Path $Dir "$($subject.Substring(3)).pfx"
+        try {
+            Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+            if ($subject -eq 'CN=BevSample') { Export-Certificate -Cert $cert -FilePath (Join-Path $Dir 'sample.cer') | Out-Null }
+        } finally {
+            Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force
+        }
+        $signers[$subject] = @{ Pfx = $pfx; Password = $password }
+    }
+    $packages = @(
+        @{ Name = 'Sample.Notes'; Version = '1.0.0.0'; Display = 'Sample Notes'; Publisher = 'CN=BevSample' }
+        @{ Name = 'Sample.Notes'; Version = '1.1.0.0'; Display = 'Sample Notes'; Publisher = 'CN=BevSample' }
+        @{ Name = 'Sample.Tools'; Version = '1.0.0.0'; Display = 'Sample Tools'; Publisher = 'CN=BevSample' }
+        @{ Name = 'Sample.Untrusted'; Version = '1.0.0.0'; Display = 'Sample Untrusted'; Publisher = 'CN=BevUntrusted' }
+    )
+    try {
+        foreach ($p in $packages) {
+            $layout = Join-Path $Dir "layout-$($p.Name)-$($p.Version)"
+            New-Item -ItemType Directory -Force (Join-Path $layout 'Assets') | Out-Null
+            $bmp = New-Object System.Drawing.Bitmap 50, 50
+            $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::SteelBlue); $g.Dispose()
+            $bmp.Save((Join-Path $layout 'Assets\logo.png'), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+            Set-Content (Join-Path $layout 'AppxManifest.xml') -Encoding UTF8 @"
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+  <Identity Name="$($p.Name)" Publisher="$($p.Publisher)" Version="$($p.Version)" ProcessorArchitecture="neutral" />
+  <Properties><DisplayName>$($p.Display)</DisplayName><PublisherDisplayName>Sample Publisher</PublisherDisplayName><Logo>Assets\logo.png</Logo></Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" /></Dependencies>
+  <Resources><Resource Language="en-us" /></Resources>
+</Package>
+"@
+            $msix = Join-Path $Dir "$($p.Name)_$($p.Version).msix"
+            & $makeappx pack /o /d $layout /p $msix | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "makeappx failed for $msix ($LASTEXITCODE)" }
+            $s = $signers[$p.Publisher]
+            & $signtool sign /q /fd SHA256 /f $s.Pfx /p $s.Password $msix | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed for $msix ($LASTEXITCODE)" }
+            Remove-Item $layout -Recurse -Force
+        }
+    } finally {
+        foreach ($s in $signers.Values) { Remove-Item $s.Pfx -Force -ErrorAction SilentlyContinue }
+    }
+    Get-ChildItem $Dir -File | ForEach-Object FullName
 }
 
 # The folder the last "sbx pull <path> $Name" copied to this PC (in the run's out\files).

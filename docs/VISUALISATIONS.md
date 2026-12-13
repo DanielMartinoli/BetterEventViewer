@@ -201,9 +201,10 @@ user's language and formats.
 | `time` | An ISO 8601 time | A date and time |
 | `duration` | Milliseconds | ms, s, min or h, whichever fits |
 | `size` | Bytes | Bytes, KB, MB… |
-| `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it and the code; 0 as `0` |
+| `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it and the code; the code alone when Windows has no text for it; 0 as `0` |
 | `sid` | A SID (`S-1-5-18`) | The account's name; the SID itself when it has no account here |
 | `guid` | Text | As it is |
+| `ipv4` | A number holding an IPv4 address, its first byte lowest (as DHCP logs one) | The address; an address written as text, as it is |
 
 A `Value` or `Otherwise` with `text` replaces what is shown (an error code other than 0 keeps
 its number beside the text); the value itself is still what
@@ -230,30 +231,49 @@ Which events are read. All attributes are optional.
 - `levels`: any of `critical`, `error`, `warning`, `information`, `verbose`.
 - `last`: the default range: `30m`, `1h`, `7d`.
 - `max`: the most events read, newest first (50,000 when left out).
+- `tone`: the fields whose tone is an event's, for publishers whose levels don't say how it
+  went (an install that failed, logged as information): the worst of their tones, `info` when
+  the event has none of them. Left out: its level's (an error is `bad`, a warning `warning`,
+  anything else `info`). Spans and groups made of the events take their tones from these.
 
 ### `Field`
 
 A named value of an event. `name` is what the rest of the definition calls it.
 
 - `data`: a field of the event's own data, by the name its publisher gives it. Several names
-  (`data="QueryStatus, Status"`) mean the first of them the event has a value for.
+  (`data="QueryStatus, Status"`) mean the first of them the event has a value for. `%` and a
+  number is a value by its place, as the event's message counts them (`%4`, the fourth): for
+  classic sources, whose data has no names.
 - `path`: a path into the event's XML, for nested data: element names separated by `/`, `*`
   for any one element, `@name` for an attribute at the end. The first match is used. A field
   has `data` or `path`, not both.
 - `of`: another field's value, usually to name its values (what each event ID means). With
   `data` or `path` as well, it is read when the event has none of those.
+- `pick`: keep only a part of the value read, for a name inside a path or a longer name.
+  Patterns, separated by commas: text, `*` for any text (or none), and one `{}` for the part
+  kept (at least one character). A pattern must match the whole value; text matches letters
+  in either case, and a space any white space (line breaks too); `*` and `{}` match as little as they can. The first pattern that matches is
+  used, and a value none matches is no value. `pick="*/Config/{}/*"` keeps `Camera` of
+  `./Device/Vendor/MSFT/Policy/Config/Camera/AllowCamera`; `pick="{}_*"` keeps `Sample.App`
+  of `Sample.App_1.2.0.0_neutral__8wekyb3d8bbwe`, and `pick="*_{}_*"` its `1.2.0.0`.
 - `ids`: the field exists only for these events. For publishers that reuse a data name with
-  a different meaning per event.
+  a different meaning per event. A field can be defined again with the same `name` for other
+  events, when its value is under another data name in those: each definition has `ids`,
+  and no event is in two of them. Each has its own `as`, `Value` and `Otherwise`.
 - `as`: what the value is: `text` (the default), `number`, `hex`, `time`, `duration` (a number
-  of milliseconds), `size` (bytes), `win32`, `hresult`, `ntstatus`, `sid`, `guid`. Numbers are
+  of milliseconds), `size` (bytes), `win32`, `hresult`, `ntstatus`, `sid`, `guid`, `ipv4`. Numbers are
   decimal, or hexadecimal with `0x`; an `hresult` or `ntstatus` of exactly eight hexadecimal
-  digits is hexadecimal without it. Error codes other than 0 are shown with Windows' text.
+  digits is hexadecimal without it, and one written as a negative number (`-2147418113`) is
+  the same code as `0x8000FFFF`. Error codes other than 0 are shown with Windows' text.
 
 ### `Value`
 
 Inside a `Field`: a name and a tone for particular values. `is` is the value, or several
-separated by commas; `text` is what to show for it; `tone` is its tone. At least one of
-`text` and `tone` is needed. The first `Value` that matches is used.
+separated by commas; or, instead, `contains` is text the value contains, in either case, or
+several separated by commas (for values that are lists or sentences:
+`contains="EntAppSvc"` names `svchost.exe,EntAppSvc,StateRepository`). `text` is what to
+show for it; `tone` is its tone. At least one of `text` and `tone` is needed. The first
+`Value` that matches is used.
 
 ### `Otherwise`
 
@@ -285,9 +305,10 @@ the last of its detail events that has the field).
 ### `Groups`
 
 Gathers the rows of another set that share a value. `name` is the row set's name, `of` the
-set grouped, `by` the field they share (rows without it are in no group), `where` which rows
-are counted. A group's fields are the `by` field and its totals; its tone is its worst row's;
-it opens to its rows.
+set grouped, `by` the field they share, or several separated by commas for rows that share
+all of them (`by="Area, Setting"`: a setting of the same name in two areas is two groups);
+rows without a value of each are in no group. `where` is which rows are counted. A group's
+fields are its `by` fields and its totals; its tone is its worst row's; it opens to its rows.
 
 ### `Count`
 
@@ -368,6 +389,16 @@ the accent colour:
 | `ethernet-off` | a network drive crossed out | a cable unplugged |
 | `wifi` | Wi-Fi waves | wireless networks |
 | `link` | a chain link | connections, attempts to connect |
+| `shield` | a shield | protection, threats |
+| `package` | a box | app packages, installs |
+| `drive` | a hard drive | drives, storage |
+| `printer` | a printer | printers, print jobs |
+| `terminal` | a command prompt | scripts, commands |
+| `remote` | a remote control | remote sessions |
+| `device` | a keyboard and a phone | devices, hardware |
+| `clock` | a clock with an arrow | time, time syncs |
+| `network` | computers on a network | addresses, shares |
+| `fingerprint` | a fingerprint | identities, credentials |
 
 Left out, the tile has its `tone`'s mark; a tile with neither is a mistake. A tile can show a
 tone's mark without counting by tone (`icon="bad"` for failures picked out with `where`).
