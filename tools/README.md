@@ -56,6 +56,12 @@ run, the time so far and how many tests have failed so far (`=== [12/52] search 
 far, 1 failed)`); a failed check is red. In the sandbox they come through a file it shares with
 this PC, so there is no need to watch the sandbox's window.
 
+While the tests run, this PC's screen stays on (`SetThreadExecutionState`, until the run ends).
+While it is off, Windows is in Modern Standby: no window is in front, here or in the sandbox's
+session, and every check that reads the keyboard focus fails. If the screen goes off all the
+same (the lid closed, say), the end of the run says when, from Modern Standby's start in the
+System log.
+
 Each test's result is in `target\test-out\<name>.txt` (PASS or FAIL, then what failed), what it
 printed in `<name>.log` and its pictures in `<name>\`; `results.txt` lists them all.
 

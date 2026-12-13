@@ -25,6 +25,10 @@
     the app runs elevated: the access-denied messages and Restart as Administrator are not
     tested there. It takes a minute to start, and about as long as here to run.
 
+    While the tests run, this PC's screen stays on: while it is off (Modern Standby), no window
+    is in front, here or in the sandbox, and the focus checks fail. If it goes off all the same
+    (the lid closed, say), the end of the run says when.
+
     Each test's lines are printed as they come, under a line with its place in the run, the time
     so far and how many tests failed so far; a failed check is red. (In the sandbox they come
     through a file it shares with this PC: sbx exec prints a command's output only when it ends.)
@@ -132,12 +136,38 @@ function Write-TestLine([string]$Line) {
     else { Write-Host $Line }
 }
 
+# While this PC's screen is off (Modern Standby), no window is in front, here or in the sandbox's
+# session, and the checks that read the keyboard focus fail. So the screen stays on while the
+# tests run, as for a video, and goes back to normal after.
+if (-not ('BevTests.Power' -as [type])) {
+    Add-Type -Namespace BevTests -Name Power -MemberDefinition @'
+[DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+public static void On() { SetThreadExecutionState(0x80000000 | 0x1 | 0x2); }   // ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+public static void Off() { SetThreadExecutionState(0x80000000); }   // ES_CONTINUOUS alone: as before
+'@
+}
+$started = $null
+function Start-ScreenOn { $script:started = Get-Date; [BevTests.Power]::On() }
+function Stop-ScreenOn { [BevTests.Power]::Off() }
+# When the screen went off all the same (the lid closed, say): Modern Standby's start, in the
+# System log.
+function Get-ScreenOffs {
+    if (-not $started) { return @() }
+    try {
+        @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 506; StartTime = $started } -ErrorAction Stop |
+            Sort-Object TimeCreated | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss') })
+    } catch { @() }   # none
+}
+
 if (-not $Sandbox) {
-    foreach ($t in $tests) {
-        Write-TestHeader $t
-        & $runOne -Suite $t.Suite -Name $t.Name -Out $Out -Installed:$Installed -Programs $programs | ForEach-Object { Write-TestLine $_ }
-        $results[$t.Name] = $LASTEXITCODE
-    }
+    Start-ScreenOn
+    try {
+        foreach ($t in $tests) {
+            Write-TestHeader $t
+            & $runOne -Suite $t.Suite -Name $t.Name -Out $Out -Installed:$Installed -Programs $programs | ForEach-Object { Write-TestLine $_ }
+            $results[$t.Name] = $LASTEXITCODE
+        }
+    } finally { Stop-ScreenOn }
 } else {
     . (Join-Path $repo 'tools\sandbox\sandbox-common.ps1')
     $sbx = Get-Sbx
@@ -177,6 +207,7 @@ if (-not $Sandbox) {
     $guestOut = 'C:\bev\out'
     & $sbx start --network off --minimized
     if ($LASTEXITCODE -ne 0) { throw "sbx start failed ($LASTEXITCODE)." }
+    Start-ScreenOn
     try {
         & $sbx push $stage $guest | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "sbx push failed ($LASTEXITCODE)." }
@@ -198,6 +229,7 @@ if (-not $Sandbox) {
         if (-not $pulled) { throw 'The results were not copied out of the sandbox.' }
         Copy-Item (Join-Path $pulled '*') $Out -Recurse -Force
     } finally {
+        Stop-ScreenOn
         if (-not $Keep) { & $sbx stop | Out-Null }
     }
 }
@@ -212,6 +244,8 @@ $failed = @($summary | Where-Object { $_ -like 'FAIL *' })
 Write-Host ''
 $summary | ForEach-Object { if ($_ -like 'FAIL *') { Write-Host $_ -ForegroundColor Red } else { Write-Host $_ } }
 Write-Host ''
+$offs = Get-ScreenOffs
+if ($offs) { Write-Host "This PC's screen went off during the tests (at $($offs -join ', ')): the checks that read the keyboard focus fail while it is off." -ForegroundColor Yellow }
 if ($failed.Count -eq 0) { Write-Host "All $($tests.Count) tests passed. Results: $Out" -ForegroundColor Green; exit 0 }
 Write-Host "$($failed.Count) of $($tests.Count) tests failed. Results: $Out" -ForegroundColor Red
 exit 1

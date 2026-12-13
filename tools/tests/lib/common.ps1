@@ -87,20 +87,7 @@ function Stop-App { try { Stop-TestApp } catch {} }
 function Element([string]$Id) { & $UiModule { param($i) try { Find-UiElement 0 $i } catch { $null } } $Id }
 function Name([string]$Id) { $e = Element $Id; if ($e) { $e.Current.Name } else { $null } }
 function Selected($e) { try { $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected } catch { $false } }
-# The element with the keyboard focus. In Windows Sandbox there is at times no window in front at
-# all, and then the system reports no focus: the app's window is put back in front first, and the
-# log says so. (Not when another window is in front: a focus check is right to fail then.)
-function Focused {
-    if ($script:AppPid -and [TestInputNative]::GetForegroundWindow() -eq [IntPtr]::Zero) {
-        $app = Get-Process -Id $script:AppPid -ErrorAction SilentlyContinue
-        if ($app -and $app.MainWindowHandle -ne [IntPtr]::Zero) {
-            $window = $app.MainWindowHandle
-            $back = [TestInputNative]::ToFront($window)
-            Write-Host "  (no window was in front: the app's window $(if ($back) { 'was put back' } else { 'could not be put back' }))"
-        }
-    }
-    [System.Windows.Automation.AutomationElement]::FocusedElement
-}
+function Focused { [System.Windows.Automation.AutomationElement]::FocusedElement }
 # Whether the keyboard focus is in the app. The focus is the system's: with another window in
 # front (on a PC someone is using), it is that window's, and focus checks fail. (Some elements
 # report no process, 0: their nearest ancestor that does says whose they are.)
@@ -142,16 +129,12 @@ public class TestInputNative {
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
     [DllImport("user32.dll")] static extern void SwitchToThisWindow(IntPtr h, bool altTab);
-    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
     // Puts a window in front: sharing the input state of the window in front lets this script
-    // hand the foreground on. In Windows Sandbox there is at times no window in front to share
-    // it with, and Windows refuses; it lets SetForegroundWindow through once Alt has been
-    // pressed (LockSetForegroundWindow says so; sbx does the same), so this script then taps Alt
-    // and tries again, then switches to the window as Alt+Tab does. (Alt only with no window in
-    // front: it would open the menu of a window that is.) A few tries, for a window that is
-    // still being shown. Whether the window is in front after.
+    // hand the foreground on. When Windows refuses (in Windows Sandbox there is at times no
+    // window in front to share it with), it switches to the window as Alt+Tab does. A few tries,
+    // for a window that is still being shown. Whether the window is in front after.
     public static bool ToFront(IntPtr window) {
         for (int i = 0; i < 10; i++) {
             IntPtr front = GetForegroundWindow();
@@ -160,13 +143,7 @@ public class TestInputNative {
             bool attached = theirs != 0 && theirs != me && AttachThreadInput(me, theirs, true);
             try {
                 BringWindowToTop(window);
-                if (!SetForegroundWindow(window)) {
-                    if (front == IntPtr.Zero) {
-                        keybd_event(0x12, 0, 0, UIntPtr.Zero);   // VK_MENU down
-                        keybd_event(0x12, 0, 2, UIntPtr.Zero);   // and up (KEYEVENTF_KEYUP)
-                    }
-                    if (!SetForegroundWindow(window)) SwitchToThisWindow(window, true);
-                }
+                if (!SetForegroundWindow(window)) SwitchToThisWindow(window, true);
             } finally { if (attached) AttachThreadInput(me, theirs, false); }
             System.Threading.Thread.Sleep(300);
         }
