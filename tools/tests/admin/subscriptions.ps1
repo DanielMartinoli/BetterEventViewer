@@ -23,7 +23,7 @@ Invoke-Run 'subscriptions' {
     Invoke-UiElement -Id Create; Start-Sleep 2
     Set-UiValue -Id Name -Value 'BevTest'
     Set-UiValue -Id Description -Value 'Sandbox test'
-    Pick 'Source'
+    Select-Id 'Source'
     Invoke-UiElement -Id SelectEvents; Start-Sleep 2
     Set-UiValue -Id Logs -Value 'Application'
     Set-UiValue -Id Ids -Value '101'

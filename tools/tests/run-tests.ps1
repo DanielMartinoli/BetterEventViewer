@@ -25,6 +25,14 @@
     the app runs elevated: the access-denied messages and Restart as Administrator are not
     tested there. It takes a minute to start, and about as long as here to run.
 
+    While the tests run, this PC's screen stays on: while it is off (Modern Standby), no window
+    is in front, here or in the sandbox, and the focus checks fail. If it goes off all the same
+    (the lid closed, say), the end of the run says when.
+
+    Each test's lines are printed as they come, under a line with its place in the run, the time
+    so far and how many tests failed so far; a failed check is red. (In the sandbox they come
+    through a file it shares with this PC: sbx exec prints a command's output only when it ends.)
+
     Each test writes <Out>\<name>.txt (its result), <Out>\<name>.log (what it printed) and its
     pictures in <Out>\<name>\; <Out>\results.txt lists them all.
 .PARAMETER Suite
@@ -55,6 +63,7 @@
 #>
 param([string[]]$Suite, [string[]]$Only, [switch]$Sandbox, [switch]$Installed, [string]$Bundle, [switch]$NoBuild, [switch]$Keep, [string]$Out)
 $ErrorActionPreference = 'Stop'
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $runOne = Join-Path $PSScriptRoot 'lib\run-one.ps1'
@@ -113,12 +122,52 @@ if (($tests | Where-Object Suite -eq 'engine') -and -not ($Sandbox -and $NoBuild
 }
 
 $results = [ordered]@{}
+# Before each test: its place in the run, the time so far and the failures so far (by exit code).
+function Write-TestHeader($Test) {
+    $failed = @($results.Values | Where-Object { $_ -ne 0 }).Count
+    $so = '{0:h\:mm\:ss} so far' -f $clock.Elapsed
+    if ($failed) { $so += ", $failed failed" }
+    Write-Host "`n=== [$($results.Count + 1)/$($tests.Count)] $($Test.Name)  ($so)" -ForegroundColor Cyan
+}
+# A line a test printed: a failed check (or test program) red, the result green or red.
+function Write-TestLine([string]$Line) {
+    if ($Line -match '^\s*FAILED|\.\.\. FAILED$|^FAIL ') { Write-Host $Line -ForegroundColor Red }
+    elseif ($Line -match '^PASS ') { Write-Host $Line -ForegroundColor Green }
+    else { Write-Host $Line }
+}
+
+# While this PC's screen is off (Modern Standby), no window is in front, here or in the sandbox's
+# session, and the checks that read the keyboard focus fail. So the screen stays on while the
+# tests run, as for a video, and goes back to normal after.
+if (-not ('BevTests.Power' -as [type])) {
+    Add-Type -Namespace BevTests -Name Power -MemberDefinition @'
+[DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+public static void On() { SetThreadExecutionState(0x80000000 | 0x1 | 0x2); }   // ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+public static void Off() { SetThreadExecutionState(0x80000000); }   // ES_CONTINUOUS alone: as before
+'@
+}
+$started = $null
+function Start-ScreenOn { $script:started = Get-Date; [BevTests.Power]::On() }
+function Stop-ScreenOn { [BevTests.Power]::Off() }
+# When the screen went off all the same (the lid closed, say): Modern Standby's start, in the
+# System log.
+function Get-ScreenOffs {
+    if (-not $started) { return @() }
+    try {
+        @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 506; StartTime = $started } -ErrorAction Stop |
+            Sort-Object TimeCreated | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss') })
+    } catch { @() }   # none
+}
+
 if (-not $Sandbox) {
-    foreach ($t in $tests) {
-        Write-Host "`n=== $($t.Name)" -ForegroundColor Cyan
-        & $runOne -Suite $t.Suite -Name $t.Name -Out $Out -Installed:$Installed -Programs $programs
-        $results[$t.Name] = $LASTEXITCODE
-    }
+    Start-ScreenOn
+    try {
+        foreach ($t in $tests) {
+            Write-TestHeader $t
+            & $runOne -Suite $t.Suite -Name $t.Name -Out $Out -Installed:$Installed -Programs $programs | ForEach-Object { Write-TestLine $_ }
+            $results[$t.Name] = $LASTEXITCODE
+        }
+    } finally { Stop-ScreenOn }
 } else {
     . (Join-Path $repo 'tools\sandbox\sandbox-common.ps1')
     $sbx = Get-Sbx
@@ -158,22 +207,29 @@ if (-not $Sandbox) {
     $guestOut = 'C:\bev\out'
     & $sbx start --network off --minimized
     if ($LASTEXITCODE -ne 0) { throw "sbx start failed ($LASTEXITCODE)." }
+    Start-ScreenOn
     try {
         & $sbx push $stage $guest | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "sbx push failed ($LASTEXITCODE)." }
         $bundleName = Split-Path $signed.Bundle -Leaf
         & $sbx exec --timeout 300 "Import-Certificate -FilePath $guest\install\test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null; Add-AppxPackage -Path $guest\install\$bundleName; (Get-AppxPackage | Where-Object Name -like '*BetterEventViewer').PackageFullName"
         if ($LASTEXITCODE -ne 0) { throw "The bundle did not install in the sandbox ($LASTEXITCODE)." }
+        # Each test also writes its lines to a file the sandbox shares with this PC, to show them as
+        # they come.
+        $shared = Get-SbxSharedFiles $sbx
         foreach ($t in $tests) {
-            Write-Host "`n=== $($t.Name)" -ForegroundColor Cyan
-            & $sbx exec --timeout 1800 "& $guest\tools\tests\lib\run-one.ps1 -Suite $($t.Suite) -Name $($t.Name) -Out $guestOut -Installed -Programs $guest\target\test-programs"
-            $results[$t.Name] = $LASTEXITCODE
+            Write-TestHeader $t
+            $live = "live\$($t.Name).log"
+            $command = "& $guest\tools\tests\lib\run-one.ps1 -Suite $($t.Suite) -Name $($t.Name) -Out $guestOut -Installed -Programs $guest\target\test-programs -Live $SbxSharedFiles\$live"
+            $watch = if ($shared) { Join-Path $shared $live } else { $null }
+            $results[$t.Name] = Invoke-SbxWatched -Sbx $sbx -Command $command -Watch $watch -TimeoutSeconds 1800 -OnLine { param($Line) Write-TestLine $Line }
         }
         & $sbx pull $guestOut test-out | Out-Null
         $pulled = Get-SbxPulled test-out
         if (-not $pulled) { throw 'The results were not copied out of the sandbox.' }
         Copy-Item (Join-Path $pulled '*') $Out -Recurse -Force
     } finally {
+        Stop-ScreenOn
         if (-not $Keep) { & $sbx stop | Out-Null }
     }
 }
@@ -188,6 +244,8 @@ $failed = @($summary | Where-Object { $_ -like 'FAIL *' })
 Write-Host ''
 $summary | ForEach-Object { if ($_ -like 'FAIL *') { Write-Host $_ -ForegroundColor Red } else { Write-Host $_ } }
 Write-Host ''
+$offs = Get-ScreenOffs
+if ($offs) { Write-Host "This PC's screen went off during the tests (at $($offs -join ', ')): the checks that read the keyboard focus fail while it is off." -ForegroundColor Yellow }
 if ($failed.Count -eq 0) { Write-Host "All $($tests.Count) tests passed. Results: $Out" -ForegroundColor Green; exit 0 }
 Write-Host "$($failed.Count) of $($tests.Count) tests failed. Results: $Out" -ForegroundColor Red
 exit 1

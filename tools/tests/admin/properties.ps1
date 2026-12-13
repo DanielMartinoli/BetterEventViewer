@@ -10,7 +10,7 @@ Invoke-Run 'properties' {
     $name = Properties
     Shot 'properties dialog'
     (Find 'MaxSize').GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).SetValue(32768)
-    Pick 'Keep'
+    Select-Id 'Keep'
     Shot 'properties changed'
     Close-AppDialog -Button Primary
     Start-Sleep 1

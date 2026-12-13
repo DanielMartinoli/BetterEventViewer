@@ -6,6 +6,8 @@
     - Get-Sbx: sandbox-mcp's sbx, which starts a sandbox and works in it (see tools\README.md).
     - New-SignedBundle: a signed copy of a bundle, for a sandbox to install.
     - Get-SbxPulled: where the last sbx pull put a folder on this PC.
+    - Invoke-SbxWatched: sbx exec, showing what the command writes to a shared file as it comes
+      ($SbxSharedFiles in the sandbox, Get-SbxSharedFiles here).
 #>
 
 function Get-Sbx {
@@ -69,4 +71,71 @@ function New-SignedBundle([string]$Bundle, [string]$Dir) {
 function Get-SbxPulled([string]$Name) {
     Get-ChildItem "$env:LOCALAPPDATA\sandbox-mcp\runs\*\out\files\$Name" -Directory -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
+
+# In the sandbox, the folder sbx pull copies into. It is the run's out\files folder on this PC,
+# shared with the sandbox: what a command writes there shows here at once.
+$SbxSharedFiles = 'C:\sbx\out\files'
+
+# This PC's side of $SbxSharedFiles, for the sandbox that is running ($null if sbx status does
+# not say).
+function Get-SbxSharedFiles([string]$Sbx) {
+    $status = $null
+    try { $status = (& $Sbx status --json) -join "`n" | ConvertFrom-Json } catch { }
+    if ($status -and $status.outDir) { Join-Path $status.outDir 'files' } else { $null }
+}
+
+<#
+    Runs $Command in the sandbox (sbx exec) and hands each line it writes to $Watch, a file on
+    this PC's side of $SbxSharedFiles, to $OnLine as it comes: sbx exec prints a command's output
+    only when the command ends. Then whatever else sbx printed (its own errors, such as a
+    timeout), or everything it printed if $Watch never got a line. Returns the command's exit
+    code. $Command goes to sbx in double quotes, so it cannot have any of its own.
+#>
+function Invoke-SbxWatched([string]$Sbx, [string]$Command, [string]$Watch, [int]$TimeoutSeconds = 1800, [scriptblock]$OnLine = { param($Line) Write-Host $Line }) {
+    if ($Command.Contains('"')) { throw "A command for Invoke-SbxWatched cannot have double quotes: $Command" }
+    $psi = New-Object System.Diagnostics.ProcessStartInfo $Sbx, "exec --timeout $TimeoutSeconds `"$Command`""
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = [Text.Encoding]::UTF8   # (sbx is a Node program)
+    $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $stdout = $p.StandardOutput.ReadToEndAsync()
+    $stderr = $p.StandardError.ReadToEndAsync()
+    $tail = @{ Path = $Watch; Pos = 0L; Rest = (New-Object byte[] 0); Shown = 0 }
+    while (-not $p.WaitForExit(250)) { Read-SbxNewLines $tail $OnLine }
+    $p.WaitForExit()
+    Read-SbxNewLines $tail $OnLine
+    # The command's own lines are what $Watch had: skip as many.
+    $more = @($stdout.Result -split "`r?`n" | Select-Object -Skip $tail.Shown) + @($stderr.Result -split "`r?`n")
+    foreach ($line in $more) { if ($line.Trim()) { & $OnLine $line } }
+    $p.ExitCode
+}
+
+# The lines added to $Tail.Path since the last call, each to $OnLine; a line still being written
+# waits for its end.
+function Read-SbxNewLines([hashtable]$Tail, [scriptblock]$OnLine) {
+    if (-not $Tail.Path -or -not (Test-Path -LiteralPath $Tail.Path)) { return }
+    try {
+        $fs = [IO.File]::Open($Tail.Path, 'Open', 'Read', 'ReadWrite, Delete')
+        try {
+            $n = [int]($fs.Length - $Tail.Pos)
+            if ($n -le 0) { return }
+            $fs.Position = $Tail.Pos
+            $bytes = New-Object byte[] $n
+            $n = $fs.Read($bytes, 0, $n)
+        } finally { $fs.Dispose() }
+    } catch { return }   # (the sandbox has it open: next time)
+    if ($n -le 0) { return }
+    $Tail.Pos += $n
+    $data = New-Object byte[] ($Tail.Rest.Length + $n)
+    [Array]::Copy($Tail.Rest, 0, $data, 0, $Tail.Rest.Length)
+    [Array]::Copy($bytes, 0, $data, $Tail.Rest.Length, $n)
+    $end = [Array]::LastIndexOf($data, [byte]10)
+    if ($end -lt 0) { $Tail.Rest = $data; return }
+    $Tail.Rest = New-Object byte[] ($data.Length - $end - 1)
+    [Array]::Copy($data, $end + 1, $Tail.Rest, 0, $Tail.Rest.Length)
+    $text = [Text.Encoding]::UTF8.GetString($data, 0, $end).TrimStart([char]0xFEFF)
+    foreach ($line in $text -split "`n") { & $OnLine $line.TrimEnd([char]13); $Tail.Shown++ }
 }

@@ -9,8 +9,12 @@
     core's test programs (engine-unit, or engine-<file> for a file in core\tests).
 .PARAMETER Programs
     For engine: the folder of the test programs, as engine-<program>.exe.
+.PARAMETER Live
+    A file to write each line to as well, as it comes, ending with the result line. In the
+    sandbox, run-tests.ps1 shows it while the test runs: sbx exec prints a command's output only
+    when the command ends.
 #>
-param([string]$Suite, [string]$Name, [string]$Out, [switch]$Installed, [string]$Programs)
+param([string]$Suite, [string]$Name, [string]$Out, [switch]$Installed, [string]$Programs, [string]$Live)
 $ErrorActionPreference = 'Continue'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 if (-not $Out) { $Out = Join-Path $repo 'target\test-out' }
@@ -18,10 +22,15 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 $log = Join-Path $Out "$Name.log"
 $result = Join-Path $Out "$Name.txt"
 Remove-Item $log, $result -ErrorAction SilentlyContinue
+if ($Live) {
+    New-Item -ItemType Directory -Force (Split-Path $Live) | Out-Null
+    Remove-Item $Live -ErrorAction SilentlyContinue
+}
 $started = Get-Date
 
+function Write-Live([string]$Line) { if ($Live) { Add-Content -Path $Live -Value $Line -Encoding UTF8 } }
 # Prints each line as it comes and keeps it in the log.
-function Write-Logged { process { $line = "$_"; Add-Content -Path $log -Value $line -Encoding UTF8; $line } }
+function Write-Logged { process { $line = "$_"; Add-Content -Path $log -Value $line -Encoding UTF8; Write-Live $line; $line } }
 
 if ($Suite -eq 'engine') {
     $exe = Join-Path $Programs "$Name.exe"
@@ -54,5 +63,7 @@ if ($Suite -eq 'engine') {
     }
 }
 $took = (Get-Date) - $started
-Write-Host ("{0} ({1:m\:ss})" -f (Get-Content $result -TotalCount 1), $took)
+$summary = "{0} ({1:m\:ss})" -f (Get-Content $result -TotalCount 1), $took
+Write-Live $summary
+$summary
 exit $code

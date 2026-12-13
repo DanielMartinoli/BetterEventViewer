@@ -5,7 +5,8 @@
 .DESCRIPTION
     - Start-Tree: the app on the System log (settings-TreeTyping.ini), with the focus on its row.
     - Rows, Row, Box, InTree, FocusName, Focus-Row: what the tree and its box show.
-    - With-Keys, Post, Send-CtrlKey, Send-Burst: keys and characters as a keyboard sends them.
+    - Send-Burst: characters with no pause between them. (With-Keys, Post and Send-CtrlKey,
+      which the tests also use, are in common.ps1.)
     The focus checks read the system's focus, so they fail with another window in front: run
     them in Windows Sandbox (run-tests.ps1 -Sandbox), or leave this PC alone while they run.
 #>
@@ -46,44 +47,6 @@ function Start-Tree([string]$Language) {
     Check (Focus-Row 'System,*') "a tree row takes the focus ($(Focus-Text))"
 }
 
-# Ctrl+key: a posted key does not change the key state the app reads, so this script shares
-# the app's input state for the moment (AttachThreadInput) and sets Ctrl in it.
-if (-not ('TreeTypingNative' -as [type])) {
-    Add-Type @"
-using System; using System.Runtime.InteropServices;
-public class TreeTypingNative {
-    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
-    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool attach);
-    [DllImport("user32.dll")] public static extern bool GetKeyboardState(byte[] s);
-    [DllImport("user32.dll")] public static extern bool SetKeyboardState(byte[] s);
-}
-"@
-}
-# Runs $Do with these keys held, as the app reads them.
-function With-Keys([int[]]$Vks, [scriptblock]$Do) {
-    $t = & $UiModule { Get-InputWindow 0 }
-    $id = 0; $app = [TreeTypingNative]::GetWindowThreadProcessId($t, [ref]$id); $me = [TreeTypingNative]::GetCurrentThreadId()
-    if (-not [TreeTypingNative]::AttachThreadInput($me, $app, $true)) { throw 'Could not share the app''s input state.' }
-    try {
-        $state = New-Object byte[] 256
-        [TreeTypingNative]::GetKeyboardState($state) | Out-Null
-        foreach ($held in $Vks) { $state[$held] = 0x80 }
-        [TreeTypingNative]::SetKeyboardState($state) | Out-Null
-        & $Do
-        Start-Sleep -Milliseconds 500
-        foreach ($held in $Vks) { $state[$held] = 0 }
-        [TreeTypingNative]::SetKeyboardState($state) | Out-Null
-    } finally { [TreeTypingNative]::AttachThreadInput($me, $app, $false) | Out-Null }
-}
-$CtrlKeys = @(0x11, 0xA2)                # VK_CONTROL, VK_LCONTROL
-$AltKeys = @(0x12, 0xA4)                 # VK_MENU, VK_LMENU
-$AltGrKeys = @(0x11, 0xA2, 0x12, 0xA5)   # AltGr: Windows holds Ctrl and the right Alt
-function Post([int]$Message, [int]$WParam, [int64]$LParam = 1) {
-    $t = & $UiModule { Get-InputWindow 0 }
-    [UiTestNative]::PostMessage($t, $Message, [IntPtr]$WParam, [IntPtr]$LParam) | Out-Null
-}
-function Send-CtrlKey([int]$Vk) { With-Keys $CtrlKeys { Post 0x100 $Vk; Post 0x101 $Vk 0xC0000001 } }
 # Characters posted all at once, with no pause between them.
 function Send-Burst([string]$Text) {
     foreach ($ch in $Text.ToCharArray()) { Post 0x102 ([int]$ch) }
