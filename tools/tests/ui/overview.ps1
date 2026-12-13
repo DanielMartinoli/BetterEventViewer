@@ -45,9 +45,14 @@ Invoke-Run 'the Overview' {
     Check ($say -match '^(.+?), event ID (\d+), (.+?), (.+?): \d') "a problem's row says its type, event, source and log ('$say')"
     $id, $log = [int]$Matches[2], $Matches[4]
     Press 'Top0'
-    Check ((Wait-Until { (Name 'ViewTitle') -like "*$log" } 10) -and (Get-UiValue -Id SearchBox) -like "id:$id source:*") "selecting it opens $log, searched for event $id ('$(Name 'ViewTitle')', '$(Get-UiValue -Id SearchBox)')"
+    # The title ends with the log's last part: a log under Applications and Services Logs is
+    # shortened ('DeviceSetupManager > Admin'). The event's Log Name says which log it is.
+    $last = ($log -split '/')[-1]
+    Check ((Wait-Until { (Name 'ViewTitle') -like "*$last" } 10) -and (Get-UiValue -Id SearchBox) -like "id:$id source:*") "selecting it opens its log, searched for event $id ('$(Name 'ViewTitle')', '$(Get-UiValue -Id SearchBox)')"
     $ids = @(Wait-Until { (Shown) -gt 0 } 20 | Out-Null; Row-Ids | Sort-Object -Unique)
     Check ((Shown) -gt 0 -and ($ids -join ',') -eq "$id") "and the list has only that event ($((Counts).Text); IDs $($ids -join ', '))"
+    Select-Row 0 | Out-Null
+    Check (Wait-Until { (Field 'FLog') -eq $log } 10) "from $log ('$(Field 'FLog')')"
 }
 
 Invoke-Run 'a restart''s row' {
