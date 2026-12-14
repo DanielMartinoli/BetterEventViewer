@@ -14,7 +14,7 @@ workspace = true
 crate-type = ["rlib"]
 
 [dependencies.windows-sys]
-version = "0.59"
+version = "0.101"
 features = [
     "Win32_Foundation",
     "Win32_Globalization",

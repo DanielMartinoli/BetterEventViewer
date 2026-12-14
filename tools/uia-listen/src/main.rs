@@ -28,7 +28,7 @@ impl IUIAutomationNotificationEventHandler_Impl for Handler_Impl {
         text: &BSTR,
         activity: &BSTR,
     ) -> Result<()> {
-        println!("NOTIFY kind={} processing={} [{}] {}", kind.0, processing.0, activity, text);
+        println!("NOTIFY kind={} processing={} [{}] {}", kind.0, processing.0, activity.display(), text.display());
         Ok(())
     }
 }

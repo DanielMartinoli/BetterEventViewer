@@ -117,7 +117,7 @@ this repository, found on first run). Anything that depends on the system, a fil
 returns a `Result` and ends in a dialog or the status bar.
 
 **Unsafe.** Only for Win32 and WinRT calls, kept in `platform/`, `a11y`, `rt`, `settings`,
-`strings` and the engine (two more: `main` initialises WinRT, `window` sets the resize cursor). Calls through a vtable (`rt::slot`) need the IID and slot from the metadata
+`strings` and the engine (two more: `main` initialises WinRT and opts in to XAML's optional changes, `window` sets the resize cursor). Calls through a vtable (`rt::slot`) need the IID and slot from the metadata
 (`tools\winmd-interface.ps1`), in a comment.
 
 **Windows' own values and names.** Constants, structures, flags and error codes come from
