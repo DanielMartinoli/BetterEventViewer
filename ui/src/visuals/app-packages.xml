@@ -16,15 +16,35 @@
        follows 465, says only that it isn't a game package). -->
   <Events ids="400,401,403,404,465,603,604,605,607" last="7d" />
 
+  <!-- The operations as the service's own names have them (its message for 603 names each:
+       31 is UpdateUsingAppInstallerOperation, which winget uses). 0, 7, 18 and 21 change
+       nothing and aren't logged as deployments. -->
   <Field name="Operation" data="DeploymentOperation" ids="400,401,603,604,607" as="number">
-    <Value is="1" text="$(op.add)" />
+    <Value is="1, 28" text="$(op.add)" />
     <Value is="2" text="$(op.remove)" />
+    <Value is="3" text="$(op.update)" />
     <Value is="4" text="$(op.stage)" />
     <Value is="5" text="$(op.destage)" />
     <Value is="6, 10" text="$(op.register)" />
+    <Value is="8, 36, 38" text="$(op.repair)" />
+    <Value is="9" text="$(op.delete.files)" />
+    <Value is="11" text="$(op.stage.data)" />
     <Value is="12" text="$(op.preregister)" />
-    <Value is="20, 27" text="$(op.registeruser)" />
+    <Value is="13" text="$(op.move)" />
+    <Value is="14, 15, 16, 17, 19, 34" text="$(op.volume)" />
+    <Value is="20, 27, 32" text="$(op.registeruser)" />
+    <Value is="22" text="$(op.tiles)" />
+    <Value is="23, 24, 26" text="$(op.reset.data)" />
+    <Value is="25" text="$(op.resume)" />
     <Value is="29" text="$(op.provision)" />
+    <Value is="30" text="$(op.add.appinstaller)" />
+    <Value is="31" text="$(op.update.appinstaller)" />
+    <Value is="33" text="$(op.deprovision)" />
+    <Value is="35" text="$(op.stage.appinstaller)" />
+    <Value is="37" text="$(op.reset)" />
+    <Value is="39, 40, 41, 42, 43" text="$(op.container)" />
+    <Value is="44" text="$(op.sysprep)" />
+    <Value is="45" text="$(op.firewall)" />
   </Field>
   <!-- The package: its full name once the service has read it; before that (and when that
        fails), what it was asked for: a file, a package family or a full name. -->
