@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Windows LAPS" visualisation (ui/src/visuals/laps.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\laps.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Windows LAPS</value><comment>The tab of Windows LAPS&apos;s log: the local administrator password it manages, and where it saves it. LAPS is a product name.</comment></data>
+  <data name="runs" xml:space="preserve"><value>Policy runs</value><comment>Each time Windows LAPS processed its policy.</comment></data>
+  <data name="failed" xml:space="preserve"><value>Failed runs</value></data>
+  <data name="changed" xml:space="preserve"><value>Passwords changed</value></data>
+  <data name="blocked" xml:space="preserve"><value>Changes blocked</value><comment>A tile: attempts to change the managed password from outside Windows LAPS, which it blocked.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Activity over time</value></data>
+  <data name="section.runs" xml:space="preserve"><value>Policy runs</value></data>
+  <data name="section.passwords" xml:space="preserve"><value>Passwords</value></data>
+  <data name="why.schedule" xml:space="preserve"><value>On schedule</value><comment>Why Windows LAPS processed its policy.</comment></data>
+  <data name="why.admin" xml:space="preserve"><value>Asked by an administrator</value></data>
+  <data name="why.policy" xml:space="preserve"><value>After a policy change</value></data>
+  <data name="why.reset.admin" xml:space="preserve"><value>Password reset by an administrator</value></data>
+  <data name="why.reset.entra" xml:space="preserve"><value>Password reset from Microsoft Entra ID</value></data>
+  <data name="why.used" xml:space="preserve"><value>After the account was used</value></data>
+  <data name="dir.entra" xml:space="preserve"><value>Microsoft Entra ID</value><comment>Where LAPS saves the password: a directory. A product name; keep it as Microsoft names it in your language.</comment></data>
+  <data name="dir.ad" xml:space="preserve"><value>Active Directory</value></data>
+  <data name="saved.ad" xml:space="preserve"><value>Saved to Active Directory</value><comment>What happened to the new password.</comment></data>
+  <data name="saved.entra" xml:space="preserve"><value>Saved to Microsoft Entra ID</value></data>
+  <data name="saved.account" xml:space="preserve"><value>Account&apos;s password changed</value></data>
+  <data name="saved.ad.failed" xml:space="preserve"><value>Couldn&apos;t save to Active Directory</value></data>
+  <data name="saved.entra.failed" xml:space="preserve"><value>Couldn&apos;t save to Microsoft Entra ID</value></data>
+  <data name="saved.account.failed" xml:space="preserve"><value>Couldn&apos;t change the account&apos;s password</value></data>
+  <data name="step.started" xml:space="preserve"><value>Started</value><comment>A step of a policy run.</comment></data>
+  <data name="step.succeeded" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="step.failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="step.why" xml:space="preserve"><value>Asked to run</value></data>
+  <data name="step.policy" xml:space="preserve"><value>Policy read</value></data>
+  <data name="step.due" xml:space="preserve"><value>Password needs changing</value></data>
+  <data name="step.not.due" xml:space="preserve"><value>Password doesn&apos;t need changing yet</value></data>
+  <data name="step.no.account" xml:space="preserve"><value>Account not found</value></data>
+  <data name="step.entra.failed" xml:space="preserve"><value>Couldn&apos;t reach Microsoft Entra ID</value></data>
+  <data name="step.dc.failed" xml:space="preserve"><value>Couldn&apos;t reach a domain controller</value></data>
+  <data name="step.blocked" xml:space="preserve"><value>Change from outside blocked</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.why" xml:space="preserve"><value>Why</value></data>
+  <data name="col.result" xml:space="preserve"><value>Result</value></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value></data>
+  <data name="col.backup" xml:space="preserve"><value>Saved to</value></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.took" xml:space="preserve"><value>Took</value></data>
+  <data name="col.what" xml:space="preserve"><value>What</value></data>
+</root>

@@ -1,0 +1,130 @@
+<!-- Time sync: where Windows gets its time, whether it can reach it, and each time the clock
+     was changed and by what. A clock that's minutes out breaks Kerberos sign-ins, certificates
+     and log times. Windows Time logs to System; the time changes are the kernel's. See
+     docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="System" />
+
+  <!-- Windows Time: 35 syncing from a source, 37 getting good time from it, 38 no answer from
+       it, 24 and 47 no answer from a domain controller or a configured server, 36 not synced
+       for a long time, 34 the change needed is too big to make, 50 and 51 the time is out by a
+       lot, 52 the time was set, 14, 15, 129-136 no time source could be found, 137 and 138 found
+       again, 29 none of the sources work, 46 Windows Time stopped with an error, 158 not
+       supported here. 1 here is Windows Time's provider error, or the kernel's time change
+       (Kernel-General 1): the clock set to a new time, with the old one and what set it. -->
+  <Events providers="Microsoft-Windows-Time-Service, Microsoft-Windows-Kernel-General" ids="1,14,15,24,29,34-38,46,47,50-53,129-138,158" last="30d" />
+
+  <!-- The source as Windows Time names it: a server (time.windows.com,0x9 without its flags,
+       ",0x9", which Type shows, and its address in brackets), a domain controller, or a clock
+       (Local CMOS Clock, VM IC Time Synchronization Provider). -->
+  <Field name="Source" data="TimeSource" ids="34,35,37,38" pick="{},,0x* (*, {} (*, {},,0x*, {}" />
+  <Field name="Source" data="DomainPeer" ids="24,130-132,134,135,138" pick="{},,0x*, {}" />
+  <Field name="Source" data="ManualPeer" ids="47,137" pick="{},,0x*, {}" />
+  <Field name="Source" data="Peer" ids="51,53" pick="{},,0x*, {}" />
+  <!-- How Windows Time uses a server: the flags after its name, as NtpServer or the NTP
+       client policy sets them (time.windows.com,0x9). With several servers set, these tell the
+       one to use from the one kept for when it fails. A domain controller or a clock has none. -->
+  <Field name="Type" data="TimeSource, DomainPeer, ManualPeer, Peer" ids="24,34,35,37,38,47,51,53,130-132,134,135,137,138" pick="*,,{} (*, *,,{}" as="hex">
+    <Value bits="0x8" text="$(type.client)" />
+    <Value bits="0x4" text="$(type.symmetric)" />
+    <Value bits="0x2" text="$(type.fallback)" />
+    <Value bits="0x1" text="$(type.special)" />
+  </Field>
+  <Field name="Error" data="ErrorMessage" ids="1,15,24,46,47,129-136" />
+  <Field name="Change" data="SystemTimeChangeSeconds" ids="34" as="number" />
+  <Field name="Change" data="TimeOffsetSeconds" ids="52" as="number" />
+  <Field name="Change" data="TimeDifferenceSeconds" ids="51" />
+  <Field name="Unsynced" data="UnsynchronizedTimeSeconds" ids="36" as="number" />
+  <!-- The kernel's time changes. -->
+  <Field name="NewTime" data="NewTime" ids="1" as="time" />
+  <Field name="OldTime" data="OldTime" ids="1" as="time" />
+  <Field name="Delta" data="TimeDeltaInMs" ids="1" as="duration" />
+  <Field name="By" data="ProcessName" ids="1" />
+  <Field name="Reason" data="Reason" ids="1" as="number">
+    <Value is="1" text="$(reason.app)" />
+    <Value is="2" text="$(reason.rtc)" />
+    <Value is="3" text="$(reason.zone)" />
+  </Field>
+  <!-- Event 1 is a time change only when it has one: Windows Time's 1 is its provider's error. -->
+  <Field name="Step" data="NewTime" ids="1">
+    <Otherwise text="$(step.changed)" />
+  </Field>
+  <!-- Kernel-General logs 14, 15, 24 and 29 too (hives, access checks, the time zone), so
+       Windows Time's are told by data only they have. -->
+  <Field name="Step" data="RetryMinutes" ids="14">
+    <Otherwise text="$(step.no.source)" tone="warning" />
+  </Field>
+  <Field name="Step" data="ErrorMessage" ids="15">
+    <Otherwise text="$(step.no.source)" tone="warning" />
+  </Field>
+  <Field name="Step" data="DomainPeer" ids="24">
+    <Otherwise text="$(step.gave.up)" tone="bad" />
+  </Field>
+  <Field name="Step" data="RetryMinutes" ids="29">
+    <Otherwise text="$(step.none.work)" tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID" ids="34-38,46,47,50-53,129-138,158">
+    <Value is="35" text="$(step.syncing)" />
+    <Value is="37" text="$(step.receiving)" tone="good" />
+    <Value is="52" text="$(step.set)" />
+    <Value is="137, 138" text="$(step.found)" tone="good" />
+    <Value is="38, 53" text="$(step.no.answer)" tone="warning" />
+    <Value is="47" text="$(step.gave.up)" tone="bad" />
+    <Value is="36" text="$(step.unsynced)" tone="warning" />
+    <Value is="34" text="$(step.too.big)" tone="bad" />
+    <Value is="50, 51" text="$(step.out)" tone="warning" />
+    <Value is="129, 130, 131, 132, 133, 134, 135, 136" text="$(step.no.source)" tone="warning" />
+    <Value is="46" text="$(step.stopped)" tone="bad" />
+    <Value is="158" text="$(step.unsupported)" />
+  </Field>
+
+  <Groups name="Sources" of="events" by="Source" where="Source >= 0">
+    <Count name="Problems" tone="warning" />
+    <Last name="LastType" field="Type" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastError" field="Error" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(sources)" icon="clock" count="Sources" />
+      <Tile label="$(problems)" count="events" tone="warning" />
+      <Tile label="$(changes)" icon="list" count="events" where="NewTime >= 0" />
+      <Tile label="$(too.big)" icon="bad" count="events" where="EventID = 34" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(sources)" />
+    <Table of="Sources" sort="Problems desc, LastSeen desc">
+      <Column field="Source" label="$(col.from)" />
+      <Column field="LastType" label="$(col.type)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="Problems" label="$(col.problems)" />
+      <Column field="LastError" label="$(col.error)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Change" />
+        <Column field="Error" />
+      </Row>
+    </Table>
+    <Section label="$(section.changes)" />
+    <Table of="events" where="NewTime >= 0" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="OldTime" label="$(col.old)" />
+      <Column field="NewTime" label="$(col.new)" />
+      <Column field="Delta" label="$(col.delta)" />
+      <Column field="Reason" label="$(col.reason)" />
+      <Column field="By" label="$(col.by)" />
+    </Table>
+    <!-- Windows Time's problems that aren't about one source. -->
+    <Section label="$(section.service)" />
+    <Table of="events" where="Provider contains time-service and Source &lt; 0" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Unsynced" label="$(col.unsynced)" />
+      <Column field="Error" label="$(col.error)" />
+    </Table>
+  </Page>
+</Visualisation>

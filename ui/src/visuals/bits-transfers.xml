@@ -1,0 +1,144 @@
+<!-- BITS: the Background Intelligent Transfer Service's log. BITS downloads (and uploads) files
+     for Windows and programs in the background: Windows Update and Delivery Optimization's
+     fallback, Microsoft Defender's updates, device management (the MSI apps it installs),
+     Configuration Manager's content, and any program that asks it.
+     A job is made (3, with the program that made it and its owner), each file is added (16403,
+     with its URL and where it goes), and each try at a file is a transfer: 59 starts it, 60
+     stops it (with 0, done; or a success code, such as when the job was suspended) and 61 stops
+     it with an error, which BITS retries unless it's one that can't change (a 404). The job ends
+     complete (4) or cancelled (5), by its owner or, after 90 days without progress, by BITS
+     (16389). Every event names its job by ID: jobId, Id or JobGuid.
+     Found in Windows Sandbox with real jobs (docs/specs/visualisations.md, 1.1 Step 0).
+     See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-Bits-Client/Operational" />
+
+  <!-- 6 a program to run when it's done; 34 and 213 waiting, as the network costs too much or
+       another policy says no; 62 to 64 and 16390 problems with what was downloaded or with
+       telling the program; 200 to 204 the proxy or the server wanted what BITS couldn't give;
+       211 a job's error; 16384 cancelled by an administrator. -->
+  <Events ids="3-6,34,59-64,200-204,211,213,16384,16389,16390,16403" last="7d" tone="Result, Step" />
+
+  <Field name="Job" data="jobTitle, name, jobName, Title, Job, job" ids="3-6,34,59-64,200-202,211,213,16384-16390,16403" />
+  <Field name="Job" data="string2" ids="203,204" />
+  <Field name="JobID" data="jobId, Id, JobGuid" as="guid" />
+  <Field name="Owner" data="jobOwner, Owner, owner" />
+  <Field name="Program" data="processPath" ids="3" />
+  <Field name="Url" data="url, RemoteName, Url" ids="59-64,200-202,16403" />
+  <Field name="Url" data="string3" ids="203,204" />
+  <Field name="Server" of="Url" pick="*://{}/*, *://{}" />
+  <Field name="File" data="LocalName" ids="16403" />
+  <Field name="Files" data="fileCount" ids="4,5,16403" as="number" />
+  <Field name="Size" data="bytesTransferred" ids="4,60,61" as="size" />
+  <Field name="RunsProgram" data="program" ids="6" />
+  <Field name="Result" data="hr" ids="60" as="hresult">
+    <Value is="0" text="$(result.ok)" tone="good" />
+  </Field>
+  <Field name="Result" data="hr, ErrorCode" ids="61,200,202,211" as="hresult">
+    <Otherwise tone="bad" />
+  </Field>
+  <Field name="Result" data="hr, error" ids="63,64,201" as="hresult">
+    <Otherwise tone="warning" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="3" text="$(step.created)" />
+    <Value is="4" text="$(step.complete)" tone="good" />
+    <Value is="5" text="$(step.cancelled)" />
+    <Value is="6" text="$(step.notify)" />
+    <Value is="16403" text="$(step.file)" />
+    <Value is="59" text="$(step.started)" />
+    <Value is="60" text="$(step.stopped)" />
+    <Value is="61" text="$(step.failed)" />
+    <Value is="34, 213" text="$(step.waiting)" tone="warning" />
+    <Value is="62" text="$(step.inconsistent)" />
+    <Value is="63, 64, 16390" text="$(step.notify.failed)" tone="warning" />
+    <Value is="200, 201, 202" text="$(step.proxy)" />
+    <Value is="203" text="$(step.credentials)" />
+    <Value is="204" text="$(step.credentials.rejected)" tone="bad" />
+    <Value is="211" text="$(step.error)" />
+    <Value is="16384" text="$(step.cancelled.admin)" />
+    <Value is="16389" text="$(step.cancelled.idle)" tone="warning" />
+  </Field>
+
+  <!-- How a job ended: none while it's still going. -->
+  <Field name="Ended" of="EventID" ids="4,5,16384,16389">
+    <Value is="4" text="$(step.complete)" tone="good" />
+    <Value is="5" text="$(step.cancelled)" />
+    <Value is="16384" text="$(step.cancelled.admin)" />
+    <Value is="16389" text="$(step.cancelled.idle)" tone="warning" />
+  </Field>
+
+  <!-- A job, from when it was made to when it ended. Its result is its last transfer's: one
+       that failed and then went through is fine. -->
+  <Spans name="Jobs" start="3" end="4,5,16384,16389" key="JobID" include="JobID" tone="Result, Ended" />
+  <Groups name="Names" of="Jobs" by="Job">
+    <Count name="Runs" />
+    <Count name="Failed" tone="bad" />
+    <Last name="Status" field="Result" />
+    <Last name="Ended" field="Ended" />
+    <Last name="When" field="Start" />
+    <Last name="By" field="Program" />
+    <Last name="For" field="Owner" />
+  </Groups>
+  <!-- The servers files come from, by every transfer that ended. -->
+  <Groups name="Servers" of="events" by="Server" where="EventID >= 60 and EventID &lt;= 61">
+    <Count name="Transfers" />
+    <Count name="Failed" tone="bad" />
+    <Last name="Status" field="Result" />
+    <Last name="When" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(names)" icon="list" count="Names" />
+      <Tile label="$(jobs)" icon="sync" count="Jobs" />
+      <Tile label="$(jobs.failed)" count="Jobs" tone="bad" />
+      <Tile label="$(transfers.failed)" icon="bad" count="events" where="EventID = 61" />
+      <Tile label="$(servers)" icon="globe" count="Servers" />
+    </Tiles>
+    <Chart of="events" where="EventID >= 60 and EventID &lt;= 61" title="$(chart)" />
+    <Section label="$(names)" />
+      <Table of="Names" sort="Failed desc, When desc">
+        <Column field="Job" label="$(col.job)" />
+        <Column field="Status" label="$(col.result)" />
+        <Column field="Ended" label="$(col.ended)" />
+        <Column field="When" label="$(col.when)" />
+        <Column field="Runs" label="$(col.runs)" />
+        <Column field="Failed" label="$(col.failed)" />
+        <Column field="By" label="$(col.program)" />
+        <Column field="For" label="$(col.owner)" />
+        <!-- A name opens to its jobs, newest first, and each to its events. -->
+        <Row sort="Start desc">
+          <Column field="Start" />
+          <Column field="Result" />
+          <Column field="Ended" />
+          <Column field="Files" />
+          <Column field="Size" />
+          <Column field="Duration" />
+          <Row>
+            <Column field="Time" />
+            <Column field="Step" />
+            <Column field="Result" />
+            <Column field="Url" />
+            <Column field="File" />
+            <Column field="RunsProgram" />
+          </Row>
+        </Row>
+      </Table>
+    <Section label="$(servers)" />
+      <Table of="Servers" sort="Failed desc, When desc">
+        <Column field="Server" label="$(col.server)" />
+        <Column field="Status" label="$(col.result)" />
+        <Column field="When" label="$(col.when)" />
+        <Column field="Transfers" label="$(col.transfers)" />
+        <Column field="Failed" label="$(col.failed)" />
+        <Row sort="Time desc">
+          <Column field="Time" />
+          <Column field="Job" />
+          <Column field="Result" />
+          <Column field="Url" />
+          <Column field="Size" />
+        </Row>
+      </Table>
+  </Page>
+</Visualisation>

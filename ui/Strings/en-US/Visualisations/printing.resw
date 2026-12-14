@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Printing" visualisation (ui/src/visuals/printing.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\printing.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Printing</value><comment>The tab of the print spooler&apos;s logs: printers, documents printed, and what failed to print or install.</comment></data>
+  <data name="printers" xml:space="preserve"><value>Printers</value></data>
+  <data name="printed" xml:space="preserve"><value>Documents printed</value></data>
+  <data name="failed" xml:space="preserve"><value>Failures</value></data>
+  <data name="drivers" xml:space="preserve"><value>Drivers added</value></data>
+  <data name="chart" xml:space="preserve"><value>Printing over time</value></data>
+  <data name="section.failures" xml:space="preserve"><value>What failed</value></data>
+  <data name="section.documents" xml:space="preserve"><value>Documents printed</value></data>
+  <data name="step.added" xml:space="preserve"><value>Printer added</value><comment>What happened to a printer or a document.</comment></data>
+  <data name="step.deleted" xml:space="preserve"><value>Printer deleted</value></data>
+  <data name="step.changed" xml:space="preserve"><value>Settings changed</value></data>
+  <data name="step.printed" xml:space="preserve"><value>Printed</value></data>
+  <data name="step.document.deleted" xml:space="preserve"><value>Document deleted</value></data>
+  <data name="step.driver" xml:space="preserve"><value>Driver added or updated</value></data>
+  <data name="step.share.failed" xml:space="preserve"><value>Couldn&apos;t be shared</value></data>
+  <data name="step.print.failed" xml:space="preserve"><value>Failed to print</value></data>
+  <data name="step.driver.failed" xml:space="preserve"><value>Driver couldn&apos;t be installed</value></data>
+  <data name="step.plugin.failed" xml:space="preserve"><value>Plug-in couldn&apos;t load</value><comment>A printer driver&apos;s or a vendor&apos;s add-on to the print spooler failed to load.</comment></data>
+  <data name="col.printer" xml:space="preserve"><value>Printer</value></data>
+  <data name="col.failures" xml:space="preserve"><value>Failures</value></data>
+  <data name="col.pages" xml:space="preserve"><value>Pages</value></data>
+  <data name="col.people" xml:space="preserve"><value>People</value><comment>How many different people printed on a printer.</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.what" xml:space="preserve"><value>What</value></data>
+  <data name="col.document" xml:space="preserve"><value>Document</value></data>
+  <data name="col.driver" xml:space="preserve"><value>Driver</value></data>
+  <data name="col.plugin" xml:space="preserve"><value>Plug-in</value></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.owner" xml:space="preserve"><value>By</value></data>
+  <data name="col.size" xml:space="preserve"><value>Size</value></data>
+  <data name="col.client" xml:space="preserve"><value>From</value></data>
+</root>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "BITS transfers" visualisation (ui/src/visuals/bits-transfers.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\bits-transfers.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>BITS transfers</value><comment>The tab of the Background Intelligent Transfer Service's log (BITS): the files Windows and programs download in the background. Keep "BITS", the name IT pros know it by.</comment></data>
+  <data name="names" xml:space="preserve"><value>Jobs</value><comment>BITS jobs by name: a program that downloads the same thing again makes a job of the same name each time.</comment></data>
+  <data name="jobs" xml:space="preserve"><value>Runs</value><comment>A tile: how many jobs were made, all names together.</comment></data>
+  <data name="jobs.failed" xml:space="preserve"><value>Failed runs</value><comment>A tile: jobs whose last try at a file failed.</comment></data>
+  <data name="transfers.failed" xml:space="preserve"><value>Failed tries</value><comment>A tile: how many times a file's download (or upload) stopped with an error. BITS tries again unless the error can't change.</comment></data>
+  <data name="servers" xml:space="preserve"><value>Servers</value><comment>The web servers files came from.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Tries over time</value><comment>A chart: each try at a file that ended, done or failed.</comment></data>
+  <data name="result.ok" xml:space="preserve"><value>Done</value><comment>A file's download (or upload) went through.</comment></data>
+  <data name="step.created" xml:space="preserve"><value>Job made</value></data>
+  <data name="step.file" xml:space="preserve"><value>File added</value></data>
+  <data name="step.complete" xml:space="preserve"><value>Complete</value><comment>The job ended with all its files downloaded and handed to the program.</comment></data>
+  <data name="step.cancelled" xml:space="preserve"><value>Cancelled</value><comment>The job ended without its files: its program, or its owner, gave up on it.</comment></data>
+  <data name="step.cancelled.admin" xml:space="preserve"><value>Cancelled by an administrator</value></data>
+  <data name="step.cancelled.idle" xml:space="preserve"><value>Cancelled after making no progress</value><comment>BITS cancels a job that has made no progress for 90 days (a time Group Policy can change).</comment></data>
+  <data name="step.notify" xml:space="preserve"><value>Program to run when done</value><comment>The job was told to run a program once its files are downloaded.</comment></data>
+  <data name="step.notify.failed" xml:space="preserve"><value>Couldn't tell the program</value><comment>BITS couldn't run, or tell, the program waiting for the job's files. It tries again later.</comment></data>
+  <data name="step.started" xml:space="preserve"><value>Try started</value><comment>BITS started downloading (or uploading) a file.</comment></data>
+  <data name="step.stopped" xml:space="preserve"><value>Try ended</value><comment>A file's download (or upload) stopped: done, or paused, as when the job was suspended.</comment></data>
+  <data name="step.failed" xml:space="preserve"><value>Try failed</value><comment>A file's download (or upload) stopped with an error.</comment></data>
+  <data name="step.waiting" xml:space="preserve"><value>Waiting: a policy says not now</value><comment>The job can't run now, as the network costs too much (a metered connection) or another of its policies says no.</comment></data>
+  <data name="step.inconsistent" xml:space="preserve"><value>Server sent inconsistent data</value><comment>The file changed on the server while BITS was downloading it; BITS tries another server.</comment></data>
+  <data name="step.proxy" xml:space="preserve"><value>Proxy problem</value><comment>BITS couldn't reach the server through the proxy, or the proxy doesn't do what BITS needs.</comment></data>
+  <data name="step.credentials" xml:space="preserve"><value>Sign-in asked for</value><comment>The server asked for a sign-in, and BITS gave the job's credentials.</comment></data>
+  <data name="step.credentials.rejected" xml:space="preserve"><value>Sign-in refused</value><comment>The server refused the job's credentials.</comment></data>
+  <data name="step.error" xml:space="preserve"><value>Job error</value></data>
+  <data name="col.job" xml:space="preserve"><value>Job</value></data>
+  <data name="col.result" xml:space="preserve"><value>Last result</value></data>
+  <data name="col.ended" xml:space="preserve"><value>Ended</value><comment>How the job ended: complete or cancelled. Empty while it's still going.</comment></data>
+  <data name="col.when" xml:space="preserve"><value>Last</value><comment>When it last happened.</comment></data>
+  <data name="col.runs" xml:space="preserve"><value>Times run</value></data>
+  <data name="col.failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="col.program" xml:space="preserve"><value>Program</value><comment>The program that made the job.</comment></data>
+  <data name="col.owner" xml:space="preserve"><value>Owner</value><comment>The account the job belongs to.</comment></data>
+  <data name="col.server" xml:space="preserve"><value>Server</value></data>
+  <data name="col.transfers" xml:space="preserve"><value>Tries</value></data>
+</root>

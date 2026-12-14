@@ -12,7 +12,8 @@ use super::{Label, Tone};
 use crate::xml;
 
 fn key(k: &str) -> String {
-    format!("[{k}]")
+    // The app's list pattern, which names flags with; any other key in brackets.
+    if k == "visual.list" { "{list}, {item}".to_string() } else { format!("[{k}]") }
 }
 
 /// An event's XML: its ID, level, the second it was logged at, and its data.
@@ -327,6 +328,53 @@ fn pick_keeps_a_part_of_a_value() {
 }
 
 #[test]
+fn flags_are_named_bit_by_bit() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Type" data="Server" pick="*,,{} (*, *,,{}" as="hex">
+    <Value bits="0x8" text="$(client)" />
+    <Value bits="0x4" text="$(symmetric)" />
+    <Value bits="0x2" text="$(fallback)" tone="warning" />
+    <Value bits="0x1" text="$(special)" />
+    <Otherwise text="$(none)" />
+  </Field>
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    // As Windows Time names its servers: the flags after the name, a source with its address.
+    let events = vec![
+        event(1, 4, 1, &[("Server", "time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->192.0.2.1:123)")]),
+        event(1, 4, 2, &[("Server", "ntp.sample.test,0xA")]),
+        event(1, 4, 3, &[("Server", "ntp.sample.test,0x8")]),
+        event(1, 4, 4, &[("Server", "old.sample.test,0x0")]),
+        event(1, 4, 5, &[("Server", "Local CMOS Clock")]),
+    ];
+    let rows = Rows::new(&def, &events, &key);
+    let cell = |i: usize| rows.cell("events", i, "Type");
+    // Every bit named, in the definition's order, as a list; the value itself stays the number.
+    assert_eq!((cell(0).value, cell(0).text.as_deref()), (Value::Number(9), Some("[client], [special]")));
+    assert_eq!(cell(0).tone, None);
+    // The worst tone of the bits it has.
+    assert_eq!((cell(1).text.as_deref(), cell(1).tone), (Some("[client], [fallback]"), Some(Tone::Warning)));
+    assert_eq!(cell(2).text.as_deref(), Some("[client]"));
+    // None of the bits: Otherwise. No flags at all: no value.
+    assert_eq!(cell(3).text.as_deref(), Some("[none]"));
+    assert!(cell(4).is_empty());
+
+    let bad = |values: &str| {
+        let xml = format!(
+            r#"<Visualisation name="x"><AppliesTo channel="a" /><Field name="A" data="x" as="hex">{values}</Field></Visualisation>"#
+        );
+        Definition::parse(&xml).unwrap_err().message
+    };
+    assert!(bad(r#"<Value bits="0x1" text="a" /><Value is="2" text="b" />"#).contains("all of them, or none"));
+    assert!(bad(r#"<Value bits="0" text="a" />"#).contains("is not a number of one or more bits"));
+    assert!(bad(r#"<Value bits="0x1" is="1" text="a" />"#).contains("one of them"));
+}
+
+#[test]
 fn a_field_defined_again_reads_other_events() {
     let def = Definition::parse(
         r#"<Visualisation name="x">
@@ -487,6 +535,8 @@ fn spans_without_a_key_and_with_all_events() {
     // A field for some IDs only is empty for the others.
     assert!(rows.cell("events", 1, "Result").is_empty());
     assert_eq!(rows.cell("Sessions", 0, "Result").value, Value::Number(0x8007_2EE7));
+    // A WinINet error (a name that didn't resolve) has its text, which is in wininet.dll.
+    assert!(rows.cell("Sessions", 0, "Result").text.is_some());
 }
 
 #[test]

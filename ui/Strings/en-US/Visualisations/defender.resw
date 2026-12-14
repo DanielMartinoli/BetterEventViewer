@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Microsoft Defender" visualisation (ui/src/visuals/defender.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\defender.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Microsoft Defender</value><comment>The tab of Microsoft Defender Antivirus&apos;s log: threats found, scans, updates and protection changes.</comment></data>
+  <data name="threats" xml:space="preserve"><value>Threats</value><comment>Malware and other unwanted software Microsoft Defender found.</comment></data>
+  <data name="failed" xml:space="preserve"><value>Not dealt with</value><comment>A tile: threats Microsoft Defender couldn&apos;t quarantine or remove.</comment></data>
+  <data name="off" xml:space="preserve"><value>Protection turned off</value></data>
+  <data name="update.failed" xml:space="preserve"><value>Failed updates</value></data>
+  <data name="chart" xml:space="preserve"><value>Threats over time</value></data>
+  <data name="protection" xml:space="preserve"><value>Protection and settings</value></data>
+  <data name="scans" xml:space="preserve"><value>Scans</value></data>
+  <data name="updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="step.found" xml:space="preserve"><value>Found</value><comment>What Microsoft Defender did.</comment></data>
+  <data name="step.dealt" xml:space="preserve"><value>Dealt with</value></data>
+  <data name="step.failed" xml:space="preserve"><value>Couldn&apos;t deal with it</value></data>
+  <data name="step.scan.started" xml:space="preserve"><value>Scan started</value></data>
+  <data name="step.scan.done" xml:space="preserve"><value>Finished</value></data>
+  <data name="step.scan.stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="step.scan.failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="step.intelligence" xml:space="preserve"><value>Security intelligence updated</value><comment>Microsoft Defender&apos;s definitions of threats were updated.</comment></data>
+  <data name="step.engine" xml:space="preserve"><value>Engine updated</value></data>
+  <data name="step.update.failed" xml:space="preserve"><value>Update failed</value></data>
+  <data name="step.off" xml:space="preserve"><value>Protection turned off</value></data>
+  <data name="step.setting" xml:space="preserve"><value>Setting changed</value></data>
+  <data name="step.engine.failed" xml:space="preserve"><value>Engine failed</value></data>
+  <data name="step.tamper" xml:space="preserve"><value>Tamper Protection stopped a change</value></data>
+  <data name="col.threat" xml:space="preserve"><value>Threat</value></data>
+  <data name="col.severity" xml:space="preserve"><value>Severity</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="col.action" xml:space="preserve"><value>Action</value></data>
+  <data name="col.path" xml:space="preserve"><value>Where</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.what" xml:space="preserve"><value>What</value></data>
+  <data name="col.setting" xml:space="preserve"><value>Setting</value></data>
+  <data name="col.now" xml:space="preserve"><value>Now</value><comment>A column: what a setting was changed to.</comment></data>
+  <data name="col.was" xml:space="preserve"><value>Was</value><comment>A column: what a setting was before it was changed.</comment></data>
+  <data name="col.scan" xml:space="preserve"><value>Scan</value></data>
+  <data name="col.result" xml:space="preserve"><value>Result</value></data>
+  <data name="col.took" xml:space="preserve"><value>Took</value></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.version" xml:space="preserve"><value>Version</value></data>
+  <data name="col.why" xml:space="preserve"><value>Why</value></data>
+</root>

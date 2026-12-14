@@ -1,0 +1,112 @@
+<!-- Windows LAPS: the local administrator password that Windows LAPS manages. Each time it
+     processes its policy (every hour, and when an administrator or Microsoft Entra ID asks), it
+     logs why, the policy, whether the password needed changing, and whether the new one was
+     saved to Active Directory or Microsoft Entra ID. A run that failed means the password in
+     the directory may not be the one the PC uses. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-LAPS/Operational" />
+
+  <!-- 10003 a run started, 10004 it succeeded, 10005 it failed. Why it ran: 10052 on
+       schedule, 10053 asked by an administrator, 10054 after a policy change, 10014 and 10050
+       a password reset asked by an administrator or Entra ID, 10051 after the account was used.
+       10021 and 10022 the policy, saving to Active Directory or Entra ID. 10015 the password
+       needs changing, 10016 not yet. 10020 the account's password changed, 10018 and 10029
+       saved to Active Directory or Entra ID. Failures: 10013 no such account, 10017 and 10028
+       couldn't save, 10019 couldn't change the password, 10025, 10026, 10032 and 10059 couldn't
+       reach Entra ID, 10056 and 10057 couldn't reach a domain controller. 10031 a change to the password from outside LAPS, blocked. Left out:
+       the steps of logging off sessions after the account was used (10073 and up). -->
+  <Events ids="10003-10005,10013-10022,10025,10026,10028,10029,10031,10032,10050-10054,10056,10057,10059" last="30d" />
+
+  <Field name="Why" of="EventID" ids="10014,10050-10054">
+    <Value is="10052" text="$(why.schedule)" />
+    <Value is="10053" text="$(why.admin)" />
+    <Value is="10054" text="$(why.policy)" />
+    <Value is="10014" text="$(why.reset.admin)" />
+    <Value is="10050" text="$(why.reset.entra)" />
+    <Value is="10051" text="$(why.used)" />
+  </Field>
+  <!-- As Windows writes them: "Azure AD" (10022), "Active Directory" (10021). -->
+  <Field name="Backup" data="BackupDirectory" ids="10021,10022">
+    <Value contains="Azure, Entra" text="$(dir.entra)" />
+    <Value contains="Active Directory" text="$(dir.ad)" />
+  </Field>
+  <Field name="Account" data="AdminAccountName" ids="10021,10022" />
+  <Field name="Account" data="Data1" ids="10013,10019,10020,10031" />
+  <Field name="AgeDays" data="PasswordAgeDays" ids="10021,10022" as="number" />
+  <!-- Why the password needs changing: its own words, after the reasons' code. -->
+  <Field name="Reason" data="Data2" ids="10015" />
+  <Field name="Error" data="Data1" ids="10005,10017,10025,10026,10028,10056" as="hresult" />
+  <Field name="Error" data="Data2" ids="10013,10057" as="hresult" />
+  <Field name="Error" data="Data3" ids="10019" as="hresult" />
+  <Field name="Error" data="Data4" ids="10032" as="hresult" />
+  <Field name="Error" data="Data1" ids="10059" />
+  <Field name="Detail" data="Data5" ids="10032" />
+  <Field name="Detail" data="Data2" ids="10059" />
+  <Field name="Detail" data="Data1" ids="10057" />
+  <Field name="Saved" of="EventID" ids="10017-10019,10020,10028,10029">
+    <Value is="10018" text="$(saved.ad)" tone="good" />
+    <Value is="10029" text="$(saved.entra)" tone="good" />
+    <Value is="10020" text="$(saved.account)" tone="good" />
+    <Value is="10017" text="$(saved.ad.failed)" tone="bad" />
+    <Value is="10028" text="$(saved.entra.failed)" tone="bad" />
+    <Value is="10019" text="$(saved.account.failed)" tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="10003" text="$(step.started)" />
+    <Value is="10004" text="$(step.succeeded)" tone="good" />
+    <Value is="10005" text="$(step.failed)" tone="bad" />
+    <Value is="10014, 10050, 10051, 10052, 10053, 10054" text="$(step.why)" />
+    <Value is="10021, 10022" text="$(step.policy)" />
+    <Value is="10015" text="$(step.due)" />
+    <Value is="10016" text="$(step.not.due)" />
+    <Value is="10020" text="$(saved.account)" tone="good" />
+    <Value is="10018" text="$(saved.ad)" tone="good" />
+    <Value is="10029" text="$(saved.entra)" tone="good" />
+    <Value is="10013" text="$(step.no.account)" tone="bad" />
+    <Value is="10017" text="$(saved.ad.failed)" tone="bad" />
+    <Value is="10028" text="$(saved.entra.failed)" tone="bad" />
+    <Value is="10019" text="$(saved.account.failed)" tone="bad" />
+    <Value is="10025, 10026, 10032, 10059" text="$(step.entra.failed)" tone="bad" />
+    <Value is="10056, 10057" text="$(step.dc.failed)" tone="bad" />
+    <Value is="10031" text="$(step.blocked)" tone="warning" />
+  </Field>
+
+  <!-- Each run: why it ran, the policy, and how it ended. -->
+  <Spans name="Runs" start="10003" end="10004,10005" include="all" tone="Step" />
+
+  <Page>
+    <Tiles>
+      <Tile label="$(runs)" icon="clock" count="Runs" />
+      <Tile label="$(failed)" count="Runs" tone="bad" />
+      <Tile label="$(changed)" icon="key" count="events" where="EventID = 10020" />
+      <Tile label="$(blocked)" icon="shield" count="events" where="EventID = 10031" tone="warning" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(section.runs)" />
+    <Table of="Runs" sort="Start desc">
+      <Column field="Start" label="$(col.when)" />
+      <Column field="Why" label="$(col.why)" />
+      <Column field="Step" label="$(col.result)" />
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Backup" label="$(col.backup)" />
+      <Column field="Error" label="$(col.error)" />
+      <Column field="Duration" label="$(col.took)" />
+      <Row sort="Time">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Why" />
+        <Column field="Reason" />
+        <Column field="Account" />
+        <Column field="Error" />
+        <Column field="Detail" />
+      </Row>
+    </Table>
+    <Section label="$(section.passwords)" />
+    <Table of="events" where="Saved >= 0" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Saved" label="$(col.what)" />
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Error" label="$(col.error)" />
+    </Table>
+  </Page>
+</Visualisation>

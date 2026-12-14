@@ -19,7 +19,9 @@ fn model(name: &str) -> Model {
     let log = repo().join(format!("core/tests/samples/{name}.evtx"));
     let (events, capped) = visual::read(&Session::local(), &Target::file(&log.to_string_lossy()), &def, 0).expect("the sample log");
     assert!(!events.is_empty() && !capped, "{name}.evtx has events for {name}.xml");
-    visual::build(&def, &events, capped, &|key| format!("[{key}]"))
+    // Each text as its key in brackets; the app's list pattern as it is, which flags are named with.
+    let key = |key: &str| if key == "visual.list" { "{list}, {item}".to_string() } else { format!("[{key}]") };
+    visual::build(&def, &events, capped, &key)
 }
 
 fn tiles(m: &Model) -> &[TileModel] {
@@ -235,7 +237,9 @@ fn device_management() {
     // A download that fails is retried, ten times in all.
     let download = row(apps, "{C3D4E5F6-0718-4293-A4B5-C6D7E8F90A1B}");
     assert_eq!((text(download, 2), number(download, 4)), ("[step.download.failed]", 10));
-    assert_eq!(download.children[0].cells[2].numeric(), Some(0x8019_0194));
+    // A 404 from BITS, which downloads the app: its text is from BITS (qmgr.dll).
+    let tried = &download.children[0].cells[2];
+    assert!(tried.numeric() == Some(0x8019_0194) && tried.text.as_deref().is_some_and(|t| t.contains("404")));
     let old = row(apps, "{D4E5F607-1829-43A4-B5C6-D7E8F90A1B2C}");
     assert!(text(old, 2) == "[step.uninstalled]" && has(old, 1, "[step.installed]"));
     let msix = row(apps, "Sample.NotValid_8wekyb3d8bbwe");
@@ -594,4 +598,469 @@ fn sign_ins_and_accounts() {
         .find(|r| text(r, 1) == "[step.member]" && r.cells[2].key() == "Remote Desktop Users")
         .expect("added to a group");
     assert!(member.cells[3].key().starts_with("S-1-5-21-") && member.cells[4].key() == "WDAGUtilityAccount");
+}
+
+#[test]
+fn microsoft_defender() {
+    let m = model("defender");
+    let [threats, protection, scans, updates] = tables(&m)[..] else { panic!("four tables") };
+    assert_eq!(tile(&m, "[threats]"), threats.rows.len() as u64);
+    assert_eq!((tile(&m, "[failed]"), tile(&m, "[off]"), tile(&m, "[update.failed]")), (1, 1, 1));
+
+    // The threat Defender couldn't remove comes first, with why.
+    let trojan = &threats.rows[0];
+    assert_eq!((trojan.cells[0].key().as_str(), trojan.tone, text(trojan, 2)), ("Trojan:Win32/SampleThreat.A", Tone::Bad, "[step.failed]"));
+    assert_eq!((trojan.cells[1].key().as_str(), trojan.children[0].cells[7].numeric()), ("Severe", Some(0x8050_8023)));
+    assert!(has(trojan, 1, "[step.found]"));
+    // The test file and an unwanted app: found, then quarantined, with no error.
+    for name in ["Virus:DOS/EICAR_Test_File", "PUA:Win32/SampleBundler"] {
+        let threat = row(threats, name);
+        assert_eq!((text(threat, 2), threat.cells[3].key().as_str()), ("[step.dealt]", "Quarantine"));
+        assert!(has(threat, 1, "[step.found]") && threat.children.iter().all(|c| c.cells[7].is_empty()));
+    }
+
+    let steps = |t: &TableModel| t.rows.iter().map(|r| text(r, 1).to_owned()).collect::<Vec<_>>();
+    assert_eq!(steps(protection), ["[step.tamper]", "[step.off]", "[step.setting]"]);
+    // Scans: one failed, one stopped, one finished, each with how long it took.
+    let results: Vec<(&str, Tone)> = scans.rows.iter().map(|r| (text(r, 2), r.tone)).collect();
+    assert_eq!(results, [("[step.scan.failed]", Tone::Bad), ("[step.scan.stopped]", Tone::Warning), ("[step.scan.done]", Tone::Good)]);
+    assert!(scans.rows.iter().all(|r| !r.cells[3].is_empty()) && scans.rows[0].cells[5].numeric() == Some(0x8050_8019));
+    // Updates: one that timed out, an error written as a Windows error.
+    assert_eq!(steps(updates), ["[step.update.failed]", "[step.engine]", "[step.intelligence]"]);
+    assert_eq!(updates.rows[0].cells[3].numeric(), Some(0x8007_2EE2));
+}
+
+#[test]
+fn disks_and_hardware() {
+    let m = model("disks");
+    let t = table(&m);
+    // The tile counts devices with problems; a volume found healthy is a row too.
+    assert_eq!(tile(&m, "[devices]"), t.rows.iter().filter(|r| r.tone >= Tone::Warning).count() as u64);
+    assert_eq!(text(row(t, "C:"), 2), "[step.checked]");
+    assert_eq!((tile(&m, "[predicted]"), tile(&m, "[hardware]")), (1, 4));
+
+    // The failing disk first: retried and failed reads, bad blocks, then a warning that it
+    // will fail. A disk is named by its device, from \Device\Harddisk1\DR1.
+    let disk = &t.rows[0];
+    assert_eq!(
+        (disk.cells[0].key().as_str(), disk.tone, number(disk, 1), text(disk, 2)),
+        ("Harddisk1", Tone::Critical, 6, "[step.predicted]")
+    );
+    for step in ["[step.retried]", "[step.ioerror]", "[step.badblock]"] {
+        assert!(has(disk, 1, step), "{step}");
+    }
+    assert!(disk.children.iter().any(|c| c.cells[3].key() == "0x1a2b3d00"));
+    // Hardware errors are one row, by the kind of hardware.
+    let hardware = t.rows.iter().find(|r| text(r, 0) == "[device.hardware]").expect("a row for hardware");
+    assert_eq!((hardware.tone, number(hardware, 1)), (Tone::Critical, 4));
+    for kind in ["[device.pcie]", "[device.processor]", "[device.memory]"] {
+        assert!(has(hardware, 4, kind), "{kind}");
+    }
+    // A volume found corrupt, repaired, then checked and found to need a scan.
+    let volume = row(t, "D:");
+    assert!(has(volume, 1, "[step.corrupt]") && has(volume, 1, "[step.repaired]") && has(volume, 2, "[health.check]"));
+    assert_eq!(text(row(t, "Harddisk2"), 2), "[step.removed]");
+    assert_eq!(text(row(t, "RaidPort0"), 2), "[step.reset]");
+}
+
+#[test]
+fn firewall_changes() {
+    let m = model("firewall");
+    let [rules, settings] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[rules]"), rules.rows.len() as u64);
+    assert_eq!(tile(&m, "[settings.changed]"), settings.rows.len() as u64);
+    assert_eq!((tile(&m, "[blocked]"), tile(&m, "[off]")), (2, 1));
+
+    // A rule that allowed a server in, changed to block it, by the program that changed it.
+    let server = row_by(rules, 0, "Sample Server");
+    assert_eq!((text(server, 1), text(server, 2), text(server, 3)), ("[step.changed]", "[action.block]", "[direction.in]"));
+    assert!(server.cells[5].key().ends_with("WmiPrvSE.exe"));
+    assert_eq!(server.children.iter().map(|c| text(c, 2)).collect::<Vec<_>>(), ["[action.block]", "[action.allow]"]);
+    assert!(server.children.iter().all(|c| c.cells[5].key() == "8080"));
+    assert_eq!(text(row_by(rules, 0, "Sample Remote Admin"), 1), "[step.deleted]");
+    assert_eq!(
+        (text(row_by(rules, 0, "Block test address"), 2), text(row_by(rules, 0, "Block test address"), 3)),
+        ("[action.block]", "[direction.out]")
+    );
+
+    // The Public profile: notifications off, dropped packets logged, the firewall off and on.
+    let changed: Vec<(&str, String)> = settings.rows.iter().map(|r| (text(r, 2), r.cells[3].key())).collect();
+    assert_eq!(
+        changed,
+        [
+            ("[setting.enabled]", "Yes".into()),
+            ("[setting.enabled]", "No".into()),
+            ("[setting.log.dropped]", "Yes".into()),
+            ("[setting.notify]", "Yes".into())
+        ]
+    );
+}
+
+#[test]
+fn remote_desktop_sessions() {
+    let m = model("remote-desktop");
+    let [sessions, accounts] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[sessions]"), sessions.rows.len() as u64);
+    assert_eq!((tile(&m, "[remote]"), tile(&m, "[addresses]")), (3, 3));
+    assert_eq!(tile(&m, "[accounts]"), accounts.rows.len() as u64);
+
+    // A session disconnected by its user and taken up again, then signed out of.
+    let avery = row_by(sessions, 1, r"SAMPLE\avery");
+    assert_eq!((avery.cells[2].key().as_str(), avery.cells[5].numeric()), ("192.0.2.15", Some(3)));
+    assert!(!avery.cells[3].is_empty() && !avery.cells[4].is_empty());
+    assert!(has(avery, 1, "[step.disconnect]") && has(avery, 3, "[reason.user]") && has(avery, 1, "[step.reconnect]"));
+    // One left disconnected for being idle: no end, so no length.
+    let admin = row_by(sessions, 1, r"SAMPLE\sam.admin");
+    assert_eq!(admin.tone, Tone::Warning);
+    assert!(admin.cells[3].is_empty() && has(admin, 3, "[reason.idle]"));
+    // One another session took over.
+    let jordan = row_by(sessions, 1, r"SAMPLE\jordan");
+    assert!(has(jordan, 1, "[step.disconnect.by]") && has(jordan, 3, "[reason.app]"));
+    // Each account, with the time its sessions lasted.
+    assert!(!row(accounts, r"SAMPLE\avery").cells[4].is_empty());
+}
+
+#[test]
+fn app_crashes() {
+    let m = model("app-crashes");
+    let [apps, modules] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[apps]"), apps.rows.len() as u64);
+    assert_eq!(tile(&m, "[modules]"), modules.rows.len() as u64);
+    assert_eq!(tile(&m, "[hangs]"), 1);
+
+    // A .NET app that crashed twice: each crash once, with its exception, though .NET and
+    // Windows Error Reporting both log it.
+    let tool = &apps.rows[0];
+    assert_eq!((tool.cells[0].key().as_str(), number(tool, 1)), ("SampleTool.exe", 2));
+    assert_eq!((tool.cells[4].numeric(), tool.cells[5].key().as_str()), (Some(0xE043_4352), "System.InvalidOperationException"));
+    assert!(has(tool, 1, "[step.crashed]") && has(tool, 1, "[step.exception]"));
+    // An app that ended itself (FailFast), with its message; one that stopped responding.
+    let shell = row(apps, "powershell.exe");
+    assert!(shell.children.iter().any(|c| text(c, 1) == "[step.failfast]" && c.cells[6].key() == "The sample stopped on purpose."));
+    let viewer = row(apps, "SampleViewer.exe");
+    assert!(has(viewer, 1, "[step.hung]"));
+    assert_eq!(row(apps, "rundll32.exe_kernel32.dll").cells[4].numeric(), Some(0x8000_0003));
+
+    // The module crashed in: KERNELBASE.dll, for two apps.
+    let kernelbase = row(modules, "KERNELBASE.dll");
+    assert_eq!((number(kernelbase, 1), number(kernelbase, 2)), (2, 3));
+}
+
+#[test]
+fn security_changes() {
+    let m = model("security-changes");
+    let [changes, persistence, accounts] = tables(&m)[..] else { panic!("three tables") };
+    assert_eq!(tile(&m, "[changes]"), changes.rows.len() as u64);
+    assert_eq!(
+        tile(&m, "[persistence]"),
+        persistence.rows.iter().filter(|r| matches!(text(r, 1), "[step.service]" | "[step.task.created]")).count() as u64
+    );
+    assert_eq!(tile(&m, "[cleared]"), 1);
+    assert_eq!(tile(&m, "[audit]"), changes.rows.iter().filter(|r| text(r, 1) == "[step.audit]").count() as u64);
+
+    // Clearing the log is the one change marked bad.
+    let cleared = changes.rows.iter().find(|r| text(r, 1) == "[step.cleared]").expect("the log cleared");
+    assert_eq!(cleared.tone, Tone::Bad);
+    // An audit policy change: which subcategory, and that success auditing was taken away.
+    let less = changes.rows.iter().find(|r| text(r, 3) == "[change.less]").expect("less auditing");
+    assert_eq!((less.tone, text(less, 2)), (Tone::Warning, "[sub.12800]"));
+    // A scheduled task's life, with what it runs; a service installed, with its program.
+    let task: Vec<&str> = persistence.rows.iter().filter(|r| r.cells[2].key() == r"\Sample nightly backup").map(|r| text(r, 1)).collect();
+    assert_eq!(task, ["[step.task.deleted]", "[step.task.enabled]", "[step.task.disabled]", "[step.task.changed]", "[step.task.created]"]);
+    assert!(
+        persistence.rows.iter().any(|r| r.cells[2].key() == r"\Sample nightly backup" && r.cells[3].key().ends_with("BackupAgent.exe"))
+    );
+    assert!(persistence.rows.iter().any(|r| text(r, 1) == "[step.service]" && r.cells[2].key() == "SampleBackupAgent"));
+    // Rights given and taken away, by name.
+    assert!(changes.rows.iter().any(|r| text(r, 1) == "[step.right.removed]" && r.cells[4].key() == "SeBackupPrivilege"));
+    assert_eq!(number(&accounts.rows[0], 2), changes.rows.len() as i64);
+}
+
+#[test]
+fn restarts() {
+    let m = model("restarts");
+    let [runs, reasons] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[starts]"), runs.rows.len() as u64);
+    assert_eq!((tile(&m, "[unexpected]"), tile(&m, "[bugchecks]")), (1, 1));
+    assert_eq!(tile(&m, "[asked]"), reasons.rows.iter().map(|r| number(r, 1)).sum::<i64>() as u64);
+
+    // The start-up after a bug check: critical, with its stop code; it ran until a restart that
+    // was asked for, with who asked.
+    let crashed = runs.rows.iter().find(|r| text(r, 3) == "[after.bugcheck]").expect("a start-up after a bug check");
+    assert_eq!(crashed.tone, Tone::Critical);
+    assert_eq!(crashed.cells[4].numeric(), Some(0x9F));
+    assert!(crashed.cells[5].key().ends_with("shutdown.exe"));
+    assert!(matches!(crashed.cells[1].value, Value::Duration(d) if d > 0));
+    assert!(has(crashed, 1, "[step.bugcheck]") && has(crashed, 1, "[step.asked]"));
+    // The latest start-up is still running.
+    assert!(runs.rows[0].cells[2].key().is_empty());
+}
+
+#[test]
+fn software_installs() {
+    let m = model("software-installs");
+    let products = table(&m);
+    assert_eq!(tile(&m, "[products]"), products.rows.len() as u64);
+    assert_eq!((tile(&m, "[installed]"), tile(&m, "[failed]"), tile(&m, "[removed]")), (2, 1, 1));
+
+    // The install that failed comes first, with Windows Installer's error.
+    let agent = &products.rows[0];
+    assert_eq!((agent.cells[0].key().as_str(), agent.tone), ("Sample Agent", Tone::Bad));
+    assert_eq!(agent.cells[3].numeric(), Some(1603));
+    // A product installed then removed, one installed then repaired: each step, newest first.
+    let steps = |name: &str| row(products, name).children.iter().map(|c| text(c, 1).to_string()).collect::<Vec<_>>();
+    assert_eq!(steps("Sample Legacy Tool"), ["[step.remove]", "[step.install]"]);
+    assert_eq!(steps("Sample Reader"), ["[step.change]", "[step.install]"]);
+    assert_eq!(row(products, "Sample Reader").cells[1].key(), "2.4.0");
+}
+
+#[test]
+fn powershell_scripts() {
+    let m = model("powershell");
+    let [flagged, blocks, errors] = tables(&m)[..] else { panic!("three tables") };
+    assert_eq!(tile(&m, "[suspicious]"), flagged.rows.len() as u64);
+    assert_eq!(tile(&m, "[errors]"), errors.rows.len() as u64);
+    assert_eq!(tile(&m, "[blocks]"), blocks.rows.iter().map(|r| number(r, 2)).sum::<i64>() as u64);
+
+    // The script block PowerShell flagged, as it ran; the sample's script, by its file.
+    assert!(flagged.rows[0].cells[1].key().contains("GetDelegateForFunctionPointer"));
+    assert!(blocks.rows.iter().any(|r| r.cells[1].key().ends_with(r"\Get-Inventory.ps1")));
+    // The command that failed, with its error.
+    let failed = &errors.rows[0];
+    assert_eq!(failed.cells[1].key(), "Get-Item");
+    assert!(failed.cells[2].key().contains("missing.txt"));
+}
+
+#[test]
+fn network_addresses() {
+    let m = model("dhcp");
+    let [adapters, numbered] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[adapters]"), adapters.rows.len() as u64);
+    assert_eq!((tile(&m, "[no.address]"), tile(&m, "[not.renewed]"), tile(&m, "[automatic]")), (1, 1, 1));
+
+    // An adapter that lost its lease and fell back to an automatic address, as a warning; the
+    // addresses as Windows writes them, not the numbers in the event.
+    let first = row(adapters, "025A11223344");
+    assert_eq!(first.cells[2].key(), "169.254.12.34");
+    assert!(first.children.iter().any(|c| text(c, 1) == "[step.lost]" && c.cells[2].key() == "192.168.1.23"));
+    assert_eq!(first.children.iter().find(|c| text(c, 1) == "[step.automatic]").expect("an automatic address").tone, Tone::Warning);
+    // An address a server refused, and the server.
+    let second = row(adapters, "025A55667788");
+    assert!(
+        second.children.iter().any(|c| text(c, 1) == "[step.refused]" && c.cells[2].key() == "10.0.5.40" && c.cells[3].key() == "10.0.0.2")
+    );
+    assert_eq!(numbered.rows.len(), 1);
+}
+
+#[test]
+fn microsoft_entra() {
+    let m = model("entra");
+    let errors = table(&m);
+    assert_eq!(tile(&m, "[kinds]"), errors.rows.len() as u64);
+    assert_eq!((tile(&m, "[errors]"), tile(&m, "[warnings]"), tile(&m, "[signin]")), (8, 2, 1));
+
+    // The same error three times is one row, with Entra ID's own code.
+    let mfa = &errors.rows[0];
+    assert_eq!((number(mfa, 2), mfa.cells[1].key().as_str()), (3, "50076"));
+    // A code Windows has no text for (Entra ID's own) is its number alone.
+    assert_eq!((mfa.cells[0].numeric(), mfa.cells[0].text.as_deref()), (Some(0xCAA2_000C), None));
+    assert!(has(mfa, 1, "[step.token]"));
+    // A refusal, by its OAuth error, with the code from its description.
+    assert_eq!(row(errors, "invalid_grant").cells[1].key(), "700082");
+}
+#[test]
+fn windows_laps() {
+    let m = model("laps");
+    let [runs, passwords] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[runs]"), runs.rows.len() as u64);
+    assert_eq!(tile(&m, "[failed]"), runs.rows.iter().filter(|r| r.tone == Tone::Bad).count() as u64);
+    assert_eq!((tile(&m, "[changed]"), tile(&m, "[blocked]")), (1, 1));
+
+    // The latest run failed, with the error; the account it manages and where its password
+    // goes, as the policy says.
+    let failed = &runs.rows[0];
+    assert_eq!((text(failed, 2), failed.cells[5].numeric()), ("[step.failed]", Some(0x8007_2EE7)));
+    assert_eq!((failed.cells[3].key().as_str(), text(failed, 4)), ("SampleAdmin", "[dir.entra]"));
+    // Why each run happened: an administrator asked for this one, the others were on schedule.
+    assert_eq!(text(failed, 1), "[why.admin]");
+    assert!(runs.rows[1..].iter().all(|r| text(r, 1) == "[why.schedule]"));
+    // A run that changed the password and saved it.
+    assert!(runs.rows.iter().any(|r| has(r, 1, "[saved.account]") && has(r, 1, "[saved.entra]")));
+    assert!(passwords.rows.iter().any(|r| text(r, 1) == "[saved.entra.failed]"));
+}
+
+#[test]
+fn bitlocker() {
+    let m = model("bitlocker");
+    let [drives, automatic] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[drives]"), drives.rows.len() as u64);
+    assert_eq!(tile(&m, "[suspended]"), 1);
+
+    // A drive whose recovery key couldn't be saved, with the error.
+    let d = row(drives, "D:");
+    assert_eq!((d.cells[0].key().as_str(), d.tone, text(d, 3)), ("D:", Tone::Bad, "[saved.entra.failed]"));
+    assert!(d.children.iter().any(|c| c.cells[4].numeric() == Some(0x8007_2EE7)));
+    // One encrypted, suspended and resumed, with its key saved.
+    let c = row(drives, "C:");
+    assert_eq!(text(c, 3), "[saved.entra]");
+    assert!(has(c, 1, "[step.suspended]"));
+    // Automatic encryption that failed, with why.
+    let failed = automatic.rows.iter().find(|r| text(r, 1) == "[step.automatic.failed]").expect("automatic encryption failed");
+    assert_eq!((failed.tone, failed.cells[4].numeric()), (Tone::Bad, Some(0x8031_00C7)));
+}
+#[test]
+fn devices() {
+    let m = model("devices");
+    let devices = table(&m);
+    assert_eq!(tile(&m, "[devices]"), devices.rows.len() as u64);
+    assert_eq!(tile(&m, "[problems]"), devices.rows.iter().filter(|r| r.tone == Tone::Bad).count() as u64);
+    assert_eq!((tile(&m, "[drivers]"), tile(&m, "[deleted]")), (1, 1));
+
+    // A USB device that stopped twice with Device Manager's code 43, after its driver was
+    // installed: its kind, driver and version, and the maker on the install.
+    let usb = row(devices, r"USB\VID_1234&PID_5678\SAMPLE0001");
+    assert_eq!((usb.tone, text(usb, 1), text(usb, 3)), (Tone::Bad, "[class.usb]", "[problem.43]"));
+    assert_eq!((usb.cells[4].key().as_str(), usb.cells[5].key().as_str()), ("oem42.inf", "2.3.1.0"));
+    assert_eq!(usb.children.iter().filter(|c| text(c, 1) == "[step.problem]").count(), 2);
+    assert!(usb.children.iter().any(|c| text(c, 1) == "[step.configured]" && c.cells[6].key() == "Sample Devices"));
+    // A device with no driver; the device the sandbox removed, for real.
+    assert_eq!(text(row(devices, r"ACPI\SMP0001\1"), 3), "[problem.28]");
+    assert!(has(row(devices, r"ROOT\COMPOSITEBUS\0000"), 1, "[step.deleted]"));
+}
+
+#[test]
+fn printing() {
+    let m = model("printing");
+    let [printers, failed, printed] = tables(&m)[..] else { panic!("three tables") };
+    assert_eq!(tile(&m, "[printers]"), printers.rows.len() as u64);
+    assert_eq!(tile(&m, "[printed]"), printed.rows.len() as u64);
+    assert_eq!(tile(&m, "[failed]"), failed.rows.len() as u64);
+    assert_eq!(tile(&m, "[drivers]"), 1);
+
+    // A network printer two people's documents failed on, first, with the error.
+    let network = &printers.rows[0];
+    assert_eq!((network.cells[0].key().as_str(), number(network, 1), number(network, 3)), (r"\\print01.sample.test\Floor 3 Colour", 2, 2));
+    assert!(network.children.iter().all(|c| c.cells[5].numeric() == Some(0x6BA)));
+    // The printer the sandbox used: its pages printed, its life in order.
+    let office = row(printers, "Sample Office Printer");
+    assert_eq!(number(office, 2), 4);
+    assert!(has(office, 1, "[step.printed]") && has(office, 1, "[step.deleted]"));
+    // Documents printed, by whom, with their pages and size.
+    let figures = printed.rows.iter().find(|r| r.cells[1].key() == "Quarterly figures.txt").expect("a document printed");
+    assert_eq!((figures.cells[2].key().as_str(), number(figures, 4), figures.cells[5].value.clone()), ("avery", 3, Value::Size(738)));
+    // A plug-in that couldn't load.
+    assert!(failed.rows.iter().any(|r| r.cells[5].key().ends_with("SampleSpoolerPlugin.dll") && r.cells[6].numeric() == Some(0x7E)));
+}
+
+#[test]
+fn file_shares() {
+    let m = model("smb-client");
+    let servers = table(&m);
+    assert_eq!(tile(&m, "[servers]"), servers.rows.len() as u64);
+    assert_eq!(tile(&m, "[signin]"), 1);
+    // Only what dropped or timed out, not every failure: a session and a share lost, a request.
+    assert_eq!(tile(&m, "[dropped]"), 3);
+
+    // A server whose share dropped and came back, then timed out and refused a share: its shares.
+    let fs01 = row(servers, "fs01.sample.test");
+    assert_eq!((fs01.tone, text(fs01, 1), number(fs01, 4)), (Tone::Bad, "[step.open]", 2));
+    assert!(fs01.children.iter().any(|c| c.cells[2].key() == r"\fs01.sample.test\Finance"));
+    assert!(fs01.children.iter().any(|c| matches!(c.cells[5].value, Value::Duration(d) if d == 60_000 * 10_000)));
+    // Real failures: a name that doesn't resolve, an address nothing answers (twice).
+    assert_eq!(text(row(servers, "files.sample.invalid"), 1), "[step.name]");
+    assert_eq!((text(row(servers, "192.0.2.1"), 1), number(row(servers, "192.0.2.1"), 3)), ("[step.connect]", 2));
+    // A refused sign-in, with the account; a NAS that only speaks SMB 1.
+    assert!(row(servers, "fs02.sample.test").children.iter().any(|c| c.cells[3].key() == r"SAMPLE\avery"));
+    assert_eq!(text(row(servers, "nas-old.sample.test"), 1), "[step.guest.refused]");
+}
+
+#[test]
+fn time_sync() {
+    let m = model("time-sync");
+    let [sources, changes, service] = tables(&m)[..] else { panic!("three tables") };
+    assert_eq!(tile(&m, "[sources]"), sources.rows.len() as u64);
+    assert_eq!(tile(&m, "[changes]"), changes.rows.len() as u64);
+    assert_eq!(tile(&m, "[too.big]"), 1);
+
+    // A server that stopped answering, by its name in either event, without the flags
+    // Windows Time writes after it (",0x8").
+    let company = row(sources, "ntp.sample.test");
+    assert_eq!((text(company, 2), number(company, 3)), ("[step.gave.up]", 2));
+    // How Windows Time uses each server, from those flags: 0x8 client mode; 0x9 that and at
+    // the special poll interval.
+    assert_eq!(text(company, 1), "[type.client]");
+    let windows = row(sources, "time.windows.com");
+    assert_eq!(text(windows, 1), "[type.client], [type.special]");
+    // The change too big to make, under the source it came from.
+    assert!(has(windows, 1, "[step.too.big]"));
+    // The clock set back two minutes, by what and why; the time zone changed.
+    assert!(changes.rows.iter().any(|r| r.cells[3].value == Value::Duration(-120_000 * 10_000)
+        && text(r, 4) == "[reason.app]"
+        && r.cells[5].key().ends_with("powershell.exe")));
+    assert!(changes.rows.iter().any(|r| text(r, 4) == "[reason.zone]"));
+    // Windows Time's own events, not the kernel's that share their IDs (the time zone refreshed).
+    assert!(!service.rows.is_empty() && service.rows.iter().all(|r| !text(r, 1).is_empty()));
+}
+
+#[test]
+fn bits_transfers() {
+    let m = model("bits-transfers");
+    let [names, servers] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[names]"), names.rows.len() as u64);
+    assert_eq!((tile(&m, "[jobs]"), tile(&m, "[jobs.failed]"), tile(&m, "[transfers.failed]")), (8, 3, 3));
+    assert_eq!(tile(&m, "[servers]"), servers.rows.len() as u64);
+
+    // A job run twice: first its file wasn't there (404) and it was cancelled; then it was
+    // downloaded. Its last result is the last run's; the failed run is still counted.
+    let installer = row(names, "Sample Agent Installer");
+    assert_eq!(
+        (text(installer, 1), text(installer, 2), number(installer, 4), number(installer, 5)),
+        ("[result.ok]", "[step.complete]", 2, 1)
+    );
+    let [last, first] = &installer.children[..] else { panic!("two runs, newest first") };
+    assert_eq!(
+        (last.tone, first.tone, first.cells[1].numeric(), text(first, 2)),
+        (Tone::Good, Tone::Bad, Some(0x8019_0194), "[step.cancelled]")
+    );
+    // BITS's own text for the 404, from qmgr.dll.
+    assert!(first.cells[1].text.as_deref().is_some_and(|t| t.contains("404")));
+    assert!(has(first, 1, "[step.failed]") && first.children.iter().any(|e| e.cells[3].key().ends_with("/agent-7.2.msi")));
+    // A server that isn't there: WinINet's error, with its text.
+    let sync = row(names, "Sample Policy Sync");
+    assert!(sync.cells[1].numeric() == Some(0x8007_2EFD) && sync.cells[1].text.is_some());
+    // A job suspended and resumed: the try that was stopped isn't a failure.
+    let maps = row(names, "Sample Maps");
+    assert_eq!((maps.tone, number(maps, 5)), (Tone::Good, 0));
+    assert_eq!(maps.children[0].children.iter().filter(|e| text(e, 1) == "[step.stopped]").count(), 2);
+    // Who made each job: the program and its owner; a job of SYSTEM's; one with a program to run.
+    assert!(installer.cells[6].key().ends_with("powershell.exe"));
+    assert_eq!(row(names, "Sample Service Content").cells[7].key(), "NT AUTHORITY\\SYSTEM");
+    let notify = row(names, "Sample Notify");
+    assert!(notify.cells[6].key().ends_with("bitsadmin.exe"));
+    assert!(notify.children[0].children.iter().any(|e| e.cells[5].key().ends_with("cmd.exe")));
+
+    // The servers, by their tries: the one that isn't there has only failures.
+    let local = row(servers, "localhost:8124");
+    assert_eq!((number(local, 3), number(local, 4)), (9, 2));
+    assert_eq!((number(row(servers, "localhost:8199"), 4), servers.rows.len()), (1, 2));
+}
+#[test]
+fn services() {
+    let m = model("services");
+    let [services, installed] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[failing]"), services.rows.iter().filter(|r| r.tone == Tone::Bad).count() as u64);
+    assert_eq!(tile(&m, "[installed]"), installed.rows.len() as u64);
+
+    // A service that stopped with an error, which Windows has text for; one that stopped with
+    // an error of its own, which is only a number.
+    let worker = row(services, "Sample Worker");
+    assert!(worker.children.iter().any(|c| text(c, 1) == "[step.stopped]" && c.cells[2].numeric() == Some(5)));
+    assert_eq!(number(row(services, "Sample Sync"), 3), 42);
+    // A crash, then a restart that failed: the service was disabled first.
+    let updater = row(services, "Sample Updater");
+    assert_eq!((text(updater, 2), updater.cells[3].numeric()), ("[step.recovery]", Some(1058)));
+    assert!(has(updater, 1, "[step.crashed]"));
+    // A service that needs one that failed; the program an installed service runs.
+    assert!(has(row(services, "Sample Client"), 1, "[step.needs]"));
+    assert!(installed.rows.iter().any(|r| r.cells[1].key() == "Sample Updater" && r.cells[2].key().ends_with("SampleWorker.exe crash")));
 }

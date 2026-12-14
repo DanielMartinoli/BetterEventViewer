@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Time sync" visualisation (ui/src/visuals/time-sync.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\time-sync.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Time sync</value><comment>The tab of Windows Time&apos;s events: where the PC gets its time, whether it can, and each change to the clock.</comment></data>
+  <data name="sources" xml:space="preserve"><value>Time sources</value><comment>Servers, domain controllers or clocks Windows gets its time from.</comment></data>
+  <data name="problems" xml:space="preserve"><value>Problems</value></data>
+  <data name="changes" xml:space="preserve"><value>Clock changes</value><comment>A tile: how many times the PC&apos;s clock was set to a new time.</comment></data>
+  <data name="too.big" xml:space="preserve"><value>Changes too big to make</value><comment>A tile: times Windows Time refused to set the clock because the change was too large.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Time events over time</value></data>
+  <data name="section.changes" xml:space="preserve"><value>Clock changes</value></data>
+  <data name="section.service" xml:space="preserve"><value>Windows Time</value><comment>Windows Time is the name of the Windows service that keeps the clock in sync.</comment></data>
+  <data name="reason.app" xml:space="preserve"><value>Set by an app or Windows</value><comment>Why the clock was changed.</comment></data>
+  <data name="reason.rtc" xml:space="preserve"><value>Set from the hardware clock</value></data>
+  <data name="reason.zone" xml:space="preserve"><value>Time zone changed</value></data>
+  <data name="step.changed" xml:space="preserve"><value>Clock changed</value><comment>What happened with a time source or the clock.</comment></data>
+  <data name="step.syncing" xml:space="preserve"><value>Syncing from it</value></data>
+  <data name="step.receiving" xml:space="preserve"><value>Getting good time</value></data>
+  <data name="step.set" xml:space="preserve"><value>Clock set</value></data>
+  <data name="step.found" xml:space="preserve"><value>Found again</value></data>
+  <data name="step.no.answer" xml:space="preserve"><value>No answer</value></data>
+  <data name="step.gave.up" xml:space="preserve"><value>No answer after 8 tries</value></data>
+  <data name="step.unsynced" xml:space="preserve"><value>Not synced for a long time</value></data>
+  <data name="step.too.big" xml:space="preserve"><value>Change too big to make</value></data>
+  <data name="step.out" xml:space="preserve"><value>Time far out</value></data>
+  <data name="step.no.source" xml:space="preserve"><value>No time source found</value></data>
+  <data name="step.none.work" xml:space="preserve"><value>None of the sources work</value></data>
+  <data name="step.stopped" xml:space="preserve"><value>Stopped with an error</value></data>
+  <data name="step.unsupported" xml:space="preserve"><value>Not supported here</value></data>
+  <data name="col.from" xml:space="preserve"><value>Source</value></data>
+  <data name="col.type" xml:space="preserve"><value>Sync type</value><comment>A column: how Windows Time uses a time server, from the flags set with it (NtpServer, or the NTP client policy), such as "Client, Special poll interval".</comment></data>
+  <data name="type.client" xml:space="preserve"><value>Client</value><comment>A time server&apos;s flag 0x8: Windows Time asks it for the time in client mode.</comment></data>
+  <data name="type.symmetric" xml:space="preserve"><value>Symmetric active</value><comment>A time server&apos;s flag 0x4: Windows Time and the server exchange the time in NTP&apos;s symmetric active mode.</comment></data>
+  <data name="type.fallback" xml:space="preserve"><value>Fallback only</value><comment>A time server&apos;s flag 0x2 (UseAsFallbackOnly): used only when the other servers don&apos;t answer.</comment></data>
+  <data name="type.special" xml:space="preserve"><value>Special poll interval</value><comment>A time server&apos;s flag 0x1 (SpecialInterval): asked every SpecialPollInterval seconds, not at the interval Windows Time works out.</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="col.problems" xml:space="preserve"><value>Problems</value></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.old" xml:space="preserve"><value>Old time</value></data>
+  <data name="col.new" xml:space="preserve"><value>New time</value></data>
+  <data name="col.delta" xml:space="preserve"><value>Change</value></data>
+  <data name="col.reason" xml:space="preserve"><value>Why</value></data>
+  <data name="col.by" xml:space="preserve"><value>By</value><comment>The program that changed the clock.</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What</value></data>
+  <data name="col.unsynced" xml:space="preserve"><value>Seconds not synced</value></data>
+</root>

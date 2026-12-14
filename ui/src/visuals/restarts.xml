@@ -1,0 +1,97 @@
+<!-- Restarts: each time Windows ran, from start-up to shutdown: how long it ran, who or what
+     shut it down or restarted it and why, and the start-ups that came after an unexpected
+     shutdown (a crash, a bug check, power lost). See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="System" />
+
+  <!-- Kernel-General 12 Windows started, 13 it shut down. User32 1074 a program or a person
+       asked for a shutdown or restart, with the reason. After an unexpected shutdown, at the
+       next start-up: Kernel-Power 41, EventLog 6008 (when it happened), and Windows Error
+       Reporting's 1001 when it was a bug check (a blue screen), with the dump. Left out:
+       EventLog 6005 and 6006, the same as 12 and 13. -->
+  <Events providers="Microsoft-Windows-Kernel-General, Microsoft-Windows-Kernel-Power, User32, EventLog, Microsoft-Windows-WER-SystemErrorReporting"
+          ids="12,13,41,1001,1074,6008" last="30d" />
+
+  <!-- Who asked for a shutdown: the program, "C:\Windows\system32\shutdown.exe (PC1)", and
+       the account. -->
+  <Field name="By" data="param1" ids="1074" pick="{} (*, {}" />
+  <Field name="Account" data="param7" ids="1074" />
+  <Field name="Reason" data="param3" ids="1074" />
+  <Field name="Kind" data="param5" ids="1074" />
+  <Field name="Comment" data="param6" ids="1074" />
+  <!-- A bug check: Kernel-Power's number (0 when there was none: the power was lost, or the PC
+       was reset), or Windows Error Reporting's "0x0000009f (0x…, …)". -->
+  <Field name="BugCheck" data="BugcheckCode" ids="41" as="hex">
+    <Value is="0" text="$(bugcheck.none)" />
+  </Field>
+  <Field name="BugCheck" data="param1" ids="1001" pick="{} (*, {}" as="hex" />
+  <Field name="Dump" data="param2" ids="1001" />
+  <!-- How a run of Windows started: after an unexpected shutdown, or not. -->
+  <Field name="After" of="EventID" ids="41,1001,6008">
+    <Value is="1001" text="$(after.bugcheck)" tone="critical" />
+    <Otherwise text="$(after.unexpected)" tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="12" text="$(step.started)" />
+    <Value is="13" text="$(step.stopped)" />
+    <Value is="1074" text="$(step.asked)" />
+    <Value is="41" text="$(step.unexpected)" tone="bad" />
+    <Value is="6008" text="$(step.unexpected.when)" tone="bad" />
+    <Value is="1001" text="$(step.bugcheck)" tone="critical" />
+  </Field>
+
+  <!-- Each time Windows ran. A run that ended unexpectedly has no end: the next run's start
+       says so, as Windows only logs it then. -->
+  <Spans name="Runs" start="12" end="13" include="all" tone="After" />
+  <Groups name="Reasons" of="events" by="Reason" where="EventID = 1074">
+    <Count name="Count" />
+    <Last name="LastBy" field="By" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(starts)" icon="power" count="Runs" />
+      <Tile label="$(unexpected)" icon="bad" count="Runs" where="After >= 0" />
+      <Tile label="$(bugchecks)" icon="critical" count="events" where="EventID = 1001" />
+      <Tile label="$(asked)" icon="person" count="events" where="EventID = 1074" />
+    </Tiles>
+    <Chart of="Runs" value="Duration" label="Start" title="$(chart)" />
+    <Section label="$(section.runs)" />
+    <Table of="Runs" sort="Start desc">
+      <Column field="Start" label="$(col.start)" />
+      <Column field="Duration" label="$(col.ran)" />
+      <Column field="End" label="$(col.end)" />
+      <Column field="After" label="$(col.after)" />
+      <Column field="BugCheck" label="$(col.bugcheck)" />
+      <Column field="By" label="$(col.by)" />
+      <Column field="Reason" label="$(col.reason)" />
+      <Row sort="Time">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="By" />
+        <Column field="Account" />
+        <Column field="Reason" />
+        <Column field="Kind" />
+        <Column field="Comment" />
+        <Column field="BugCheck" />
+        <Column field="Dump" />
+      </Row>
+    </Table>
+    <!-- Why Windows was shut down or restarted when someone or something asked. -->
+    <Section label="$(section.reasons)" />
+    <Table of="Reasons" sort="Count desc">
+      <Column field="Reason" label="$(col.reason)" />
+      <Column field="Count" label="$(col.times)" />
+      <Column field="LastBy" label="$(col.by)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="By" />
+        <Column field="Account" />
+        <Column field="Kind" />
+        <Column field="Comment" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>

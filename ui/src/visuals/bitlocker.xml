@@ -1,0 +1,112 @@
+<!-- BitLocker: what BitLocker did to each drive (encrypted, suspended, protectors added and
+     removed) and whether its recovery key was saved to Active Directory or Microsoft Entra ID.
+     A drive whose key wasn't saved can't be recovered by the help desk; one left suspended
+     isn't protected. See docs/VISUALISATIONS.md for the format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-BitLocker/BitLocker Management" />
+
+  <!-- 768 encryption started, 769 to start at the next restart, 770 decryption started, 771
+       encryption stopped, 773 suspended, 774 resumed, 775 a key protector added, 776 removed,
+       778 the drive left unprotected, 779 erased, 796 software encryption used. The recovery
+       key: 784 saved to Active Directory, 785 not; 845 saved to Entra ID, 846 not.
+       900 BitLocker's data saved, 793 the TPM resealed for new boot settings (a Warning
+       Windows logs after a boot or firmware update, which is routine: an event's tone is its
+       step's, not its level). Failures: 792 BitLocker's data couldn't be saved, 794 the TPM
+       couldn't be resealed, 819-822 protection couldn't be resumed, 851-854 automatic
+       encryption couldn't be turned on. 855-858 the recovery password rotated. -->
+  <Events ids="768-771,773-776,778,779,784,785,792-794,796,819-822,845,846,851-858,900" tone="Step" last="30d" />
+
+  <Field name="Drive" data="VolumeMountPoint" />
+  <Field name="Method" data="AlgorithmType" ids="768,769" as="number">
+    <Value is="1" text="$(method.aes128.diffuser)" />
+    <Value is="2" text="$(method.aes256.diffuser)" />
+    <Value is="3" text="$(method.aes128)" />
+    <Value is="4" text="$(method.aes256)" />
+    <Value is="5" text="$(method.hardware)" />
+    <Value is="6" text="$(method.xts128)" />
+    <Value is="7" text="$(method.xts256)" />
+  </Field>
+  <Field name="Protector" data="ProtectorGUID" ids="775,776,784,785,845" />
+  <Field name="Error" data="ErrorCode" ids="792,794,819-822,846,851-854,856,858" as="hresult" />
+  <Field name="Saved" of="EventID" ids="784,785,845,846">
+    <Value is="784" text="$(saved.ad)" tone="good" />
+    <Value is="845" text="$(saved.entra)" tone="good" />
+    <Value is="785" text="$(saved.ad.failed)" tone="bad" />
+    <Value is="846" text="$(saved.entra.failed)" tone="bad" />
+  </Field>
+  <Field name="Step" of="EventID">
+    <Value is="768" text="$(step.encrypting)" />
+    <Value is="769" text="$(step.encrypt.later)" />
+    <Value is="770" text="$(step.decrypting)" tone="warning" />
+    <Value is="771" text="$(step.stopped)" tone="warning" />
+    <Value is="773" text="$(step.suspended)" tone="warning" />
+    <Value is="774" text="$(step.resumed)" tone="good" />
+    <Value is="775" text="$(step.protector.added)" />
+    <Value is="776" text="$(step.protector.removed)" />
+    <Value is="778" text="$(step.unprotected)" tone="bad" />
+    <Value is="779" text="$(step.erased)" tone="warning" />
+    <Value is="796" text="$(step.software)" />
+    <Value is="784" text="$(saved.ad)" tone="good" />
+    <Value is="845" text="$(saved.entra)" tone="good" />
+    <Value is="785" text="$(saved.ad.failed)" tone="bad" />
+    <Value is="846" text="$(saved.entra.failed)" tone="bad" />
+    <Value is="900" text="$(step.metadata)" />
+    <Value is="792" text="$(step.metadata.failed)" tone="bad" />
+    <Value is="793" text="$(step.resealed)" />
+    <Value is="794" text="$(step.reseal.failed)" tone="bad" />
+    <Value is="819, 820, 821, 822" text="$(step.resume.failed)" tone="bad" />
+    <Value is="851, 852, 853, 854" text="$(step.automatic.failed)" tone="bad" />
+    <Value is="855" text="$(step.rotation)" />
+    <Value is="857" text="$(step.rotated)" tone="good" />
+    <Value is="856, 858" text="$(step.rotation.failed)" tone="bad" />
+  </Field>
+  <!-- Why automatic encryption couldn't be turned on. -->
+  <Field name="Why" of="EventID" ids="852-854">
+    <Value is="852" text="$(why.not.joined)" />
+    <Value is="853" text="$(why.no.tpm)" />
+    <Value is="854" text="$(why.no.winre)" />
+  </Field>
+
+  <Groups name="Drives" of="events" by="Drive" where="Drive >= 0">
+    <Count name="Problems" tone="warning" />
+    <Last name="LastStep" field="Step" />
+    <Last name="LastMethod" field="Method" />
+    <Last name="LastSaved" field="Saved" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(drives)" icon="drive" count="Drives" />
+      <Tile label="$(suspended)" count="events" where="EventID = 773" tone="warning" />
+      <Tile label="$(keys.saved)" icon="key" count="events" where="Saved >= 0" />
+      <Tile label="$(failures)" count="events" tone="bad" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(drives)" />
+    <Table of="Drives" sort="Problems desc, LastSeen desc">
+      <Column field="Drive" label="$(col.drive)" />
+      <Column field="LastStep" label="$(col.last)" />
+      <Column field="LastMethod" label="$(col.method)" />
+      <Column field="LastSaved" label="$(col.key)" />
+      <Column field="Problems" label="$(col.problems)" />
+      <Column field="LastSeen" label="$(col.when)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Step" />
+        <Column field="Method" />
+        <Column field="Protector" />
+        <Column field="Error" />
+      </Row>
+    </Table>
+    <!-- What isn't about one drive: automatic encryption and the recovery password's rotation. -->
+    <Section label="$(section.device)" />
+    <Table of="events" where="EventID >= 851 and EventID &lt;= 858" sort="Time desc">
+      <Column field="Time" label="$(col.when)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Why" label="$(col.why)" />
+      <Column field="Drive" label="$(col.drive)" />
+      <Column field="Error" label="$(col.error)" />
+    </Table>
+  </Page>
+</Visualisation>

@@ -201,7 +201,7 @@ user's language and formats.
 | `time` | An ISO 8601 time | A date and time |
 | `duration` | Milliseconds | ms, s, min or h, whichever fits |
 | `size` | Bytes | Bytes, KB, MB… |
-| `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it and the code; the code alone when Windows has no text for it; 0 as `0` |
+| `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it (WinINet's for its network errors, 12000 to 12199; BITS's for its own codes, `0x8020…`, and the HTTP statuses it reports, `0x8019…`) and the code; the code alone when Windows has no text for it; 0 as `0` |
 | `sid` | A SID (`S-1-5-18`) | The account's name; the SID itself when it has no account here |
 | `guid` | Text | As it is |
 | `ipv4` | A number holding an IPv4 address, its first byte lowest (as DHCP logs one) | The address; an address written as text, as it is |
@@ -279,6 +279,20 @@ several separated by commas (for values that are lists or sentences:
 `contains="EntAppSvc"` names `svchost.exe,EntAppSvc,StateRepository`). `text` is what to
 show for it; `tone` is its tone. At least one of `text` and `tone` is needed. The first
 `Value` that matches is used.
+
+For a value that is flags, `bits` is a number of one or more bits, each `Value` naming one
+(`bits="0x8"`). Every `Value` whose bits the value has is used: their texts as a list, in the
+order the definition gives them, in the user's language ("Client, Special poll interval"
+for `0x9` with `bits="0x8"` and `bits="0x1"`), with the worst of their tones. A value with
+none of them gets `Otherwise`. A field's `Value`s use `bits` all of them, or none.
+
+```xml
+<Field name="Type" data="TimeSource" pick="*,,{} (*" as="hex">
+  <Value bits="0x8" text="$(type.client)" />
+  <Value bits="0x2" text="$(type.fallback)" />
+  <Value bits="0x1" text="$(type.special)" />
+</Field>
+```
 
 ### `Otherwise`
 

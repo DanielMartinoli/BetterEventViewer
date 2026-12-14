@@ -109,6 +109,46 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     attempt's steps, and a timeline of the time spent on each network with why it ended.
   - **Wired network sign-ins** (Wired AutoConfig): each 802.1X sign-in per adapter, with its result, and when the
     cable was plugged in and pulled out. Made from the log's documented events; not yet tried on an 802.1X network.
+  - **Services** (System): every service that crashed, failed to start, timed out or had its start type changed,
+    with the error and what Windows did about it; and the services installed, with their program and account.
+  - **App crashes** (Application): every app that crashed or stopped responding, with the module it crashed in,
+    the exception code and, for .NET apps, the exception; and the modules apps crash in.
+  - **Software installs** (Application): every Windows Installer product installed, changed, repaired or removed,
+    with its version, maker and result, the ones that failed or need a restart first.
+  - **Restarts** (System): each time Windows ran, how long for and how it ended; the start-ups after an unexpected
+    shutdown, with the bug check; and who or what asked for each shutdown, and why.
+  - **Disks and hardware** (System): every disk, volume and controller with problems (retried and failed reads,
+    bad blocks, resets, a disk that predicts it will fail, file system corruption) and hardware errors.
+  - **Microsoft Defender**: every threat found and what was done about it, scans, updates that failed, and when
+    protection was turned off or a setting changed. Made from the log's documented events.
+  - **Remote Desktop** (Local Session Manager): every session on a timeline by account, with where from, how long
+    and why it was disconnected; and each account's sessions.
+  - **Firewall**: every rule added, changed or deleted, with what it allows or blocks and the program that changed
+    it; and the profile settings changed, such as the firewall turned off.
+  - **PowerShell**: the script blocks PowerShell flagged as suspicious, every script run with its parts, errors,
+    and each PowerShell started (script block logging must be turned on to see scripts).
+  - **Security changes** (the Security log, which needs administrator rights): the log cleared, audit policy
+    changed (less auditing marked), services and scheduled tasks added, user rights given, by who made them.
+  - **Devices** (Plug and Play): every device with a problem starting, with Device Manager's problem code, the
+    drivers installed and devices removed.
+  - **Printing** (the print spooler's logs): every printer with its failures and the pages printed, drivers and
+    plug-ins that failed, and the documents printed (when the Operational log is on).
+  - **Windows LAPS**: each time it processed its policy, why and how it ended, and each password change, with
+    whether it was saved to Active Directory or Microsoft Entra ID. Made from the log's documented events.
+  - **BitLocker**: every drive with what BitLocker did to it, how it's encrypted and whether its recovery key was
+    saved; and automatic encryption that failed, and why. Made from the log's documented events.
+  - **Microsoft Entra**: sign-in and token errors, grouped by error, with Entra ID's own code (AADSTS…) and
+    message. Made from the log's documented events; not yet tried on a joined PC.
+  - **Network addresses** (the DHCP client): every network adapter that couldn't get or keep an address, with why.
+    Made from the log's documented events.
+  - **File shares** (the SMB client's logs): every file server with names that didn't resolve, connections and
+    shares that dropped, requests with no answer, and sign-ins refused.
+  - **Time sync** (System): every time source with whether Windows could reach it, Windows Time's problems, and
+    each time the clock was changed, from what to what and by which program.
+  - **BITS transfers** (the Background Intelligent Transfer Service): every job by name, with the program that
+    made it, its owner, how many times it ran and failed and its last result, opening to each run and each try at a
+    file; and the servers files came from, with the tries that failed. Windows' errors for a server that can't be
+    reached have their text.
 - **Level chips** with live counts: click to show one level, Ctrl+click to combine.
 - **Live updates**: new events appear at the top as they are logged (a pull subscription per view). The status bar says
   how many have come in, and when a log is still loading or reading its messages.

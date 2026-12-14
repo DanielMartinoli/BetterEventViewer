@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Services" visualisation (ui/src/visuals/services.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\services.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Services</value><comment>The tab of the System log&apos;s services: the ones that crash or fail to start, and services installed or changed.</comment></data>
+  <data name="failing" xml:space="preserve"><value>Services with problems</value><comment>A tile: how many services crashed, failed to start or stopped with an error.</comment></data>
+  <data name="crashes" xml:space="preserve"><value>Crashes</value></data>
+  <data name="startfailures" xml:space="preserve"><value>Failed to start</value></data>
+  <data name="installed" xml:space="preserve"><value>Services installed</value></data>
+  <data name="chart" xml:space="preserve"><value>Problems over time</value></data>
+  <data name="services" xml:space="preserve"><value>Services</value></data>
+  <data name="section.installed" xml:space="preserve"><value>Installed services</value></data>
+  <data name="step.failed" xml:space="preserve"><value>Failed to start</value><comment>What happened to a service.</comment></data>
+  <data name="step.needs" xml:space="preserve"><value>A service it needs failed to start</value></data>
+  <data name="step.timeout" xml:space="preserve"><value>Didn&apos;t respond in time</value></data>
+  <data name="step.hung" xml:space="preserve"><value>Hung starting</value></data>
+  <data name="step.stopped" xml:space="preserve"><value>Stopped with an error</value></data>
+  <data name="step.crashed" xml:space="preserve"><value>Crashed</value></data>
+  <data name="step.recovery" xml:space="preserve"><value>Couldn&apos;t recover from a crash</value><comment>Windows tried what the service&apos;s settings say to do after a crash (restart it, say), and that failed.</comment></data>
+  <data name="step.starttype" xml:space="preserve"><value>Start type changed</value></data>
+  <data name="step.installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="col.service" xml:space="preserve"><value>Service</value></data>
+  <data name="col.problems" xml:space="preserve"><value>Problems</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last event</value></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.starttype" xml:space="preserve"><value>Start type</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.image" xml:space="preserve"><value>Runs</value></data>
+  <data name="col.account" xml:space="preserve"><value>As</value></data>
+  <data name="col.by" xml:space="preserve"><value>Installed by</value></data>
+</root>
