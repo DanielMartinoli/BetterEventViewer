@@ -19,7 +19,9 @@ fn model(name: &str) -> Model {
     let log = repo().join(format!("core/tests/samples/{name}.evtx"));
     let (events, capped) = visual::read(&Session::local(), &Target::file(&log.to_string_lossy()), &def, 0).expect("the sample log");
     assert!(!events.is_empty() && !capped, "{name}.evtx has events for {name}.xml");
-    visual::build(&def, &events, capped, &|key| format!("[{key}]"))
+    // Each text as its key in brackets; the app's list pattern as it is, which flags are named with.
+    let key = |key: &str| if key == "visual.list" { "{list}, {item}".to_string() } else { format!("[{key}]") };
+    visual::build(&def, &events, capped, &key)
 }
 
 fn tiles(m: &Model) -> &[TileModel] {
@@ -977,9 +979,14 @@ fn time_sync() {
     // A server that stopped answering, by its name in either event, without the flags
     // Windows Time writes after it (",0x8").
     let company = row(sources, "ntp.sample.test");
-    assert_eq!((text(company, 1), number(company, 2)), ("[step.gave.up]", 2));
+    assert_eq!((text(company, 2), number(company, 3)), ("[step.gave.up]", 2));
+    // How Windows Time uses each server, from those flags: 0x8 client mode; 0x9 that and at
+    // the special poll interval.
+    assert_eq!(text(company, 1), "[type.client]");
+    let windows = row(sources, "time.windows.com");
+    assert_eq!(text(windows, 1), "[type.client], [type.special]");
     // The change too big to make, under the source it came from.
-    assert!(has(row(sources, "time.windows.com"), 1, "[step.too.big]"));
+    assert!(has(windows, 1, "[step.too.big]"));
     // The clock set back two minutes, by what and why; the time zone changed.
     assert!(changes.rows.iter().any(|r| r.cells[3].value == Value::Duration(-120_000 * 10_000)
         && text(r, 4) == "[reason.app]"

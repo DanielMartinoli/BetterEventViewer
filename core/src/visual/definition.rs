@@ -245,12 +245,14 @@ impl Events {
     }
 }
 
-/// `Value is="…" text="…" tone="…"` (or `contains="…"`), and `Otherwise`.
+/// `Value is="…" text="…" tone="…"` (or `contains="…"`, or `bits="…"`), and `Otherwise`.
 #[derive(Debug, Clone)]
 pub struct Named {
     pub is: Vec<String>,
     /// Text the value contains, in either case: for values that are lists or sentences.
     pub contains: Vec<String>,
+    /// Bits the value has all of: for values that are flags, each of which a `Value` names.
+    pub bits: Option<i64>,
     pub text: Option<Label>,
     pub tone: Option<Tone>,
 }
@@ -866,13 +868,17 @@ impl Reader<'_> {
 
     fn named(&self, e: &Element, otherwise: bool) -> Res<Named> {
         self.check(e, &[])?;
-        let (is, contains) = match (otherwise, e.attr("is"), e.attr("contains")) {
-            (true, ..) => (Vec::new(), Vec::new()),
-            (false, Some(is), None) => (Self::names(is), Vec::new()),
-            (false, None, Some(contains)) => (Vec::new(), Self::names(contains)),
-            (false, ..) => return self.err(e, "<Value> needs is=\"…\" or contains=\"…\" (one of them)"),
+        let (is, contains, bits) = match (otherwise, e.attr("is"), e.attr("contains"), e.attr("bits")) {
+            (true, ..) => (Vec::new(), Vec::new(), None),
+            (false, Some(is), None, None) => (Self::names(is), Vec::new(), None),
+            (false, None, Some(contains), None) => (Vec::new(), Self::names(contains), None),
+            (false, None, None, Some(bits)) => match super::event::parse_number(bits, false) {
+                Some(b) if b > 0 => (Vec::new(), Vec::new(), Some(b)),
+                _ => return self.err(e, format!("bits=\"{bits}\" is not a number of one or more bits (such as 0x8)")),
+            },
+            (false, ..) => return self.err(e, "<Value> needs is=\"…\", contains=\"…\" or bits=\"…\" (one of them)"),
         };
-        if !otherwise && is.is_empty() && contains.is_empty() {
+        if !otherwise && is.is_empty() && contains.is_empty() && bits.is_none() {
             return self.err(e, "<Value> names no value");
         }
         let text = e.attr("text").map(Label::read);
@@ -880,7 +886,7 @@ impl Reader<'_> {
         if text.is_none() && tone.is_none() {
             return self.err(e, format!("<{}> gives the value neither a text nor a tone", e.name));
         }
-        Ok(Named { is, contains, text, tone })
+        Ok(Named { is, contains, bits, text, tone })
     }
 
     fn field(&self, e: &Element, def: &Definition) -> Res<Field> {
@@ -936,6 +942,10 @@ impl Reader<'_> {
             } else if otherwise.replace(self.named(c, true)?).is_some() {
                 return self.err(c, "there is more than one <Otherwise>");
             }
+        }
+        // Flags are named together, every bit the value has: a field's values are flags or not.
+        if values.iter().any(|v| v.bits.is_some()) && values.iter().any(|v| v.bits.is_none()) {
+            return self.err(e, "a <Field>'s <Value>s name bits=\"…\" all of them, or none");
         }
         let field = Field { name, data, path, of, pick, ids: self.ids(e, "ids")?, kind, values, otherwise };
         self.again(e, def, &field)?;
@@ -1212,7 +1222,7 @@ pub const VOCABULARY: &[(&str, &[&str])] = &[
     ("AppliesTo", &["channel"]),
     ("Events", &["ids", "providers", "levels", "last", "max", "tone"]),
     ("Field", &["name", "data", "path", "of", "pick", "ids", "as"]),
-    ("Value", &["is", "contains", "text", "tone"]),
+    ("Value", &["is", "contains", "bits", "text", "tone"]),
     ("Otherwise", &["text", "tone"]),
     ("Spans", &["name", "start", "end", "key", "include", "tone", "unfinished", "where"]),
     ("Groups", &["name", "of", "by", "where"]),

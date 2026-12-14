@@ -314,13 +314,37 @@ pub fn field_cell(def: &Definition, field: &Field, event: &Event, ctx: &Context)
     };
     let Some(raw) = raw.filter(|r| !r.trim().is_empty()) else { return Cell::default() };
     let mut out = if field.kind == Kind::Sid { ctx.sid(&raw) } else { typed(field.kind, &raw) };
-    if let Some(named) = field.values.iter().find(|n| names_value(n, &out, &raw)).or(field.otherwise.as_ref()) {
+    if field.values.first().is_some_and(|v| v.bits.is_some()) {
+        name_flags(field, &mut out, ctx);
+    } else if let Some(named) = field.values.iter().find(|n| names_value(n, &out, &raw)).or(field.otherwise.as_ref()) {
         if let Some(text) = &named.text {
             out.text = Some(text.text(ctx.translate));
         }
         out.tone = named.tone.or(out.tone);
     }
     out
+}
+
+/// A value that is flags (`Value bits="…"`): the names of the bits it has, in the order the
+/// definition gives them, as a list in the user's language ("Client, Special poll interval"),
+/// with the worst of their tones. A value with none of them (or not a number) is `Otherwise`.
+fn name_flags(field: &Field, out: &mut Cell, ctx: &Context) {
+    let n = out.numeric();
+    let set: Vec<_> = field.values.iter().filter(|v| v.bits.zip(n).is_some_and(|(b, n)| n & b == b)).collect();
+    if set.is_empty() {
+        if let Some(named) = &field.otherwise {
+            if let Some(text) = &named.text {
+                out.text = Some(text.text(ctx.translate));
+            }
+            out.tone = named.tone.or(out.tone);
+        }
+        return;
+    }
+    // "{list}, {item}": a list one more item at a time, as the language writes one.
+    let pattern = (ctx.translate)("visual.list");
+    let texts = set.iter().filter_map(|v| v.text.as_ref()).map(|t| t.text(ctx.translate));
+    out.text = texts.reduce(|list, item| pattern.replace("{list}", &list).replace("{item}", &item)).or(out.text.take());
+    out.tone = set.iter().filter_map(|v| v.tone).max().or(out.tone);
 }
 
 /// The value of any field of an event: one every event has, or a defined one.

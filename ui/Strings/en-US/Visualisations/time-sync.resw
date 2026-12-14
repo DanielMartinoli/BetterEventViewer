@@ -33,6 +33,11 @@
   <data name="step.stopped" xml:space="preserve"><value>Stopped with an error</value></data>
   <data name="step.unsupported" xml:space="preserve"><value>Not supported here</value></data>
   <data name="col.from" xml:space="preserve"><value>Source</value></data>
+  <data name="col.type" xml:space="preserve"><value>Sync type</value><comment>A column: how Windows Time uses a time server, from the flags set with it (NtpServer, or the NTP client policy), such as "Client, Special poll interval".</comment></data>
+  <data name="type.client" xml:space="preserve"><value>Client</value><comment>A time server&apos;s flag 0x8: Windows Time asks it for the time in client mode.</comment></data>
+  <data name="type.symmetric" xml:space="preserve"><value>Symmetric active</value><comment>A time server&apos;s flag 0x4: Windows Time and the server exchange the time in NTP&apos;s symmetric active mode.</comment></data>
+  <data name="type.fallback" xml:space="preserve"><value>Fallback only</value><comment>A time server&apos;s flag 0x2 (UseAsFallbackOnly): used only when the other servers don&apos;t answer.</comment></data>
+  <data name="type.special" xml:space="preserve"><value>Special poll interval</value><comment>A time server&apos;s flag 0x1 (SpecialInterval): asked every SpecialPollInterval seconds, not at the interval Windows Time works out.</comment></data>
   <data name="col.last" xml:space="preserve"><value>Last</value></data>
   <data name="col.problems" xml:space="preserve"><value>Problems</value></data>
   <data name="col.error" xml:space="preserve"><value>Error</value></data>

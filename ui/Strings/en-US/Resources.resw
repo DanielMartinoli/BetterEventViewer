@@ -793,6 +793,7 @@ Change its settings in Properties, then use Retry.</value></data>
   <data name="visual.duration.min" xml:space="preserve"><value>{n} min</value><comment>A duration in minutes.</comment></data>
   <data name="visual.duration.h" xml:space="preserve"><value>{n} h</value><comment>A duration in hours.</comment></data>
   <data name="visual.code" xml:space="preserve"><value>{text} ({code})</value><comment>An error code with Windows' text for it: "Access is denied. (0x5)".</comment></data>
+  <data name="visual.list" xml:space="preserve"><value>{list}, {item}</value><comment>A list of names, made one more item at a time: {list} is the list so far, {item} the next name. For a value whose flags each have a name: "Client, Special poll interval".</comment></data>
   <data name="visual.timeline" xml:space="preserve"><value>Timeline</value><comment>The screen reader name of a visualisation's timeline.</comment></data>
   <data name="visual.timeline.full" xml:space="preserve"><value>The timeline is full: some lanes or bars are left out. Choose a shorter time range to see them.</value></data>
   <data name="visual.bar.unfinished" xml:space="preserve"><value>not finished</value><comment>Said of a bar on a timeline whose end is not in the log.</comment></data>

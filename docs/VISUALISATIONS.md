@@ -280,6 +280,20 @@ several separated by commas (for values that are lists or sentences:
 show for it; `tone` is its tone. At least one of `text` and `tone` is needed. The first
 `Value` that matches is used.
 
+For a value that is flags, `bits` is a number of one or more bits, each `Value` naming one
+(`bits="0x8"`). Every `Value` whose bits the value has is used: their texts as a list, in the
+order the definition gives them, in the user's language ("Client, Special poll interval"
+for `0x9` with `bits="0x8"` and `bits="0x1"`), with the worst of their tones. A value with
+none of them gets `Otherwise`. A field's `Value`s use `bits` all of them, or none.
+
+```xml
+<Field name="Type" data="TimeSource" pick="*,,{} (*" as="hex">
+  <Value bits="0x8" text="$(type.client)" />
+  <Value bits="0x2" text="$(type.fallback)" />
+  <Value bits="0x1" text="$(type.special)" />
+</Field>
+```
+
 ### `Otherwise`
 
 Inside a `Field`, for values no `Value` names: `text`, `tone` or both. An event without the
