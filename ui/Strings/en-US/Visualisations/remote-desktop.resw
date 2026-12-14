@@ -11,7 +11,8 @@
   <data name="sessions" xml:space="preserve"><value>Sessions</value><comment>Times someone signed in to this PC, from sign-in to sign-out.</comment></data>
   <data name="remote" xml:space="preserve"><value>From another PC</value><comment>A tile: sessions from another PC, not at this one.</comment></data>
   <data name="accounts" xml:space="preserve"><value>Accounts</value></data>
-  <data name="addresses" xml:space="preserve"><value>Addresses</value><comment>The network addresses sessions came from.</comment></data>
+  <data name="addresses" xml:space="preserve"><value>Addresses</value><comment>The network addresses sessions came from, and this PC itself.</comment></data>
+  <data name="address.local" xml:space="preserve"><value>This PC</value><comment>Where a session came from: someone at this PC itself, not from another one.</comment></data>
   <data name="reason.none" xml:space="preserve"><value>No reason given</value><comment>Why a Remote Desktop session was disconnected.</comment></data>
   <data name="reason.app" xml:space="preserve"><value>By a program or an administrator</value></data>
   <data name="reason.app.signout" xml:space="preserve"><value>Signed out by a program</value></data>

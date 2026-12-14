@@ -1,7 +1,7 @@
 <!-- Microsoft Entra: the errors Windows logs when it signs in to Microsoft Entra ID (formerly
      Azure AD) or gets a token for an app: why single sign-on, Outlook, Teams or a Microsoft 365
      app keeps asking for a password, or why a joined PC can't sign in. Grouped by the error,
-     with Entra ID's own code (AADSTS50076 and the like) when it gave one. See
+     with Entra ID's own code (50076 for AADSTS50076, and the like) when it gave one. See
      docs/VISUALISATIONS.md for the format. -->
 <Visualisation name="$(name)">
   <AppliesTo channel="Microsoft-Windows-AAD/Operational" />
@@ -20,9 +20,12 @@
   <Field name="Error" data="Result" ids="1084,1091,1093,1103-1105,1202,1230,1250-1253" as="hresult" />
   <Field name="Error" data="Status" ids="1085-1087,1089,1094,1116-1118,1124,1131,1133,1155,1159-1165,1212,1244,1245" as="ntstatus" />
   <Field name="Error" data="value" ids="1025" as="number" />
-  <!-- Entra ID's own code, at the start of its description. -->
-  <Field name="Code" data="AdditionalInformation" ids="1097,1098,1100,1101,1111,1112" pick="* Description: {}: *" />
-  <Field name="Code" data="ErrorDescription" ids="1081-1083,1088,1090,1250-1253" pick="{}: *" />
+  <!-- Entra ID's own code, at the start of its description ("AADSTS50076: Due to…"): its
+       number, as Entra ID's sign-in logs show it. A description that isn't Entra ID's (an
+       error of Windows' own: "The server or proxy was not found.", then other lines) has no
+       code. -->
+  <Field name="Code" data="AdditionalInformation" ids="1097,1098,1100,1101,1111,1112" pick="* Description: AADSTS{}: *" />
+  <Field name="Code" data="ErrorDescription" ids="1081-1083,1088,1090,1250-1253" pick="AADSTS{}: *" />
   <Field name="Message" data="ErrorMessage" ids="1097,1098,1100,1101,1111,1112,1202" />
   <Field name="Message" data="ErrorDescription" ids="1081-1083,1088,1090,1250-1253" />
   <Field name="Detail" data="AdditionalInformation" ids="1097,1098,1100,1101,1111,1112" />

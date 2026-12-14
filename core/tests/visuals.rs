@@ -853,12 +853,12 @@ fn microsoft_entra() {
 
     // The same error three times is one row, with Entra ID's own code.
     let mfa = &errors.rows[0];
-    assert_eq!((number(mfa, 2), mfa.cells[1].key().as_str()), (3, "AADSTS50076"));
+    assert_eq!((number(mfa, 2), mfa.cells[1].key().as_str()), (3, "50076"));
     // A code Windows has no text for (Entra ID's own) is its number alone.
     assert_eq!((mfa.cells[0].numeric(), mfa.cells[0].text.as_deref()), (Some(0xCAA2_000C), None));
     assert!(has(mfa, 1, "[step.token]"));
     // A refusal, by its OAuth error, with the code from its description.
-    assert_eq!(row(errors, "invalid_grant").cells[1].key(), "AADSTS700082");
+    assert_eq!(row(errors, "invalid_grant").cells[1].key(), "700082");
 }
 #[test]
 fn windows_laps() {
@@ -974,11 +974,12 @@ fn time_sync() {
     assert_eq!(tile(&m, "[changes]"), changes.rows.len() as u64);
     assert_eq!(tile(&m, "[too.big]"), 1);
 
-    // A server that stopped answering, by the name Windows Time gives it in either event.
-    let company = row(sources, "ntp.sample.test,0x8");
+    // A server that stopped answering, by its name in either event, without the flags
+    // Windows Time writes after it (",0x8").
+    let company = row(sources, "ntp.sample.test");
     assert_eq!((text(company, 1), number(company, 2)), ("[step.gave.up]", 2));
     // The change too big to make, under the source it came from.
-    assert!(has(row(sources, "time.windows.com,0x9"), 1, "[step.too.big]"));
+    assert!(has(row(sources, "time.windows.com"), 1, "[step.too.big]"));
     // The clock set back two minutes, by what and why; the time zone changed.
     assert!(changes.rows.iter().any(|r| r.cells[3].value == Value::Duration(-120_000 * 10_000)
         && text(r, 4) == "[reason.app]"

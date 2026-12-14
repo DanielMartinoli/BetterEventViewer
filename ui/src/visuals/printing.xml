@@ -7,12 +7,12 @@
   <AppliesTo channel="Microsoft-Windows-PrintService/Admin" />
   <AppliesTo channel="Microsoft-Windows-PrintService/Operational" />
 
-  <!-- Admin: 315 a printer couldn't be shared, 372 a document failed to print, 600 and 601 a
-       driver couldn't be installed, 808 a plug-in couldn't load. Operational: 300 a printer
+  <!-- Admin: 315 a printer couldn't be shared, 372 a document failed to print, 215, 600 and
+       601 a driver couldn't be installed, 808 a plug-in couldn't load. Operational: 300 a printer
        added, 301 deleted, 306 its settings changed, 307 a document printed, 310 a document
        deleted, 316 a driver added or updated. Left out: the steps of each print job (800 and
        up), many for every document. -->
-  <Events ids="300,301,306,307,310,315,316,372,600,601,808" last="30d" />
+  <Events ids="215,300,301,306,307,310,315,316,372,600,601,808" last="30d" />
 
   <!-- The spooler's data has no useful names: Param1, Param2… under UserData, in the order
        of each event's message. -->
@@ -32,10 +32,12 @@
   <Field name="Pages" path="UserData/*/Param8" ids="307" as="number" />
   <Field name="Driver" path="UserData/*/Param1" ids="316" />
   <Field name="Driver" path="UserData/*/Driver" ids="600,601" />
+  <Field name="Driver" path="UserData/*/DriverName" ids="215" />
   <Field name="Plugin" path="UserData/*/PluginDllName" ids="808" />
   <Field name="Error" path="UserData/*/Param10" ids="372" as="win32" />
   <Field name="Error" path="UserData/*/Param1" ids="315" as="win32" />
   <Field name="Error" path="UserData/*/Error" ids="600,601" as="hresult" />
+  <Field name="Error" path="UserData/*/HResult" ids="215" as="hresult" />
   <Field name="Error" path="UserData/*/ErrorCode" ids="808" as="win32" />
   <Field name="Step" of="EventID">
     <Value is="300" text="$(step.added)" />
@@ -46,7 +48,7 @@
     <Value is="316" text="$(step.driver)" />
     <Value is="315" text="$(step.share.failed)" tone="bad" />
     <Value is="372" text="$(step.print.failed)" tone="bad" />
-    <Value is="600, 601" text="$(step.driver.failed)" tone="bad" />
+    <Value is="215, 600, 601" text="$(step.driver.failed)" tone="bad" />
     <Value is="808" text="$(step.plugin.failed)" tone="bad" />
   </Field>
 
@@ -83,9 +85,10 @@
         <Column field="Error" />
       </Row>
     </Table>
-    <!-- What failed that belongs to no printer, or to every one: drivers and plug-ins. -->
+    <!-- Everything that failed (the Admin log's errors), with what belongs to no printer, or
+         to every one: drivers and plug-ins. -->
     <Section label="$(section.failures)" />
-    <Table of="events" where="EventID >= 315 and EventID != 316" sort="Time desc">
+    <Table of="events" where="Level >= 1 and Level &lt;= 2" sort="Time desc">
       <Column field="Time" label="$(col.when)" />
       <Column field="Step" label="$(col.what)" />
       <Column field="Printer" label="$(col.printer)" />

@@ -1,6 +1,6 @@
 <!-- Remote Desktop: the Local Session Manager's log of sessions on this PC: who signed in,
      from where, when they disconnected and came back, and when they signed out. Sessions at
-     the PC itself are here too, from the address LOCAL. See docs/VISUALISATIONS.md for the
+     the PC itself are here too, from the address LOCAL (shown as This PC). See docs/VISUALISATIONS.md for the
      format. -->
 <Visualisation name="$(name)">
   <AppliesTo channel="Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" />
@@ -15,7 +15,9 @@
   <Field name="Session" path="UserData/*/SessionID" ids="21-25" as="number" />
   <Field name="Session" path="UserData/*/TargetSession" ids="39" as="number" />
   <Field name="Session" path="UserData/*/Session" ids="40" as="number" />
-  <Field name="Address" path="UserData/*/Address" ids="21,22,24,25" />
+  <Field name="Address" path="UserData/*/Address" ids="21,22,24,25">
+    <Value is="LOCAL" text="$(address.local)" />
+  </Field>
   <Field name="By" path="UserData/*/Source" ids="39" as="number" />
   <!-- Why a session was disconnected, as Remote Desktop's own codes say. -->
   <Field name="Reason" path="UserData/*/Reason" ids="40" as="number">
@@ -57,7 +59,8 @@
       <Tile label="$(sessions)" icon="remote" count="Sessions" />
       <Tile label="$(remote)" icon="network" count="Sessions" where="Address >= 0 and Address != LOCAL" />
       <Tile label="$(accounts)" icon="person" count="Accounts" />
-      <Tile label="$(addresses)" icon="globe" count="Sessions" distinct="Address" where="Address >= 0 and Address != LOCAL" />
+      <!-- Where sessions came from, this PC too, as an account's Addresses counts them. -->
+      <Tile label="$(addresses)" icon="globe" count="Sessions" distinct="Address" where="Address >= 0" />
     </Tiles>
     <Timeline of="Sessions" lane="Account" label="Address" />
     <Section label="$(sessions)" />

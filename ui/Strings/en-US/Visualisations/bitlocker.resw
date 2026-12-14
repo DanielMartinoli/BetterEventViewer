@@ -37,7 +37,9 @@
   <data name="step.erased" xml:space="preserve"><value>Erased</value></data>
   <data name="step.software" xml:space="preserve"><value>Using software encryption</value></data>
   <data name="step.metadata.failed" xml:space="preserve"><value>Couldn&apos;t save its settings</value></data>
+  <data name="step.metadata" xml:space="preserve"><value>Settings saved</value><comment>BitLocker saved a change to its settings on the drive.</comment></data>
   <data name="step.reseal.failed" xml:space="preserve"><value>Couldn&apos;t update the TPM</value><comment>BitLocker couldn&apos;t seal the drive&apos;s key to the TPM after a boot change.</comment></data>
+  <data name="step.resealed" xml:space="preserve"><value>TPM updated</value><comment>BitLocker sealed the drive&apos;s key to the TPM again, for the PC&apos;s new boot settings (after a firmware or boot update): routine.</comment></data>
   <data name="step.resume.failed" xml:space="preserve"><value>Couldn&apos;t resume protection</value></data>
   <data name="step.automatic.failed" xml:space="preserve"><value>Automatic encryption failed</value></data>
   <data name="step.rotation" xml:space="preserve"><value>Recovery password rotation started</value></data>

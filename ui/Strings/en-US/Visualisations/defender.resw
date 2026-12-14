@@ -38,7 +38,8 @@
   <data name="col.when" xml:space="preserve"><value>When</value></data>
   <data name="col.what" xml:space="preserve"><value>What</value></data>
   <data name="col.setting" xml:space="preserve"><value>Setting</value></data>
-  <data name="col.was" xml:space="preserve"><value>Was</value></data>
+  <data name="col.now" xml:space="preserve"><value>Now</value><comment>A column: what a setting was changed to.</comment></data>
+  <data name="col.was" xml:space="preserve"><value>Was</value><comment>A column: what a setting was before it was changed.</comment></data>
   <data name="col.scan" xml:space="preserve"><value>Scan</value></data>
   <data name="col.result" xml:space="preserve"><value>Result</value></data>
   <data name="col.took" xml:space="preserve"><value>Took</value></data>

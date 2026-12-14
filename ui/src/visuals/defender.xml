@@ -33,11 +33,15 @@
   <Field name="ScanAccount" data="User" ids="1000-1002,1005" />
   <Field name="Stopped" data="Stop Reason" ids="1002" />
   <Field name="Version" data="Current security intelligence Version, Current Engine Version, Security intelligence Attempted" ids="2000-2004" />
-  <!-- A setting: its registry value and new data, "…\Real-Time Protection\DisableRealtimeMonitoring = 0x1". -->
-  <Field name="Setting" data="New Value" ids="5007" />
+  <!-- A setting: its registry value and data, before and after,
+       "HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DisableRealtimeMonitoring = 0x1"
+       (under Policies\Microsoft\Windows Defender when a policy set it): the setting is what
+       follows "Windows Defender\", and its data what follows " = ". -->
+  <Field name="Setting" data="New Value, Old Value" ids="5007" pick="*\Windows Defender\{} = *, {} = *, {}" />
   <Field name="Setting" data="Feature Name" ids="5004" />
   <Field name="Setting" data="Value" ids="5013" />
-  <Field name="Was" data="Old Value" ids="5007" />
+  <Field name="Now" data="New Value" ids="5007" pick="* = {}" />
+  <Field name="Was" data="Old Value" ids="5007" pick="* = {}" />
   <Field name="Step" of="EventID">
     <Value is="1116" text="$(step.found)" tone="warning" />
     <Value is="1117" text="$(step.dealt)" tone="good" />
@@ -99,6 +103,7 @@
       <Column field="Time" label="$(col.when)" />
       <Column field="Step" label="$(col.what)" />
       <Column field="Setting" label="$(col.setting)" />
+      <Column field="Now" label="$(col.now)" />
       <Column field="Was" label="$(col.was)" />
     </Table>
     <Section label="$(scans)" />

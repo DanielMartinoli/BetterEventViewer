@@ -28,7 +28,7 @@
   <data name="step.details" xml:space="preserve"><value>Token request details</value></data>
   <data name="step.other" xml:space="preserve"><value>Other</value></data>
   <data name="col.error" xml:space="preserve"><value>Error</value></data>
-  <data name="col.code" xml:space="preserve"><value>Entra code</value><comment>Microsoft Entra ID&apos;s own error code, such as AADSTS50076.</comment></data>
+  <data name="col.code" xml:space="preserve"><value>Entra code</value><comment>Microsoft Entra ID&apos;s own error code, its number (50076 for AADSTS50076), as Entra ID&apos;s sign-in logs show it.</comment></data>
   <data name="col.times" xml:space="preserve"><value>Times</value></data>
   <data name="col.what" xml:space="preserve"><value>What</value></data>
   <data name="col.text" xml:space="preserve"><value>Message</value></data>

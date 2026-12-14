@@ -14,12 +14,13 @@
        (Kernel-General 1): the clock set to a new time, with the old one and what set it. -->
   <Events providers="Microsoft-Windows-Time-Service, Microsoft-Windows-Kernel-General" ids="1,14,15,24,29,34-38,46,47,50-53,129-138,158" last="30d" />
 
-  <!-- The source as Windows Time names it: a server with its flags (time.windows.com,0x9), a
-       domain controller, or a clock (Local CMOS Clock, VM IC Time Synchronization Provider). -->
-  <Field name="Source" data="TimeSource" ids="34,35,37,38" pick="{} (*, {}" />
-  <Field name="Source" data="DomainPeer" ids="24,130-132,134,135,138" />
-  <Field name="Source" data="ManualPeer" ids="47,137" />
-  <Field name="Source" data="Peer" ids="51,53" />
+  <!-- The source as Windows Time names it: a server (time.windows.com,0x9 without its flags,
+       ",0x9", and its address in brackets), a domain controller, or a clock (Local CMOS Clock,
+       VM IC Time Synchronization Provider). -->
+  <Field name="Source" data="TimeSource" ids="34,35,37,38" pick="{},,0x* (*, {} (*, {},,0x*, {}" />
+  <Field name="Source" data="DomainPeer" ids="24,130-132,134,135,138" pick="{},,0x*, {}" />
+  <Field name="Source" data="ManualPeer" ids="47,137" pick="{},,0x*, {}" />
+  <Field name="Source" data="Peer" ids="51,53" pick="{},,0x*, {}" />
   <Field name="Error" data="ErrorMessage" ids="1,15,24,46,47,129-136" />
   <Field name="Change" data="SystemTimeChangeSeconds" ids="34" as="number" />
   <Field name="Change" data="TimeOffsetSeconds" ids="52" as="number" />
