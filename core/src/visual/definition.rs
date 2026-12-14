@@ -337,6 +337,22 @@ impl Pattern {
     }
 }
 
+/// A `pick`'s patterns: separated by commas, with a comma in a pattern written twice
+/// (`{},,*` keeps `time.windows.com` of `time.windows.com,0x9`).
+fn pick_patterns(text: &str) -> Vec<String> {
+    let (mut all, mut one) = (Vec::new(), String::new());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == ',' && chars.next_if_eq(&',').is_none() {
+            all.push(std::mem::take(&mut one));
+        } else {
+            one.push(c);
+        }
+    }
+    all.push(one);
+    all
+}
+
 /// Where `text` ends if it is at `from` in `value`: letters match in either case, and a space
 /// matches any run of white space (line breaks too).
 fn text_at(text: &str, value: &str, from: usize) -> Option<usize> {
@@ -891,8 +907,8 @@ impl Reader<'_> {
         }
         let mut pick = Vec::new();
         if let Some(text) = e.attr("pick") {
-            for p in text.split(',') {
-                match Pattern::read(p) {
+            for p in pick_patterns(text) {
+                match Pattern::read(&p) {
                     Some(p) => pick.push(p),
                     None => {
                         let p = p.trim();

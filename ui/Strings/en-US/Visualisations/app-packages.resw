@@ -21,6 +21,23 @@
   <data name="op.preregister" xml:space="preserve"><value>Pre-register</value></data>
   <data name="op.registeruser" xml:space="preserve"><value>Register for a user</value></data>
   <data name="op.provision" xml:space="preserve"><value>Provision</value><comment>Make a package install for every new user.</comment></data>
+  <data name="op.update" xml:space="preserve"><value>Update</value></data>
+  <data name="op.repair" xml:space="preserve"><value>Repair</value><comment>Fix a package whose files are damaged or missing.</comment></data>
+  <data name="op.delete.files" xml:space="preserve"><value>Delete its files</value><comment>Delete all of a package's files from the PC.</comment></data>
+  <data name="op.stage.data" xml:space="preserve"><value>Stage user data</value><comment>Copy a package's data for a user to the PC.</comment></data>
+  <data name="op.move" xml:space="preserve"><value>Move</value><comment>Move a package to another drive.</comment></data>
+  <data name="op.volume" xml:space="preserve"><value>Change app storage</value><comment>Add, remove or change the drives (volumes) packages are kept on, or bring them online or offline.</comment></data>
+  <data name="op.tiles" xml:space="preserve"><value>Make preview tiles</value><comment>Make the Start menu tiles shown for a package before it is installed.</comment></data>
+  <data name="op.reset.data" xml:space="preserve"><value>Reset app data</value><comment>Delete an app's data, as Settings > Apps > Reset does.</comment></data>
+  <data name="op.resume" xml:space="preserve"><value>Resume</value><comment>Carry on with a deployment that was paused.</comment></data>
+  <data name="op.add.appinstaller" xml:space="preserve"><value>Add with App Installer</value><comment>Add a package from an .appinstaller file.</comment></data>
+  <data name="op.update.appinstaller" xml:space="preserve"><value>Update with App Installer</value><comment>Update a package as its .appinstaller file says, as winget does.</comment></data>
+  <data name="op.deprovision" xml:space="preserve"><value>Deprovision</value><comment>Stop a package installing for every new user.</comment></data>
+  <data name="op.stage.appinstaller" xml:space="preserve"><value>Stage with App Installer</value><comment>Copy a package to the PC from an .appinstaller file, for any user to have.</comment></data>
+  <data name="op.reset" xml:space="preserve"><value>Reset</value><comment>Put a package back as it was installed.</comment></data>
+  <data name="op.container" xml:space="preserve"><value>Change a shared package container</value><comment>Add, remove, move, reset or provision a container of packages that share their data.</comment></data>
+  <data name="op.sysprep" xml:space="preserve"><value>Prepare for Sysprep</value><comment>Get packages ready for the PC to be generalized with Sysprep. Sysprep is a Windows tool's name.</comment></data>
+  <data name="op.firewall" xml:space="preserve"><value>Add firewall rules</value><comment>Add the firewall rules of packages that were put off until later.</comment></data>
   <data name="by.mdm" xml:space="preserve"><value>Device management</value><comment>Who asked for a deployment: a management service such as Intune.</comment></data>
   <data name="by.update" xml:space="preserve"><value>Windows Update</value></data>
   <data name="by.store" xml:space="preserve"><value>Microsoft Store</value></data>
