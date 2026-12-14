@@ -356,12 +356,13 @@ impl Main {
             }
             Value::Size(n) => strings::size((*n).max(0) as u64),
         };
-        match &c.text {
+        let shown = match &c.text {
             // An error code keeps its number beside Windows' text for it.
             Some(text) if c.hex && !value.is_empty() => tr!("visual.code", text = text, code = value),
             Some(text) => text.clone(),
             None => value,
-        }
+        };
+        one_line(&shown)
     }
 
     /// Forgets the open view's visualisations: another view is being opened, or none.
@@ -2012,9 +2013,27 @@ fn axis_top(max: i64) -> i64 {
     [1, 2, 3, 4, 5, 6, 8, 10].iter().map(|step| step * power).find(|top| *top >= max).unwrap_or(10 * power)
 }
 
+/// A value on one line: a cell, a tile or a bar has room for one, and some values have several
+/// (a script, an error's explanation). Its lines are joined with a space, without their
+/// indentation; the preview pane shows the event as it is.
+fn one_line(s: &str) -> String {
+    if !s.contains(['\n', '\r']) {
+        return s.to_string();
+    }
+    s.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::axis_top;
+    use super::{axis_top, one_line};
+
+    #[test]
+    fn a_value_of_several_lines_is_shown_on_one() {
+        assert_eq!(one_line("Get-Service -Name Spooler"), "Get-Service -Name Spooler");
+        assert_eq!(one_line(" spaces  stay "), " spaces  stay ");
+        assert_eq!(one_line("<#\r\n    UiTest: drive the app\r\n\r\n    Captures\r\n#>\r\n"), "<# UiTest: drive the app Captures #>");
+        assert_eq!(one_line("The server or proxy was not found.\nTokenEndpoint"), "The server or proxy was not found. TokenEndpoint");
+    }
 
     #[test]
     fn an_axis_ends_at_a_round_value_over_the_tallest_bar() {

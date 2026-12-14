@@ -273,6 +273,7 @@ fn pick_keeps_a_part_of_a_value() {
   <Field name="Name" data="Package" pick="{}_*" />
   <Field name="Version" data="Package" pick="*_{}_*" as="text" />
   <Field name="App" data="Text" pick="Application: {} *" />
+  <Field name="Server" data="Server" pick="{},,0x* (*, {} (*, {},,0x*, {}" />
   <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
 </Visualisation>"#,
     )
@@ -288,9 +289,14 @@ fn pick_keeps_a_part_of_a_value() {
                 ("Text", "Application: sample.exe&#13;&#10;Framework Version: v4.0"),
             ],
         ),
-        event(1, 4, 2, &[("Path", "./device/vendor/config/Camera/x/y")]),
-        event(1, 4, 3, &[("Path", "./A/Others/Thing")]),
-        event(1, 4, 4, &[("Path", "./A/Items/One/Two"), ("Package", "NoUnderscore")]),
+        event(
+            1,
+            4,
+            2,
+            &[("Path", "./device/vendor/config/Camera/x/y"), ("Server", "time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->192.0.2.1:123)")],
+        ),
+        event(1, 4, 3, &[("Path", "./A/Others/Thing"), ("Server", "time.windows.com,0x9")]),
+        event(1, 4, 4, &[("Path", "./A/Items/One/Two"), ("Package", "NoUnderscore"), ("Server", "VM IC Time Provider")]),
         event(1, 4, 5, &[("Path", "./A/Config//Empty")]),
     ];
     let rows = Rows::new(&def, &events, &key);
@@ -312,6 +318,10 @@ fn pick_keeps_a_part_of_a_value() {
     assert_eq!(text(0, "Item"), None);
     assert_eq!(text(3, "Name"), None);
     assert_eq!(text(4, "Area"), None);
+    // A comma written twice is a comma in a pattern; one is between patterns.
+    assert_eq!(text(1, "Server").as_deref(), Some("time.windows.com"));
+    assert_eq!(text(2, "Server").as_deref(), Some("time.windows.com"));
+    assert_eq!(text(3, "Server").as_deref(), Some("VM IC Time Provider"));
     let bad = r#"<Visualisation name="x"><AppliesTo channel="a" /><Field name="A" data="x" pick="*/{}/{}" /></Visualisation>"#;
     assert!(Definition::parse(bad).unwrap_err().message.contains("is not a pattern"));
 }

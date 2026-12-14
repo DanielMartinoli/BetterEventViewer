@@ -210,6 +210,9 @@ A `Value` or `Otherwise` with `text` replaces what is shown (an error code other
 its number beside the text); the value itself is still what
 rows are sorted, compared (`where`) and grouped by.
 
+A value of several lines (a script, an explanation) is shown on one: its lines joined with a
+space, without their indentation. The preview pane shows the event as it is.
+
 ## Elements
 
 ### `Visualisation`
@@ -255,7 +258,9 @@ A named value of an event. `name` is what the rest of the definition calls it.
   in either case, and a space any white space (line breaks too); `*` and `{}` match as little as they can. The first pattern that matches is
   used, and a value none matches is no value. `pick="*/Config/{}/*"` keeps `Camera` of
   `./Device/Vendor/MSFT/Policy/Config/Camera/AllowCamera`; `pick="{}_*"` keeps `Sample.App`
-  of `Sample.App_1.2.0.0_neutral__8wekyb3d8bbwe`, and `pick="*_{}_*"` its `1.2.0.0`.
+  of `Sample.App_1.2.0.0_neutral__8wekyb3d8bbwe`, and `pick="*_{}_*"` its `1.2.0.0`. A comma
+  in a pattern is written twice: `pick="{},,*, {}"` keeps `time.windows.com` of
+  `time.windows.com,0x9`, and all of a value with no comma.
 - `ids`: the field exists only for these events. For publishers that reuse a data name with
   a different meaning per event. A field can be defined again with the same `name` for other
   events, when its value is under another data name in those: each definition has `ids`,
