@@ -2,6 +2,7 @@
 //! "call twice to size the buffer" pattern most Evt* property functions use.
 
 use std::fmt;
+use std::sync::OnceLock;
 
 use windows_sys::Win32::Foundation::GetLastError;
 use windows_sys::Win32::System::EventLog::EvtClose;
@@ -49,20 +50,28 @@ pub fn system_message(code: u32) -> String {
     system_text(code).unwrap_or_else(|| crate::text::tf("error.code", &[("code", &code.to_string())]))
 }
 
-/// The system's text for a Win32 error code, when it has some. WinINet's errors (12000 to
-/// 12199: a server that can't be reached, a name that doesn't resolve) are Win32 codes too,
-/// but their text is in wininet.dll, not the system's table.
+/// The system's text for a Win32 error code (or an HRESULT), when it has some. Some codes'
+/// text is in the module that uses them, not the system's table:
+/// - WinINet's errors (12000 to 12199: a server that can't be reached, a name that doesn't
+///   resolve) are Win32 codes, with their text in wininet.dll.
+/// - BITS's own HRESULTs (facility 0x20: 0x8020002E, the connection closed too soon) and the
+///   HTTP statuses it reports as HRESULTs (facility 0x19: 0x80190194, a 404) have theirs in
+///   qmgr.dll, the BITS service. Device management's app downloads use BITS too.
 pub fn system_text(code: u32) -> Option<String> {
+    static WININET: OnceLock<usize> = OnceLock::new();
+    static QMGR: OnceLock<usize> = OnceLock::new();
+    let from = |cell: &'static OnceLock<usize>, name: &str| messages(cell, name).and_then(|m| format_message(code, Some(m)));
     format_message(code, None)
-        .or_else(|| (12000..12200).contains(&code).then(wininet).flatten().and_then(|m| format_message(code, Some(m))))
+        .or_else(|| (12000..12200).contains(&code).then(|| from(&WININET, "wininet.dll")).flatten())
+        .or_else(|| matches!((code >> 16) & 0x1FFF, 0x19 | 0x20).then(|| from(&QMGR, "qmgr.dll")).flatten())
 }
 
-/// wininet.dll, loaded once to read its messages (as resources only: no code of it runs).
-fn wininet() -> Option<usize> {
+/// A system module with messages, loaded once to read them (as resources only: no code of it
+/// runs); kept in `cell`.
+fn messages(cell: &'static OnceLock<usize>, name: &str) -> Option<usize> {
     use windows_sys::Win32::System::LibraryLoader::{LOAD_LIBRARY_AS_DATAFILE, LOAD_LIBRARY_AS_IMAGE_RESOURCE, LoadLibraryExW};
-    static MODULE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    let m = *MODULE.get_or_init(|| unsafe {
-        LoadLibraryExW(wz("wininet.dll").as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) as usize
+    let m = *cell.get_or_init(|| unsafe {
+        LoadLibraryExW(wz(name).as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) as usize
     });
     (m != 0).then_some(m)
 }
@@ -407,4 +416,23 @@ pub fn string_call(mut f: impl FnMut(u32, *mut u16, *mut u32) -> i32) -> Result<
         return Err(Error::last());
     }
     Ok(from_wide(&buf))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::system_text;
+
+    #[test]
+    fn codes_have_text_from_the_module_that_uses_them() {
+        // The system's table; WinINet's (12029, a server that can't be reached).
+        assert!(system_text(5).is_some() && system_text(12029).is_some());
+        // BITS's own (a connection closed too soon; files deleted as incomplete, a success
+        // code) and an HTTP status it reports (404), from qmgr.dll.
+        for code in [0x8020_002E, 0x0020_0017, 0x8019_0194] {
+            assert!(system_text(code).is_some_and(|t| !t.is_empty()), "{code:#010X} has text");
+        }
+        assert!(system_text(0x8019_0194).is_some_and(|t| t.contains("404")));
+        // A code in those facilities that no one has text for.
+        assert_eq!(system_text(0x8020_FFFF), None);
+    }
 }

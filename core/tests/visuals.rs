@@ -237,7 +237,9 @@ fn device_management() {
     // A download that fails is retried, ten times in all.
     let download = row(apps, "{C3D4E5F6-0718-4293-A4B5-C6D7E8F90A1B}");
     assert_eq!((text(download, 2), number(download, 4)), ("[step.download.failed]", 10));
-    assert_eq!(download.children[0].cells[2].numeric(), Some(0x8019_0194));
+    // A 404 from BITS, which downloads the app: its text is from BITS (qmgr.dll).
+    let tried = &download.children[0].cells[2];
+    assert!(tried.numeric() == Some(0x8019_0194) && tried.text.as_deref().is_some_and(|t| t.contains("404")));
     let old = row(apps, "{D4E5F607-1829-43A4-B5C6-D7E8F90A1B2C}");
     assert!(text(old, 2) == "[step.uninstalled]" && has(old, 1, "[step.installed]"));
     let msix = row(apps, "Sample.NotValid_8wekyb3d8bbwe");
@@ -1020,6 +1022,8 @@ fn bits_transfers() {
         (last.tone, first.tone, first.cells[1].numeric(), text(first, 2)),
         (Tone::Good, Tone::Bad, Some(0x8019_0194), "[step.cancelled]")
     );
+    // BITS's own text for the 404, from qmgr.dll.
+    assert!(first.cells[1].text.as_deref().is_some_and(|t| t.contains("404")));
     assert!(has(first, 1, "[step.failed]") && first.children.iter().any(|e| e.cells[3].key().ends_with("/agent-7.2.msi")));
     // A server that isn't there: WinINet's error, with its text.
     let sync = row(names, "Sample Policy Sync");

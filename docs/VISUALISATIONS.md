@@ -201,7 +201,7 @@ user's language and formats.
 | `time` | An ISO 8601 time | A date and time |
 | `duration` | Milliseconds | ms, s, min or h, whichever fits |
 | `size` | Bytes | Bytes, KB, MB… |
-| `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it (WinINet's for its network errors, 12000 to 12199) and the code; the code alone when Windows has no text for it; 0 as `0` |
+| `win32`, `hresult`, `ntstatus` | An error code | Windows' text for it (WinINet's for its network errors, 12000 to 12199; BITS's for its own codes, `0x8020…`, and the HTTP statuses it reports, `0x8019…`) and the code; the code alone when Windows has no text for it; 0 as `0` |
 | `sid` | A SID (`S-1-5-18`) | The account's name; the SID itself when it has no account here |
 | `guid` | Text | As it is |
 | `ipv4` | A number holding an IPv4 address, its first byte lowest (as DHCP logs one) | The address; an address written as text, as it is |
