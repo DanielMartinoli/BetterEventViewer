@@ -191,6 +191,97 @@ fn device_policy_syncs() {
     assert_eq!((line.start, line.end), (bars[0].start, bars[2].start));
 }
 
+#[test]
+fn device_management() {
+    let m = model("device-management");
+    let [policies, apps, commands] = tables(&m)[..] else { panic!("three tables") };
+    assert_eq!(tile(&m, "[policies]"), policies.rows.len() as u64);
+    assert_eq!(tile(&m, "[apps]"), apps.rows.len() as u64);
+    assert_eq!((tile(&m, "[policies.failed]"), tile(&m, "[apps.failed]"), tile(&m, "[commands.failed]")), (1, 3, 2));
+
+    // The camera policy: set to 0, then 1, then refused 7. Failures first; its value is the
+    // last one set, and what was done to it opens under it, newest first.
+    let camera = &policies.rows[0];
+    assert_eq!((camera.cells[0].key().as_str(), camera.cells[1].key().as_str()), ("AllowCamera", "Camera"));
+    assert_eq!((camera.tone, camera.cells[2].value.clone(), text(camera, 3)), (Tone::Bad, Value::Number(1), "[step.set.failed]"));
+    assert_eq!((number(camera, 5), text(camera, 6)), (1, "[for.device]"));
+    let refused = &camera.children[0];
+    assert_eq!(
+        (refused.tone, refused.cells[2].value.clone(), refused.cells[3].numeric()),
+        (Tone::Bad, Value::Number(7), Some(0x8600_0011))
+    );
+    assert_eq!(camera.children.len(), 3);
+    assert!(refused.cells[4].key().len() == 36, "the enrollment that asked");
+    // A text value; a policy removed is not set.
+    assert_eq!(row(policies, "ConfigureTimeZone").cells[2].value, Value::Text("Pacific Standard Time".into()));
+    let removed = row(policies, "AllowCortana");
+    assert_eq!((text(removed, 2), text(removed, 3)), ("[value.none]", "[step.deleted]"));
+    assert_eq!(row(policies, "AllowClipboardHistory").tone, Tone::Info);
+
+    // MSI apps by product code (real installs, through local management); an MSIX app a
+    // command failed for, by the package family in the command's URI.
+    let installed = row(apps, "{6A1F3C2E-1B4D-4E7A-9C0B-1D2E3F405161}");
+    assert_eq!(
+        (installed.tone, text(installed, 1), text(installed, 2), text(installed, 5)),
+        (Tone::Info, "MSI", "[step.installed]", "[for.device]")
+    );
+    assert!(has(installed, 1, "[step.downloaded]") && has(installed, 1, "[step.added]"));
+    let failed = row(apps, "{2B7C9D1E-3F4A-4B5C-8D6E-7F8091A2B3C4}");
+    assert_eq!((failed.tone, text(failed, 2)), (Tone::Bad, "[step.install.failed]"));
+    assert_eq!(text(failed, 5), "[for.device]");
+    let install = &failed.children[0];
+    assert_eq!(install.cells[2].numeric(), Some(1603), "as Windows logs it: the Win32 code, not an HRESULT");
+    assert!(install.cells[3].key().contains("msiexec.exe\" /l*v") && install.cells[4].key().ends_with(".log"));
+    // A download that fails is retried, ten times in all.
+    let download = row(apps, "{C3D4E5F6-0718-4293-A4B5-C6D7E8F90A1B}");
+    assert_eq!((text(download, 2), number(download, 4)), ("[step.download.failed]", 10));
+    assert_eq!(download.children[0].cells[2].numeric(), Some(0x8019_0194));
+    let old = row(apps, "{D4E5F607-1829-43A4-B5C6-D7E8F90A1B2C}");
+    assert!(text(old, 2) == "[step.uninstalled]" && has(old, 1, "[step.installed]"));
+    let msix = row(apps, "Sample.NotValid_8wekyb3d8bbwe");
+    assert_eq!((msix.tone, text(msix, 1), text(msix, 2)), (Tone::Bad, "MSIX", "[step.command.failed]"));
+
+    // Failed commands by CSP, each with its URI.
+    assert_eq!(commands.rows.len(), 2);
+    assert!(row(commands, "Policy").children[0].cells[1].key().ends_with("/Policy/Config/Camera/AllowCamera"));
+    assert_eq!(row(commands, "EnterpriseModernAppManagement").children[0].cells[2].numeric(), Some(0x8007_0057));
+}
+
+#[test]
+fn app_packages() {
+    let m = model("app-packages");
+    let [packages, deployments] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[packages]"), packages.rows.len() as u64);
+    assert_eq!(tile(&m, "[deployments]"), deployments.rows.len() as u64);
+    assert_eq!((tile(&m, "[failed]"), tile(&m, "[by.mdm.tile]")), (2, 3));
+
+    // Failures first: the package nothing trusts, which device management and then the user
+    // tried to install. A failed deployment opens to why.
+    let untrusted = &packages.rows[0];
+    assert_eq!((untrusted.cells[0].key().as_str(), untrusted.tone, number(untrusted, 5)), ("Sample.Untrusted", Tone::Bad, 2));
+    let tries = &untrusted.children;
+    assert!(tries.iter().all(|d| d.tone == Tone::Bad && d.cells[3].numeric() == Some(0x800B_0109)));
+    assert!(tries.iter().any(|d| text(d, 4) == "[by.mdm]") && tries.iter().any(|d| d.cells[4].key() == "powershell.exe"));
+    assert!(tries.iter().all(|d| has(d, 1, "[step.noopen]") && has(d, 1, "[step.nosession]")));
+
+    // A package device management installed, and updated: staged for the device, then
+    // registered for the user when Windows saw it.
+    let notes = row(packages, "Sample.Notes");
+    assert_eq!((notes.tone, notes.cells[1].key().as_str()), (Tone::Good, "1.1.0.0"));
+    let mut staged: Vec<String> = notes.children.iter().filter(|d| text(d, 1) == "[op.stage]").map(|d| d.cells[2].key()).collect();
+    staged.sort();
+    assert_eq!(staged, ["1.0.0.0", "1.1.0.0"]);
+    assert!(notes.children.iter().filter(|d| text(d, 1) == "[op.stage]").all(|d| text(d, 4) == "[by.mdm]"));
+    assert!(notes.children.iter().any(|d| text(d, 1) == "[op.registeruser]" && text(d, 4) == "[by.signin]"));
+    // One the user added and removed: its last deployment is the removal.
+    let tools = row(packages, "Sample.Tools");
+    assert_eq!((text(tools, 2), text(tools, 3), tools.cells[6].key().as_str()), ("[op.remove]", "[result.ok]", "powershell.exe"));
+
+    // Every deployment, newest first, with how long it took.
+    assert!(deployments.rows.windows(2).all(|w| w[0].cells[0].numeric() >= w[1].cells[0].numeric()));
+    assert!(deployments.rows.iter().all(|d| !d.cells[7].is_empty()));
+}
+
 fn charts(m: &Model) -> Vec<&visual::ChartModel> {
     m.items.iter().filter_map(|i| if let Item::Chart(c) = i { Some(c) } else { None }).collect()
 }

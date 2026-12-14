@@ -44,8 +44,13 @@ impl std::error::Error for Error {}
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// The system's text for a Win32 error code.
+/// The system's text for a Win32 error code; "Error <code>" when it has none.
 pub fn system_message(code: u32) -> String {
+    system_text(code).unwrap_or_else(|| crate::text::tf("error.code", &[("code", &code.to_string())]))
+}
+
+/// The system's text for a Win32 error code, when it has some.
+pub fn system_text(code: u32) -> Option<String> {
     use windows_sys::Win32::System::Diagnostics::Debug::{FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW};
     let mut buf = [0u16; 1024];
     let n = unsafe {
@@ -61,7 +66,7 @@ pub fn system_message(code: u32) -> String {
     };
     let s = String::from_utf16_lossy(&buf[..n as usize]);
     let s = s.trim_end();
-    if s.is_empty() { crate::text::tf("error.code", &[("code", &code.to_string())]) } else { s.to_string() }
+    (!s.is_empty()).then(|| s.to_string())
 }
 
 /// An owned EVT_HANDLE, closed on drop.

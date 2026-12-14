@@ -119,10 +119,29 @@ pub enum Icon {
     Wifi,
     /// A chain link: connections, attempts to connect.
     Link,
+    /// A shield: protection, threats.
+    Shield,
+    /// A box: app packages, installs.
+    Package,
+    /// A hard drive: drives, storage.
+    Drive,
+    Printer,
+    /// A command prompt: scripts, commands.
+    Terminal,
+    /// A remote control: remote sessions.
+    Remote,
+    /// A keyboard and a phone: devices, hardware.
+    Device,
+    /// A clock with an arrow: time, time syncs.
+    Clock,
+    /// Computers on a network: addresses, shares.
+    Network,
+    /// A fingerprint: identities, credentials.
+    Fingerprint,
 }
 
 impl Icon {
-    pub const NAMES: [(&'static str, Icon); 20] = [
+    pub const NAMES: [(&'static str, Icon); 30] = [
         ("file", Icon::File),
         ("list", Icon::List),
         ("eye", Icon::Eye),
@@ -143,6 +162,16 @@ impl Icon {
         ("ethernet-off", Icon::EthernetOff),
         ("wifi", Icon::Wifi),
         ("link", Icon::Link),
+        ("shield", Icon::Shield),
+        ("package", Icon::Package),
+        ("drive", Icon::Drive),
+        ("printer", Icon::Printer),
+        ("terminal", Icon::Terminal),
+        ("remote", Icon::Remote),
+        ("device", Icon::Device),
+        ("clock", Icon::Clock),
+        ("network", Icon::Network),
+        ("fingerprint", Icon::Fingerprint),
     ];
 
     fn read(s: &str) -> Option<Icon> {
@@ -165,6 +194,8 @@ pub enum Kind {
     Ntstatus,
     Sid,
     Guid,
+    /// An IPv4 address held in a number, its first byte lowest; shown as the address.
+    Ipv4,
 }
 
 impl Kind {
@@ -181,6 +212,7 @@ impl Kind {
             "ntstatus" => Kind::Ntstatus,
             "sid" => Kind::Sid,
             "guid" => Kind::Guid,
+            "ipv4" => Kind::Ipv4,
             _ => return None,
         })
     }
@@ -196,6 +228,8 @@ pub struct Events {
     /// The default range, in milliseconds back from now; None for everything.
     pub last_ms: Option<u64>,
     pub max: usize,
+    /// The fields whose tone is an event's (the worst of them); empty for its level's.
+    pub tone: Vec<String>,
 }
 
 impl Events {
@@ -211,10 +245,12 @@ impl Events {
     }
 }
 
-/// `Value is="…" text="…" tone="…"`, and `Otherwise`.
+/// `Value is="…" text="…" tone="…"` (or `contains="…"`), and `Otherwise`.
 #[derive(Debug, Clone)]
 pub struct Named {
     pub is: Vec<String>,
+    /// Text the value contains, in either case: for values that are lists or sentences.
+    pub contains: Vec<String>,
     pub text: Option<Label>,
     pub tone: Option<Tone>,
 }
@@ -229,10 +265,119 @@ pub struct Field {
     pub path: Vec<String>,
     /// Another field, read when `data` and `path` find nothing (or are not given).
     pub of: Option<String>,
+    /// `pick`: patterns that keep a part of the value read; empty to keep all of it.
+    pub pick: Vec<Pattern>,
     pub ids: Option<IdSet>,
     pub kind: Kind,
     pub values: Vec<Named>,
     pub otherwise: Option<Named>,
+}
+
+/// A part of a `pick` pattern.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Part {
+    /// Text that must be there (letters in either case).
+    Text(String),
+    /// `*`: any text, or none.
+    Any,
+    /// `{}`: the part kept, at least one character.
+    Keep,
+}
+
+/// One pattern of a `pick`: parts that match a whole value, with one `Keep`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pattern(pub Vec<Part>);
+
+impl Pattern {
+    fn read(s: &str) -> Option<Pattern> {
+        let mut parts = Vec::new();
+        let mut rest = s.trim();
+        while !rest.is_empty() {
+            let (part, len) = if rest.starts_with("{}") {
+                (Part::Keep, 2)
+            } else if rest.starts_with('*') {
+                (Part::Any, 1)
+            } else {
+                // Text up to the next * or {; a { that doesn't start {} is text itself.
+                let end = if rest.starts_with('{') { 1 } else { rest.find(['*', '{']).unwrap_or(rest.len()) };
+                (Part::Text(rest[..end].to_string()), end)
+            };
+            match (parts.last_mut(), part) {
+                (Some(Part::Text(t)), Part::Text(more)) => t.push_str(&more),
+                (_, part) => parts.push(part),
+            }
+            rest = &rest[len..];
+        }
+        (parts.iter().filter(|p| **p == Part::Keep).count() == 1).then_some(Pattern(parts))
+    }
+
+    /// The kept part of `value`, if the whole of it matches; each `*` and `{}` matches as
+    /// little as it can.
+    pub fn pick<'v>(&self, value: &'v str) -> Option<&'v str> {
+        fn at(parts: &[Part], value: &str, from: usize, kept: Option<(usize, usize)>) -> Option<(usize, usize)> {
+            let Some((first, rest)) = parts.split_first() else {
+                return if from == value.len() { kept } else { None };
+            };
+            match first {
+                Part::Text(t) => at(rest, value, text_at(t, value, from)?, kept),
+                Part::Any | Part::Keep => {
+                    let least = if *first == Part::Keep { 1 } else { 0 };
+                    let mut ends = value[from..].char_indices().map(|(i, _)| from + i).chain(std::iter::once(value.len()));
+                    ends.find_map(|end| {
+                        if value[from..end].chars().count() < least {
+                            return None;
+                        }
+                        let kept = if *first == Part::Keep { Some((from, end)) } else { kept };
+                        at(rest, value, end, kept)
+                    })
+                }
+            }
+        }
+        at(&self.0, value, 0, None).map(|(start, end)| &value[start..end])
+    }
+}
+
+/// A `pick`'s patterns: separated by commas, with a comma in a pattern written twice
+/// (`{},,*` keeps `time.windows.com` of `time.windows.com,0x9`).
+fn pick_patterns(text: &str) -> Vec<String> {
+    let (mut all, mut one) = (Vec::new(), String::new());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == ',' && chars.next_if_eq(&',').is_none() {
+            all.push(std::mem::take(&mut one));
+        } else {
+            one.push(c);
+        }
+    }
+    all.push(one);
+    all
+}
+
+/// Where `text` ends if it is at `from` in `value`: letters match in either case, and a space
+/// matches any run of white space (line breaks too).
+fn text_at(text: &str, value: &str, from: usize) -> Option<usize> {
+    let mut have = value[from..].char_indices().map(|(i, c)| (from + i, c)).peekable();
+    let mut end = from;
+    let mut want = text.chars().peekable();
+    while let Some(c) = want.next() {
+        if c.is_whitespace() {
+            while want.next_if(|c| c.is_whitespace()).is_some() {}
+            let before = end;
+            while let Some((i, d)) = have.next_if(|(_, d)| d.is_whitespace()) {
+                end = i + d.len_utf8();
+            }
+            if end == before {
+                return None;
+            }
+        } else {
+            let (i, d) = have.next()?;
+            if !d.eq_ignore_ascii_case(&c) {
+                return None;
+            }
+            end = i + d.len_utf8();
+        }
+    }
+    Some(end)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -306,7 +451,8 @@ pub struct Total {
 pub struct Groups {
     pub name: String,
     pub of: String,
-    pub by: String,
+    /// The fields the rows share: one or more.
+    pub by: Vec<String>,
     pub totals: Vec<Total>,
     pub filter: Vec<Cond>,
 }
@@ -426,17 +572,29 @@ impl Definition {
         self.sets.iter().find(|s| s.name() == name)
     }
 
+    /// A field by its name (the first, when it is defined for several sets of events).
     pub fn field(&self, name: &str) -> Option<&Field> {
         self.fields.iter().find(|f| f.name == name)
     }
 
+    /// The field of that name that reads this event: the one whose ids="…" has it.
+    pub fn field_for(&self, name: &str, id: u32) -> Option<(usize, &Field)> {
+        self.fields.iter().enumerate().find(|(_, f)| f.name == name && f.ids.as_ref().is_none_or(|ids| ids.matches(id)))
+    }
+
     /// The fields the rows of a set have.
     pub fn fields_of(&self, set: &str) -> Vec<String> {
-        let event_fields = || SYSTEM_FIELDS.iter().map(|s| s.to_string()).chain(self.fields.iter().map(|f| f.name.clone()));
+        let mut defined: Vec<String> = Vec::new();
+        for f in &self.fields {
+            if !defined.contains(&f.name) {
+                defined.push(f.name.clone());
+            }
+        }
+        let event_fields = || SYSTEM_FIELDS.iter().map(|s| s.to_string()).chain(defined.iter().cloned());
         match self.set(set) {
             None => event_fields().collect(),
             Some(Set::Spans(_)) => SPAN_FIELDS.iter().map(|s| s.to_string()).chain(event_fields()).collect(),
-            Some(Set::Groups(g)) => std::iter::once(g.by.clone()).chain(g.totals.iter().map(|t| t.name.clone())).collect(),
+            Some(Set::Groups(g)) => g.by.iter().cloned().chain(g.totals.iter().map(|t| t.name.clone())).collect(),
         }
     }
 
@@ -570,12 +728,19 @@ impl Reader<'_> {
         let mut def = Definition {
             name: Label::read(self.required(root, "name")?),
             applies: Vec::new(),
-            events: Events { ids: IdSet::default(), providers: Vec::new(), levels: 0, last_ms: None, max: super::DEFAULT_MAX_EVENTS },
+            events: Events {
+                ids: IdSet::default(),
+                providers: Vec::new(),
+                levels: 0,
+                last_ms: None,
+                max: super::DEFAULT_MAX_EVENTS,
+                tone: Vec::new(),
+            },
             fields: Vec::new(),
             sets: Vec::new(),
             page: Vec::new(),
         };
-        let mut seen_events = false;
+        let mut seen_events = None;
         let mut seen_page = false;
         for c in &root.children {
             match c.name.as_str() {
@@ -584,7 +749,7 @@ impl Reader<'_> {
                     def.applies.push(self.required(c, "channel")?.to_string());
                 }
                 "Events" => {
-                    if std::mem::replace(&mut seen_events, true) {
+                    if seen_events.replace(c).is_some() {
                         return self.err(c, "there is more than one <Events>");
                     }
                     def.events = self.events(c)?;
@@ -614,6 +779,10 @@ impl Reader<'_> {
         }
         if !seen_page {
             return self.err(root, "there is no <Page>: the visualisation shows nothing");
+        }
+        // (The fields an event's tone comes from are defined after <Events>.)
+        if let Some(e) = seen_events {
+            self.known(e, &def, EVENTS, &def.events.tone, "tone")?;
         }
         Ok(def)
     }
@@ -659,18 +828,32 @@ impl Reader<'_> {
             levels,
             last_ms,
             max,
+            tone: Self::names(e.attr("tone").unwrap_or_default()),
         })
     }
 
-    fn new_field_name(&self, e: &Element, def: &Definition) -> Res<String> {
+    fn new_field_name(&self, e: &Element) -> Res<String> {
         let name = self.required(e, "name")?;
         if SYSTEM_FIELDS.contains(&name) || SPAN_FIELDS.contains(&name) {
             return self.err(e, format!("\"{name}\" is a field every event or span already has"));
         }
-        if def.field(name).is_some() {
-            return self.err(e, format!("there are two fields named \"{name}\""));
-        }
         Ok(name.to_string())
+    }
+
+    /// A field may be defined again for other events: each with ids="…", none of the same
+    /// event. (Its kind may differ: a setting's value is a number in some events, text in
+    /// others.)
+    fn again(&self, e: &Element, def: &Definition, field: &Field) -> Res<()> {
+        for other in def.fields.iter().filter(|f| f.name == field.name) {
+            let (Some(a), Some(b)) = (&field.ids, &other.ids) else {
+                return self
+                    .err(e, format!("there are two fields named \"{}\" (a field defined again needs ids=\"…\", each time)", field.name));
+            };
+            if let Some(id) = (0..=u16::MAX as u32).find(|&id| a.matches(id) && b.matches(id)) {
+                return self.err(e, format!("the fields named \"{}\" both read event {id}", field.name));
+            }
+        }
+        Ok(())
     }
 
     fn new_set_name(&self, e: &Element, def: &Definition) -> Res<String> {
@@ -683,18 +866,26 @@ impl Reader<'_> {
 
     fn named(&self, e: &Element, otherwise: bool) -> Res<Named> {
         self.check(e, &[])?;
-        let is = if otherwise { Vec::new() } else { Self::names(self.required(e, "is")?) };
+        let (is, contains) = match (otherwise, e.attr("is"), e.attr("contains")) {
+            (true, ..) => (Vec::new(), Vec::new()),
+            (false, Some(is), None) => (Self::names(is), Vec::new()),
+            (false, None, Some(contains)) => (Vec::new(), Self::names(contains)),
+            (false, ..) => return self.err(e, "<Value> needs is=\"…\" or contains=\"…\" (one of them)"),
+        };
+        if !otherwise && is.is_empty() && contains.is_empty() {
+            return self.err(e, "<Value> names no value");
+        }
         let text = e.attr("text").map(Label::read);
         let tone = self.tone(e)?;
         if text.is_none() && tone.is_none() {
             return self.err(e, format!("<{}> gives the value neither a text nor a tone", e.name));
         }
-        Ok(Named { is, text, tone })
+        Ok(Named { is, contains, text, tone })
     }
 
     fn field(&self, e: &Element, def: &Definition) -> Res<Field> {
         self.check(e, &["Value", "Otherwise"])?;
-        let name = self.new_field_name(e, def)?;
+        let name = self.new_field_name(e)?;
         let data = Self::names(e.attr("data").unwrap_or_default());
         let path: Vec<String> = e.attr("path").map(|p| p.split('/').map(str::trim).map(str::to_string).collect()).unwrap_or_default();
         if !data.is_empty() && !path.is_empty() {
@@ -707,12 +898,25 @@ impl Reader<'_> {
         let of = e.attr("of").map(str::to_string);
         if let Some(of) = &of {
             // Only a field above this one, so that fields can't be defined in a circle.
-            if !SYSTEM_FIELDS.contains(&of.as_str()) && def.field(of).is_none() {
+            if *of == name || !SYSTEM_FIELDS.contains(&of.as_str()) && def.field(of).is_none() {
                 return self.err(e, format!("of=\"{of}\" is not a field (one every event has, or one defined above this one)"));
             }
         }
         if data.is_empty() && path.is_empty() && of.is_none() {
             return self.err(e, "a field needs data=\"…\", path=\"…\" or of=\"…\": where its value comes from");
+        }
+        let mut pick = Vec::new();
+        if let Some(text) = e.attr("pick") {
+            for p in pick_patterns(text) {
+                match Pattern::read(&p) {
+                    Some(p) => pick.push(p),
+                    None => {
+                        let p = p.trim();
+                        return self
+                            .err(e, format!("pick: \"{p}\" is not a pattern: text, * for any text, and one {{}} for the part kept"));
+                    }
+                }
+            }
         }
         let kind = match e.attr("as") {
             None => Kind::Text,
@@ -733,7 +937,9 @@ impl Reader<'_> {
                 return self.err(c, "there is more than one <Otherwise>");
             }
         }
-        Ok(Field { name, data, path, of, ids: self.ids(e, "ids")?, kind, values, otherwise })
+        let field = Field { name, data, path, of, pick, ids: self.ids(e, "ids")?, kind, values, otherwise };
+        self.again(e, def, &field)?;
+        Ok(field)
     }
 
     /// Checks that each name is a field of the rows of `set`.
@@ -827,8 +1033,14 @@ impl Reader<'_> {
         self.check(e, &["Count", "First", "Last", "Min", "Max", "Sum", "Distinct"])?;
         let name = self.new_set_name(e, def)?;
         let of = self.set_name(e, def, "of")?.to_string();
-        let by = self.required(e, "by")?.to_string();
-        self.known(e, def, &of, std::slice::from_ref(&by), "by")?;
+        let by = Self::names(self.required(e, "by")?);
+        if by.is_empty() {
+            return self.err(e, "by=\"\" names no field to group by");
+        }
+        self.known(e, def, &of, &by, "by")?;
+        if let Some(twice) = by.iter().enumerate().find_map(|(i, b)| by[..i].contains(b).then_some(b)) {
+            return self.err(e, format!("by names \"{twice}\" twice"));
+        }
         let mut totals: Vec<Total> = Vec::new();
         for c in &e.children {
             let op = match c.name.as_str() {
@@ -842,7 +1054,7 @@ impl Reader<'_> {
             };
             self.check(c, &[])?;
             let total_name = self.required(c, "name")?.to_string();
-            if total_name == by || totals.iter().any(|t| t.name == total_name) {
+            if by.contains(&total_name) || totals.iter().any(|t| t.name == total_name) {
                 return self.err(c, format!("the group already has a field named \"{total_name}\""));
             }
             let field = match op {
@@ -998,9 +1210,9 @@ impl Reader<'_> {
 pub const VOCABULARY: &[(&str, &[&str])] = &[
     ("Visualisation", &["name"]),
     ("AppliesTo", &["channel"]),
-    ("Events", &["ids", "providers", "levels", "last", "max"]),
-    ("Field", &["name", "data", "path", "of", "ids", "as"]),
-    ("Value", &["is", "text", "tone"]),
+    ("Events", &["ids", "providers", "levels", "last", "max", "tone"]),
+    ("Field", &["name", "data", "path", "of", "pick", "ids", "as"]),
+    ("Value", &["is", "contains", "text", "tone"]),
     ("Otherwise", &["text", "tone"]),
     ("Spans", &["name", "start", "end", "key", "include", "tone", "unfinished", "where"]),
     ("Groups", &["name", "of", "by", "where"]),

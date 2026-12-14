@@ -311,6 +311,16 @@ fn icon_glyph(icon: Icon) -> (&'static str, &'static str) {
         Icon::EthernetOff => "\u{E8CD}",
         Icon::Wifi => "\u{E701}",
         Icon::Link => "\u{E71B}",
+        Icon::Shield => "\u{EA18}",
+        Icon::Package => "\u{E7B8}",
+        Icon::Drive => "\u{EDA2}",
+        Icon::Printer => "\u{E749}",
+        Icon::Terminal => "\u{E756}",
+        Icon::Remote => "\u{E8AF}",
+        Icon::Device => "\u{E772}",
+        Icon::Clock => "\u{E823}",
+        Icon::Network => "\u{E968}",
+        Icon::Fingerprint => "\u{E928}",
     };
     (glyph, "AccentTextFillColorPrimaryBrush")
 }
@@ -330,13 +340,15 @@ impl Main {
                 let ms = *ticks as f64 / time::TICKS_PER_MS as f64;
                 // To a tenth, but a whole number without one: "2 s", "2.5 s".
                 let tenth = |n: f64| strings::decimal(n, if (n * 10.0).round() % 10.0 == 0.0 { 0 } else { 1 });
-                if ms < 10.0 {
+                // By its size: a clock set back changes by a negative duration.
+                let size = ms.abs();
+                if size < 10.0 {
                     tr!("visual.duration.ms", n = tenth(ms))
-                } else if ms < 1000.0 {
+                } else if size < 1000.0 {
                     tr!("visual.duration.ms", n = strings::decimal(ms, 0))
-                } else if ms < 60_000.0 {
+                } else if size < 60_000.0 {
                     tr!("visual.duration.s", n = tenth(ms / 1000.0))
-                } else if ms < 3_600_000.0 {
+                } else if size < 3_600_000.0 {
                     tr!("visual.duration.min", n = tenth(ms / 60_000.0))
                 } else {
                     tr!("visual.duration.h", n = tenth(ms / 3_600_000.0))
@@ -344,12 +356,13 @@ impl Main {
             }
             Value::Size(n) => strings::size((*n).max(0) as u64),
         };
-        match &c.text {
+        let shown = match &c.text {
             // An error code keeps its number beside Windows' text for it.
             Some(text) if c.hex && !value.is_empty() => tr!("visual.code", text = text, code = value),
             Some(text) => text.clone(),
             None => value,
-        }
+        };
+        one_line(&shown)
     }
 
     /// Forgets the open view's visualisations: another view is being opened, or none.
@@ -2000,9 +2013,27 @@ fn axis_top(max: i64) -> i64 {
     [1, 2, 3, 4, 5, 6, 8, 10].iter().map(|step| step * power).find(|top| *top >= max).unwrap_or(10 * power)
 }
 
+/// A value on one line: a cell, a tile or a bar has room for one, and some values have several
+/// (a script, an error's explanation). Its lines are joined with a space, without their
+/// indentation; the preview pane shows the event as it is.
+fn one_line(s: &str) -> String {
+    if !s.contains(['\n', '\r']) {
+        return s.to_string();
+    }
+    s.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::axis_top;
+    use super::{axis_top, one_line};
+
+    #[test]
+    fn a_value_of_several_lines_is_shown_on_one() {
+        assert_eq!(one_line("Get-Service -Name Spooler"), "Get-Service -Name Spooler");
+        assert_eq!(one_line(" spaces  stay "), " spaces  stay ");
+        assert_eq!(one_line("<#\r\n    UiTest: drive the app\r\n\r\n    Captures\r\n#>\r\n"), "<# UiTest: drive the app Captures #>");
+        assert_eq!(one_line("The server or proxy was not found.\nTokenEndpoint"), "The server or proxy was not found. TokenEndpoint");
+    }
 
     #[test]
     fn an_axis_ends_at_a_round_value_over_the_tallest_bar() {

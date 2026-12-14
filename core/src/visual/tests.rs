@@ -130,6 +130,261 @@ fn values_get_their_names_and_tones() {
 }
 
 #[test]
+fn values_can_be_named_by_what_they_contain() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="By" data="CallingProcess">
+    <Value is="powershell.exe" text="shell" />
+    <Value contains="EntAppSvc, InstallService" text="service" tone="good" />
+    <Otherwise text="other" />
+  </Field>
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    let events = vec![
+        event(1, 4, 1, &[("CallingProcess", "svchost.exe,EntAppSvc,StateRepository")]),
+        event(1, 4, 2, &[("CallingProcess", "svchost.exe,installservice")]),
+        event(1, 4, 3, &[("CallingProcess", "PowerShell.exe")]),
+        event(1, 4, 4, &[("CallingProcess", "svchost.exe,AppReadiness")]),
+    ];
+    let rows = Rows::new(&def, &events, &key);
+    let named = |i: usize| {
+        let c = rows.cell("events", i, "By");
+        (c.text, c.tone)
+    };
+    // Any of the texts, in either case, anywhere in the value; the value itself is kept.
+    assert_eq!(named(0), (Some("service".into()), Some(Tone::Good)));
+    assert_eq!(named(1), (Some("service".into()), Some(Tone::Good)));
+    assert_eq!(named(2), (Some("shell".into()), None));
+    assert_eq!(named(3), (Some("other".into()), None));
+    assert_eq!(rows.cell("events", 0, "By").value, Value::Text("svchost.exe,EntAppSvc,StateRepository".into()));
+    for (bad, says) in [
+        (r#"<Value text="x" />"#, "needs is="),
+        (r#"<Value is="a" contains="b" text="x" />"#, "needs is="),
+        (r#"<Value contains=" , " text="x" />"#, "names no value"),
+    ] {
+        let source = format!(r#"<Visualisation name="x"><AppliesTo channel="a" /><Field name="A" data="x">{bad}</Field></Visualisation>"#);
+        let e = Definition::parse(&source).unwrap_err();
+        assert!(e.message.contains(says), "{bad}: {}", e.message);
+    }
+}
+
+#[test]
+fn data_without_names_is_read_by_its_place() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Product" data="%1" />
+  <Field name="Status" data="%4" as="win32" />
+  <Field name="Missing" data="%9" />
+  <Field name="Named" data="Version, %2" />
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    // A classic source's data: values with no names, as Windows Installer logs them.
+    let events = vec![event(1033, 4, 1, &[("", "Sample App"), ("", "1.2.0"), ("", "1033"), ("", "1603"), ("", "Sample Co")])];
+    let rows = Rows::new(&def, &events, &key);
+    assert_eq!(rows.cell("events", 0, "Product").value, Value::Text("Sample App".into()));
+    assert_eq!(rows.cell("events", 0, "Status").value, Value::Number(1603));
+    assert!(rows.cell("events", 0, "Missing").is_empty());
+    assert_eq!(rows.cell("events", 0, "Named").value, Value::Text("1.2.0".into()));
+}
+
+#[test]
+fn an_event_can_take_its_tone_from_its_fields() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Events tone="Status" />
+  <Field name="Product" data="%1" />
+  <Field name="Status" data="%4" as="win32">
+    <Value is="0" tone="good" />
+    <Value is="3010" tone="warning" />
+    <Otherwise tone="bad" />
+  </Field>
+  <Groups name="Products" of="events" by="Product" />
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    // Windows Installer logs every install as information, whether it worked or not.
+    let msi = |n, product, status| event(1033, 4, n, &[("", product), ("", "1.0"), ("", "1033"), ("", status)]);
+    let events = vec![msi(1, "Reader", "0"), msi(2, "Agent", "1603"), msi(3, "Tool", "3010"), event(1, 2, 4, &[])];
+    let rows = Rows::new(&def, &events, &key);
+    let tones: Vec<Tone> = (0..4).map(|i| rows.tone("events", i)).collect();
+    // An event without the field (an error, by its level) is information.
+    assert_eq!(tones, [Tone::Good, Tone::Bad, Tone::Warning, Tone::Info]);
+    assert_eq!(rows.tone("Products", 1), Tone::Bad);
+
+    let unknown = Definition::parse(
+        r#"<Visualisation name="x"><AppliesTo channel="T" /><Events tone="Nope" /><Page><Table of="events"><Column field="Time" label="t" /></Table></Page></Visualisation>"#,
+    );
+    assert!(unknown.unwrap_err().to_string().contains("Nope"));
+}
+
+#[test]
+fn codes_written_as_signed_numbers_are_the_same_codes() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Error" data="Error" pick="%%{}, {}" as="hresult" />
+  <Field name="Count" data="Error" pick="%%{}, {}" as="number" />
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    // As the Service Control Manager writes a service's own error: "%%" and a signed number.
+    let events = vec![event(7024, 2, 1, &[("Error", "%%-2147418113")]), event(7024, 2, 2, &[("Error", "-5")])];
+    let rows = Rows::new(&def, &events, &key);
+    assert_eq!(rows.cell("events", 0, "Error").value, Value::Number(0x8000_FFFF));
+    assert!(rows.cell("events", 0, "Error").hex);
+    // A number that isn't a code keeps its sign.
+    assert_eq!(rows.cell("events", 1, "Count").value, Value::Number(-5));
+}
+
+#[test]
+fn an_address_in_a_number_is_shown_as_the_address() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Address" data="Address" as="ipv4" />
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    // As the DHCP client writes one (192.168.1.23); one written as text stays as it is.
+    let events = vec![event(1000, 4, 1, &[("Address", "385984704")]), event(1000, 4, 2, &[("Address", "192.0.2.1")])];
+    let rows = Rows::new(&def, &events, &key);
+    assert_eq!(rows.cell("events", 0, "Address").value, Value::Text("192.168.1.23".into()));
+    assert_eq!(rows.cell("events", 1, "Address").value, Value::Text("192.0.2.1".into()));
+}
+
+#[test]
+fn pick_keeps_a_part_of_a_value() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Path" data="Path" />
+  <Field name="Area" of="Path" pick="*/Config/{}/*" />
+  <Field name="Item" of="Path" pick="*/Items/{}/*, */Others/{}" />
+  <Field name="Name" data="Package" pick="{}_*" />
+  <Field name="Version" data="Package" pick="*_{}_*" as="text" />
+  <Field name="App" data="Text" pick="Application: {} *" />
+  <Field name="Server" data="Server" pick="{},,0x* (*, {} (*, {},,0x*, {}" />
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    let events = vec![
+        event(
+            1,
+            4,
+            1,
+            &[
+                ("Path", "./Device/Vendor/Config/Camera/AllowCamera"),
+                ("Package", "Sample.App_1.2.0.0_neutral__abc"),
+                ("Text", "Application: sample.exe&#13;&#10;Framework Version: v4.0"),
+            ],
+        ),
+        event(
+            1,
+            4,
+            2,
+            &[("Path", "./device/vendor/config/Camera/x/y"), ("Server", "time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->192.0.2.1:123)")],
+        ),
+        event(1, 4, 3, &[("Path", "./A/Others/Thing"), ("Server", "time.windows.com,0x9")]),
+        event(1, 4, 4, &[("Path", "./A/Items/One/Two"), ("Package", "NoUnderscore"), ("Server", "VM IC Time Provider")]),
+        event(1, 4, 5, &[("Path", "./A/Config//Empty")]),
+    ];
+    let rows = Rows::new(&def, &events, &key);
+    let text = |i: usize, f: &str| match rows.cell("events", i, f).value {
+        Value::Text(t) => Some(t),
+        Value::Empty => None,
+        other => panic!("{other:?}"),
+    };
+    // The kept part, as little as it can be; text matched in either case.
+    assert_eq!(text(0, "Area").as_deref(), Some("Camera"));
+    assert_eq!(text(1, "Area").as_deref(), Some("Camera"));
+    assert_eq!(text(0, "Name").as_deref(), Some("Sample.App"));
+    assert_eq!(text(0, "Version").as_deref(), Some("1.2.0.0"));
+    // A space matches any white space, a line break too.
+    assert_eq!(text(0, "App").as_deref(), Some("sample.exe"));
+    // The first pattern that matches; none matching (or an empty part) is no value.
+    assert_eq!(text(2, "Item").as_deref(), Some("Thing"));
+    assert_eq!(text(3, "Item").as_deref(), Some("One"));
+    assert_eq!(text(0, "Item"), None);
+    assert_eq!(text(3, "Name"), None);
+    assert_eq!(text(4, "Area"), None);
+    // A comma written twice is a comma in a pattern; one is between patterns.
+    assert_eq!(text(1, "Server").as_deref(), Some("time.windows.com"));
+    assert_eq!(text(2, "Server").as_deref(), Some("time.windows.com"));
+    assert_eq!(text(3, "Server").as_deref(), Some("VM IC Time Provider"));
+    let bad = r#"<Visualisation name="x"><AppliesTo channel="a" /><Field name="A" data="x" pick="*/{}/{}" /></Visualisation>"#;
+    assert!(Definition::parse(bad).unwrap_err().message.contains("is not a pattern"));
+}
+
+#[test]
+fn a_field_defined_again_reads_other_events() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Setting" data="Message1" ids="1-5" />
+  <Field name="Setting" data="Message2" ids="6" />
+  <Field name="Named" of="Setting" />
+  <Groups name="Settings" of="events" by="Setting"><Count name="Times" /></Groups>
+  <Page><Table of="Settings"><Column field="Setting" label="s" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    let events =
+        vec![event(1, 4, 1, &[("Message1", "On"), ("Message2", "Area")]), event(6, 4, 2, &[("Message1", "Area"), ("Message2", "On")])];
+    let rows = Rows::new(&def, &events, &key);
+    assert_eq!(rows.cell("events", 1, "Setting").value, Value::Text("On".into()));
+    assert_eq!(rows.cell("events", 1, "Named").value, Value::Text("On".into()));
+    assert_eq!((rows.len("Settings"), rows.cell("Settings", 0, "Times").value), (1, Value::Number(2)));
+    let start = r#"<Visualisation name="x"><AppliesTo channel="a" />"#;
+    for (fields, message) in [
+        (r#"<Field name="A" data="x" /><Field name="A" data="y" ids="2" />"#, "two fields named"),
+        (r#"<Field name="A" data="x" ids="1-3" /><Field name="A" data="y" ids="3" />"#, "both read event 3"),
+        (r#"<Field name="A" data="x" ids="1" /><Field name="A" of="A" ids="2" />"#, "is not a field"),
+    ] {
+        let e = Definition::parse(&format!("{start}{fields}</Visualisation>")).unwrap_err();
+        assert!(e.message.contains(message), "{fields}: {e}");
+    }
+}
+
+#[test]
+fn groups_by_several_fields_share_all_of_them() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Area" data="Area" />
+  <Field name="Setting" data="Setting" />
+  <Groups name="Settings" of="events" by="Area, Setting"><Count name="Times" /></Groups>
+  <Page><Table of="Settings"><Column field="Setting" label="s" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    let events = vec![
+        event(1, 4, 1, &[("Area", "A"), ("Setting", "On")]),
+        event(1, 4, 2, &[("Area", "B"), ("Setting", "On")]),
+        event(1, 4, 3, &[("Area", "a"), ("Setting", "ON")]),
+        event(1, 4, 4, &[("Setting", "On")]),
+    ];
+    let rows = Rows::new(&def, &events, &key);
+    // The same setting in two areas is two groups; a row without an area is in none.
+    assert_eq!(rows.len("Settings"), 2);
+    assert_eq!(rows.cell("Settings", 0, "Times").value, Value::Number(2));
+    assert_eq!(rows.cell("Settings", 1, "Area").value, Value::Text("B".into()));
+    assert_ne!(rows.id("Settings", 0), rows.id("Settings", 1));
+    let twice = r#"<Visualisation name="x"><AppliesTo channel="a" /><Field name="A" data="x" /><Groups name="G" of="events" by="A, A" /></Visualisation>"#;
+    assert!(Definition::parse(twice).unwrap_err().message.contains("twice"));
+}
+
+#[test]
 fn groups_total_their_rows_and_the_model_orders_them() {
     let def = Definition::parse(LOOKUPS).unwrap();
     let events = lookups();

@@ -686,3 +686,75 @@ Still not known, and where it is settled:
 - **Group Policy from a domain**, and a run that ends with warnings or fails outright: the
   sandbox has only a local policy.
 - **Where released Windows 11 files 208 and 209**: `/Admin` from memory; both logs are listed.
+
+## 1.1 Step 0 results
+
+What the logs of the 1.1 visualisations record, found in Windows Sandbox: for each provider, its
+catalogue (`Get-WinEvent -ListProvider`), and the events real actions log where a sandbox can
+cause them.
+
+### Device management
+
+A sandbox isn't enrolled, but the MDM WMI bridge (`root\cimv2\mdm\dmmap`, as SYSTEM) takes the
+commands a management service sends. It logs them under its own enrollment (`Enrollment Type
+0xC`, the source `WMIBridge`).
+
+| Action | What the Admin log gets |
+| --- | --- |
+| Set a number policy | 813: `Message1` policy, `Message2` area, `Message3` enrollment, `Message4` `Device` or a SID, `HexInt1` value |
+| Set a text policy | 814: as 813, with the value in `Message5` |
+| Set a value the policy doesn't take (AllowCamera 7) | 809 (Error) with the value in `HexInt1` and the result (0x86000011) in `HexInt5`, and 454 (Error), with the same activity: the enrollment, `WMIBridge`, the CSP (`Policy`), the URI (`./Device/Vendor/MSFT/Policy/Config/Camera/AllowCamera`) and the result |
+| Remove one policy | 819: `Message1`–`Message4` |
+| Remove a whole area | Nothing in Admin; a Debug event only |
+| Install an MSIX (`EnterpriseModernAppManagement` `HostedInstall`), whether it works or not | Nothing in Admin or Operational. A failure is only in the CSP's `LastError` (0x80070002 for a missing file, 0x800B0109 for an untrusted one). A command the CSP refuses outright gives 404 (Error), with the URI of the package family |
+| Install an MSI (`EnterpriseDesktopAppManagement`) | The bridge doesn't offer it, but local management enrollment does (`mdmlocalmanagement.dll`, allowed in Embedded Mode). 1901 the app added (product code, upgrade code, SID: S-0-0-00-… for the device), 1904/1910/1912 the installer process, 1905 to 1907 each download (with its BITS job; a 404 is retried ten times, about 11 s apart), 1920 then 1922 or 1924 (msiexec's command line and log) the install; a `Delete` of the node gives 601, then 1921 and 1923 once the installer is free. Each ends with 1927, or 1928 when there is no service to report to. Installs for a user (`./User/…`) don't run under local management: the node is made, then the status says the download failed without one |
+
+The Operational log gets 802 (an area was told of a change) and DcSvc's 40xx: nothing about a
+policy's value or an app.
+
+So an MSIX app a management service installs is seen in the **App packages** log, not this one.
+
+### App packages (AppXDeploymentServer/Operational)
+
+| Action | Events, all with one activity ID |
+| --- | --- |
+| The CSP installs a package | 603 (`DeploymentOperation` 4, Stage; `Path` the file; `CallingProcess` `svchost.exe,EntAppSvc,StateRepository`), 607, then 400 (`PackageFullName`, `CallingProcess`). Then AppReadiness registers it for users: 604 OnDemandRegister (27) and 603 RegisterByPackageFamilyName (20), with `CallingProcess` `svchost.exe,AppReadiness` |
+| A user runs `Add-AppxPackage` | 603 (1, Add; `CallingProcess` `powershell.exe`), then 400; Remove (2) the same |
+| An install fails (an untrusted package) | 603, 465, 497, 403, then 404 with no `PackageFullName`, the error (0x800B0109) and `CallingProcess`, then 613. The package's name is only in the 603's `Path` |
+
+`DeploymentOperation`: 1 Add, 2 Remove, 4 Stage, 5 DeStage, 6 Register, 10 Register by full
+name, 12 Pre-register, 19 Set default volume, 20 Register by family name, 27 On-demand register,
+29 Provision, 34 Set mutable packages online.
+
+A package family name's publisher ID is the first 8 bytes of the SHA-256 of the publisher (as
+UTF-16), as 13 base-32 characters.
+
+Still not known: the events of a real Intune MSI install and MSIX install on an enrolled PC, to
+check against.
+
+### The other logs
+
+From the providers' own catalogues and message tables, and from what real actions in the sandbox
+logged. Classic sources (Service Control Manager, Application Error, MsiInstaller, EventLog, disk,
+Ntfs) list their IDs with the severity bits set; the IDs below are without them.
+
+| Log | What it records, and its data |
+| --- | --- |
+| Services (System, Service Control Manager) | 7000 failed to start (`param1` service, `param2` the error as `%%<code>`; a real one had `%%0`), 7009 timed out (`param1` ms, `param2` service), 7011, 7022, 7023 ended with an error (`param2`), 7024 with a service-specific error, 7031 crashed (`param1` service, `param2` how many times, `param3` ms, `param5` the action), 7032, 7034 crashed with no action, 7040 start type changed (`param1` service, `param2` from, `param3` to, `param4` its key name), 7045 installed (`ServiceName`, `ImagePath`, `ServiceType`, `StartType`, `AccountName`) |
+| App crashes (Application) | Application Error 1000 (`AppName`, `AppVersion`, `ModuleName`, `ExceptionCode` as 8 hex digits without `0x`, `FaultingOffset`, `AppPath`, `IntegratorReportId`, which is the WER 1001 `ReportId`), Application Hang 1002 (`AppName`, `HangType`, `ReportId`), Windows Error Reporting 1001 (`EventName`, `P1` app, `P4` module, `P7` code), .NET Runtime 1025/1026 (one unnamed text: `Application: X.exe`, a line break, `Framework Version: …`) |
+| Software installs (Application, MsiInstaller) | Data without names: 1033 installed, 1034 removed, 1035 reconfigured (%1 name, %2 version, %3 language, %4 status, %5 manufacturer); 1036/1037 an update (%4 its name, %5 status); 1038 restart needed; 11707, 11708, 11724, 11725, 11728, 11729 (%1 the product) |
+| Restarts (System) | EventLog 6005 started, 6006 stopped, 6008 unexpected (%1 time, %2 date), 6009 version, 6013 up-time (%5 seconds); Kernel-General 12 start (`StartTime`), 13 stop; Kernel-Power 41 (`BugcheckCode`), 42 sleep, 107 resume, 109; User32 1074 (`param1` process, `param3` reason, `param4` code, `param5` type, `param6` comment, `param7` user); WER-SystemErrorReporting 1001 (`param1` the bug check, `param2` the dump) |
+| Disks (System) | disk 7, 11, 15, 51, 52, 153, 154, 157; storport 129 (reset); Ntfs 55, 98, 130, 137, 140 (the volume as text) |
+| Defender (Windows Defender/Operational) | Not running in the sandbox, so made up. 1116 detected, 1117 acted, 1118/1119 failed to act (`Threat Name`, `Severity Name`, `Category Name`, `Path`, `Process Name`, `Detection User`, `Action Name`, `Error Code`); scans 1000 → 1001/1002/1005 (`Scan ID`, `Scan Type`, `Scan Parameters`); updates 2001/2003 (`Error Code`, `Error Description`); 5001, 5010, 5012 protection off, 5007 a setting (`Old Value`, `New Value`). Names have spaces |
+| Remote Desktop (LocalSessionManager/Operational) | 21 sign-in, 22 shell, 23 sign-out, 24 disconnect, 25 reconnect (`User`, `SessionID`, `Address`), 39, 40 (`Session`, `Reason`). RemoteConnectionManager 1149 is in another log |
+| Firewall (Firewall With Advanced Security/Firewall) | Each kind has had three IDs over the years: rule added 2004/2071/2097, changed 2005/2073/2099, deleted 2006/2052; settings 2003/2082 (per profile, `SettingType`, `SettingValueString`), 2002/2083; all with `RuleName`, `ApplicationPath`, `Direction`, `Action`, `ModifyingUser`, `ModifyingApplication` (`WmiPrvSE.exe` for `New-NetFirewallRule`) |
+| PowerShell (PowerShell/Operational) | 4104 script block (`ScriptBlockText`, `ScriptBlockId`, `Path`; logged as Warning when it looks suspicious, as `GetDelegateForFunctionPointer` did), 4100 error (`ContextInfo` with the host, `Payload` the message), 40961/40962 a console started |
+| Microsoft Entra (AAD/Operational) | 1081, 1088, 1097, 1098 (`Error`, `ErrorMessage`/`ErrorDescription`), 1104 (`API`, `Result`). Needs a joined PC, so made up |
+| Windows LAPS (LAPS/Operational) | 10003 → 10004/10005 a policy cycle (`Data1` the error), 10018/10029 password saved to AD or Entra, 10020 the account updated, 10032, 10059 failures. Needs a joined PC, so made up |
+| BitLocker (BitLocker-API/Management) | 768 encryption started, 770 decryption, 773/774 suspended and resumed, 775/776 protectors (`ProtectorGUID`, `ProtectorType`), 784/785 recovery key to AD, 845/846 to Entra (`ErrorCode`), 851–854 silent encryption failed. Not supported in the sandbox, so made up |
+| Security changes (Security) | 1102 cleared, 4719 audit policy (`SubcategoryId` and `AuditPolicyChanges` as `%%` codes), 4697 service installed, 4698/4699/4702 scheduled tasks (`TaskName`), 4704/4705 user rights; all with `SubjectUserName` and `SubjectDomainName` |
+| Devices (Kernel-PnP/Configuration) | 400 configured, 410 started, 411 a problem starting, 420 deleted (`DeviceInstanceId`, `DriverName`, `ClassGuid`, `Problem`, `Status`) |
+| Printing (PrintService/Admin and Operational) | Data under `UserData` (`Param1`…): 300 printer added, 301 deleted, 307 printed (Operational, off by default), 315 failed to share, 372 failed to print, 600/601 driver import failed, 808 a plug-in failed to load (`PluginDllName`, `ErrorCode`). The sandbox has no PDF or XPS printer, so made up |
+| Network addresses (Dhcp-Client/Admin) | 1000 lease lost, 1001 not given an address, 1002 lease refused, 1003 not renewed, 1005, 1006 (`HWAddress`, `StatusCode`). Made up |
+| File shares (SMBClient/Connectivity and Security) | 30800 name not found, 30803 failed to connect (`ServerName`, `Status`, `Reason`), 30804 disconnected, 30805–30808 lost and re-established, 30809 time-out; Security 31001 (`UserName`, `ServerName`), 31010, 31017. Real failures to a documentation address |
+| Time sync (System, Time-Service) | 35 syncing with a source, 37 receiving, 34 too big a change, 36 not synced, 47, 129, 131, 134 a peer failed (`ErrorMessage`, `DomainPeer`); Kernel-General 1 the time changed (`NewTime`, `OldTime`, `Reason`) |

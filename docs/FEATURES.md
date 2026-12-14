@@ -85,6 +85,13 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     Windows logs them as completed) and how long they took.
   - **Group Policy**: each time policy was applied, on a timeline for the computer and for users, with why it ran,
     which extension was slow and which failed.
+  - **Device management** (a managed PC's device management log): every policy the management service set, with
+    its value, who it is for and the ones Windows refused; the apps it installs (MSI, and MSIX commands that
+    failed), with each step and why one failed; and the commands a CSP failed, with their URI. Policies and MSI apps
+    are real events, from the MDM bridge and local management enrollment in Windows Sandbox.
+  - **App packages** (the app deployment log): every MSIX and APPX package added, updated, registered for a user
+    or removed, with who asked for it (device management, Windows Update, the Microsoft Store, a program) and
+    why a deployment failed. This is where an app that Intune installs shows up.
   - **Device policy syncs** (a managed PC's device management log): each sync on a timeline, with its result.
     Made from the log's documented events; not yet tried on a managed PC.
   - **Start-up and shutdown** (Diagnostics-Performance, which needs administrator rights): how long each took, as

@@ -145,9 +145,14 @@ impl Event {
         })
     }
 
-    /// A value of the event's data, by the name its publisher gives it.
+    /// A value of the event's data, by the name its publisher gives it, or by its place: `%4`
+    /// is the fourth, as in the event's message (for classic sources, whose data has no names).
     pub fn data(&self, name: &str) -> Option<&Element> {
-        self.root.child("EventData")?.children_named("Data").find(|d| d.attr("Name").is_some_and(|n| n.eq_ignore_ascii_case(name)))
+        let mut data = self.root.child("EventData")?.children_named("Data");
+        match name.strip_prefix('%').map(str::parse::<usize>) {
+            Some(Ok(n)) if n > 0 => data.nth(n - 1),
+            _ => data.find(|d| d.attr("Name").is_some_and(|n| n.eq_ignore_ascii_case(name))),
+        }
     }
 
     /// The value at a path into the event: element names, `*` for any one, `@attribute` last.
@@ -203,12 +208,13 @@ pub fn parse_number(text: &str, hex_code: bool) -> Option<i64> {
 
 /// Windows' text for an error code, when it has one.
 fn code_text(kind: Kind, code: u32) -> Option<String> {
-    let clean = |s: String| Some(s.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|s| !s.is_empty());
+    // A code Windows has no text for shows as its number alone.
+    let clean = |s: Option<String>| s.map(|s| s.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|s| !s.is_empty());
     match kind {
-        Kind::Win32 => clean(wevt::system_message(code)),
+        Kind::Win32 => clean(wevt::system_text(code)),
         // An HRESULT that wraps a Win32 error (facility 7) has that error's text.
-        Kind::Hresult if code >> 16 == 0x8007 => clean(wevt::system_message(code & 0xFFFF)),
-        Kind::Hresult => clean(wevt::system_message(code)),
+        Kind::Hresult if code >> 16 == 0x8007 => clean(wevt::system_text(code & 0xFFFF)),
+        Kind::Hresult => clean(wevt::system_text(code)),
         Kind::Ntstatus => names::exception(code),
         _ => None,
     }
@@ -221,7 +227,9 @@ fn typed(kind: Kind, raw: &str) -> Cell {
         return Cell::default();
     }
     let code = matches!(kind, Kind::Win32 | Kind::Hresult | Kind::Ntstatus);
-    let number = parse_number(raw, matches!(kind, Kind::Hresult | Kind::Ntstatus));
+    // A code written as a signed number ("-2147418113") is the same code as its unsigned form.
+    let number = parse_number(raw, matches!(kind, Kind::Hresult | Kind::Ntstatus))
+        .map(|n| if code && (i64::from(i32::MIN)..0).contains(&n) { n & 0xFFFF_FFFF } else { n });
     match (kind, number) {
         (Kind::Text | Kind::Sid | Kind::Guid, _) => Cell::text(raw),
         (Kind::Time, _) => match time::parse_iso8601(raw) {
@@ -229,6 +237,8 @@ fn typed(kind: Kind, raw: &str) -> Cell {
             None => Cell::text(raw),
         },
         (_, None) => Cell::text(raw),
+        // As it travels, first byte lowest: 0x0102A8C0 is 192.168.2.1.
+        (Kind::Ipv4, Some(n)) => Cell::text(std::net::Ipv4Addr::from((n as u32).to_le_bytes()).to_string()),
         (Kind::Duration, Some(n)) => Cell::of(Value::Duration(n.saturating_mul(TICKS_PER_MS))),
         (Kind::Size, Some(n)) => Cell::of(Value::Size(n)),
         (_, Some(n)) => Cell {
@@ -240,12 +250,14 @@ fn typed(kind: Kind, raw: &str) -> Cell {
     }
 }
 
-/// Whether a `Value is="…"` names this cell's value.
+/// Whether a `Value is="…"` (or `contains="…"`) names this cell's value.
 fn names_value(named: &Named, cell: &Cell, raw: &str) -> bool {
-    named.is.iter().any(|is| match (cell.numeric(), parse_number(is, false)) {
-        (Some(a), Some(b)) if !matches!(cell.value, Value::Text(_)) => a == b,
-        _ => is.eq_ignore_ascii_case(raw.trim()),
-    })
+    let lower = raw.to_lowercase();
+    named.contains.iter().any(|c| lower.contains(&c.to_lowercase()))
+        || named.is.iter().any(|is| match (cell.numeric(), parse_number(is, false)) {
+            (Some(a), Some(b)) if !matches!(cell.value, Value::Text(_)) => a == b,
+            _ => is.eq_ignore_ascii_case(raw.trim()),
+        })
 }
 
 /// Gives the account a SID (as text, "S-1-5-18") belongs to, when it is known.
@@ -295,6 +307,11 @@ pub fn field_cell(def: &Definition, field: &Field, event: &Event, ctx: &Context)
         .filter(|v| !v.trim().is_empty());
     // The other field's own value, not its text: this field names the values itself.
     let raw = own.or_else(|| field.of.as_deref().map(|of| cell(def, of, event, ctx).key()));
+    // pick: the part of the value the first matching pattern keeps; none matching, no value.
+    let raw = match raw {
+        Some(r) if !field.pick.is_empty() => field.pick.iter().find_map(|p| p.pick(r.trim())).map(str::to_string),
+        raw => raw,
+    };
     let Some(raw) = raw.filter(|r| !r.trim().is_empty()) else { return Cell::default() };
     let mut out = if field.kind == Kind::Sid { ctx.sid(&raw) } else { typed(field.kind, &raw) };
     if let Some(named) = field.values.iter().find(|n| names_value(n, &out, &raw)).or(field.otherwise.as_ref()) {
@@ -310,7 +327,7 @@ pub fn field_cell(def: &Definition, field: &Field, event: &Event, ctx: &Context)
 pub fn cell(def: &Definition, name: &str, event: &Event, ctx: &Context) -> Cell {
     match system_cell(event, name, ctx) {
         Some(c) => c,
-        None => def.field(name).map(|f| field_cell(def, f, event, ctx)).unwrap_or_default(),
+        None => def.field_for(name, event.id).map(|(_, f)| field_cell(def, f, event, ctx)).unwrap_or_default(),
     }
 }
 

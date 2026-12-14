@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Device management" visualisation (ui/src/visuals/device-management.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\device-management.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Device management</value><comment>The tab of the device management log that shows the policies and apps the management service (such as Intune) set up.</comment></data>
+  <data name="policies" xml:space="preserve"><value>Policies</value></data>
+  <data name="policies.failed" xml:space="preserve"><value>Policies with failures</value></data>
+  <data name="apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="apps.failed" xml:space="preserve"><value>Apps with failures</value></data>
+  <data name="commands.failed" xml:space="preserve"><value>Failed commands</value><comment>Commands from the management service that a configuration service provider (CSP) refused.</comment></data>
+  <data name="chart.changes" xml:space="preserve"><value>Changes over time</value></data>
+  <data name="section.policies" xml:space="preserve"><value>Policies</value></data>
+  <data name="section.apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="section.commands" xml:space="preserve"><value>Failed commands</value></data>
+  <data name="col.policy" xml:space="preserve"><value>Policy</value></data>
+  <data name="col.area" xml:space="preserve"><value>Area</value><comment>The group a policy belongs to, such as Camera or Update.</comment></data>
+  <data name="col.value" xml:space="preserve"><value>Value</value><comment>The value the policy was last set to.</comment></data>
+  <data name="col.status" xml:space="preserve"><value>Last change</value><comment>What happened to the policy or app last, such as "Set" or "Install failed".</comment></data>
+  <data name="col.changed" xml:space="preserve"><value>When</value></data>
+  <data name="col.failed" xml:space="preserve"><value>Failures</value></data>
+  <data name="col.for" xml:space="preserve"><value>For</value><comment>Who the policy or app is for: this device, or a user.</comment></data>
+  <data name="col.app" xml:space="preserve"><value>App</value><comment>An MSI app's product code, or an MSIX app's package family name.</comment></data>
+  <data name="col.kind" xml:space="preserve"><value>Type</value><comment>MSI or MSIX.</comment></data>
+  <data name="col.csp" xml:space="preserve"><value>Configuration service provider</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last failure</value></data>
+  <data name="for.device" xml:space="preserve"><value>This device</value></data>
+  <data name="value.none" xml:space="preserve"><value>Not set</value><comment>The value of a policy that was removed.</comment></data>
+  <data name="result.ok" xml:space="preserve"><value>OK</value></data>
+  <data name="step.set" xml:space="preserve"><value>Set</value></data>
+  <data name="step.deleted" xml:space="preserve"><value>Removed</value></data>
+  <data name="step.set.failed" xml:space="preserve"><value>Couldn't be set</value></data>
+  <data name="step.delete.failed" xml:space="preserve"><value>Couldn't be removed</value></data>
+  <data name="step.merge.failed" xml:space="preserve"><value>Couldn't be merged</value><comment>Windows merges the values that several sources (such as two management services) set for a policy.</comment></data>
+  <data name="step.check.failed" xml:space="preserve"><value>Failed a check</value></data>
+  <data name="step.apply.failed" xml:space="preserve"><value>Couldn't be applied</value></data>
+  <data name="step.licence" xml:space="preserve"><value>Not allowed by this edition of Windows</value></data>
+  <data name="step.not.allowed" xml:space="preserve"><value>Not allowed to be set</value></data>
+  <data name="step.added" xml:space="preserve"><value>Assigned</value><comment>The management service assigned the app to this device.</comment></data>
+  <data name="step.add.failed" xml:space="preserve"><value>Couldn't be assigned</value></data>
+  <data name="step.gone" xml:space="preserve"><value>No longer installed</value></data>
+  <data name="step.installer.started" xml:space="preserve"><value>Installer started</value></data>
+  <data name="step.download.started" xml:space="preserve"><value>Download started</value></data>
+  <data name="step.downloaded" xml:space="preserve"><value>Downloaded</value></data>
+  <data name="step.download.failed" xml:space="preserve"><value>Download failed</value></data>
+  <data name="step.download.notstarted" xml:space="preserve"><value>Download couldn't start</value></data>
+  <data name="step.waiting" xml:space="preserve"><value>Waiting for the user to sign in</value></data>
+  <data name="step.job.failed" xml:space="preserve"><value>Installer couldn't start</value></data>
+  <data name="step.install.started" xml:space="preserve"><value>Install started</value></data>
+  <data name="step.uninstall.started" xml:space="preserve"><value>Uninstall started</value></data>
+  <data name="step.installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="step.uninstalled" xml:space="preserve"><value>Uninstalled</value></data>
+  <data name="step.install.failed" xml:space="preserve"><value>Install failed</value></data>
+  <data name="step.uninstall.failed" xml:space="preserve"><value>Uninstall failed</value></data>
+  <data name="step.slow" xml:space="preserve"><value>Taking longer than expected</value></data>
+  <data name="step.reported" xml:space="preserve"><value>Status sent to the service</value></data>
+  <data name="step.report.failed" xml:space="preserve"><value>Status couldn't be sent</value></data>
+  <data name="step.command.failed" xml:space="preserve"><value>Command failed</value></data>
+</root>
