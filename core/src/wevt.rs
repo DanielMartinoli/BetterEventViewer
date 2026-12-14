@@ -49,14 +49,35 @@ pub fn system_message(code: u32) -> String {
     system_text(code).unwrap_or_else(|| crate::text::tf("error.code", &[("code", &code.to_string())]))
 }
 
-/// The system's text for a Win32 error code, when it has some.
+/// The system's text for a Win32 error code, when it has some. WinINet's errors (12000 to
+/// 12199: a server that can't be reached, a name that doesn't resolve) are Win32 codes too,
+/// but their text is in wininet.dll, not the system's table.
 pub fn system_text(code: u32) -> Option<String> {
-    use windows_sys::Win32::System::Diagnostics::Debug::{FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW};
+    format_message(code, None)
+        .or_else(|| (12000..12200).contains(&code).then(wininet).flatten().and_then(|m| format_message(code, Some(m))))
+}
+
+/// wininet.dll, loaded once to read its messages (as resources only: no code of it runs).
+fn wininet() -> Option<usize> {
+    use windows_sys::Win32::System::LibraryLoader::{LOAD_LIBRARY_AS_DATAFILE, LOAD_LIBRARY_AS_IMAGE_RESOURCE, LoadLibraryExW};
+    static MODULE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    let m = *MODULE.get_or_init(|| unsafe {
+        LoadLibraryExW(wz("wininet.dll").as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE) as usize
+    });
+    (m != 0).then_some(m)
+}
+
+/// A message's text from the system's table, or from a module's.
+fn format_message(code: u32, module: Option<usize>) -> Option<String> {
+    use windows_sys::Win32::System::Diagnostics::Debug::{
+        FORMAT_MESSAGE_FROM_HMODULE, FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW,
+    };
+    let from = if module.is_some() { FORMAT_MESSAGE_FROM_HMODULE } else { FORMAT_MESSAGE_FROM_SYSTEM };
     let mut buf = [0u16; 1024];
     let n = unsafe {
         FormatMessageW(
-            FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-            std::ptr::null(),
+            from | FORMAT_MESSAGE_IGNORE_INSERTS,
+            module.unwrap_or(0) as *const std::ffi::c_void,
             code,
             0,
             buf.as_mut_ptr(),

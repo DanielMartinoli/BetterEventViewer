@@ -145,6 +145,10 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     shares that dropped, requests with no answer, and sign-ins refused.
   - **Time sync** (System): every time source with whether Windows could reach it, Windows Time's problems, and
     each time the clock was changed, from what to what and by which program.
+  - **BITS transfers** (the Background Intelligent Transfer Service): every job by name, with the program that
+    made it, its owner, how many times it ran and failed and its last result, opening to each run and each try at a
+    file; and the servers files came from, with the tries that failed. Windows' errors for a server that can't be
+    reached have their text.
 - **Level chips** with live counts: click to show one level, Ctrl+click to combine.
 - **Live updates**: new events appear at the top as they are logged (a pull subscription per view). The status bar says
   how many have come in, and when a log is still loading or reading its messages.

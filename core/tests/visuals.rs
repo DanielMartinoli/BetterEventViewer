@@ -999,6 +999,47 @@ fn time_sync() {
     // Windows Time's own events, not the kernel's that share their IDs (the time zone refreshed).
     assert!(!service.rows.is_empty() && service.rows.iter().all(|r| !text(r, 1).is_empty()));
 }
+
+#[test]
+fn bits_transfers() {
+    let m = model("bits-transfers");
+    let [names, servers] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[names]"), names.rows.len() as u64);
+    assert_eq!((tile(&m, "[jobs]"), tile(&m, "[jobs.failed]"), tile(&m, "[transfers.failed]")), (8, 3, 3));
+    assert_eq!(tile(&m, "[servers]"), servers.rows.len() as u64);
+
+    // A job run twice: first its file wasn't there (404) and it was cancelled; then it was
+    // downloaded. Its last result is the last run's; the failed run is still counted.
+    let installer = row(names, "Sample Agent Installer");
+    assert_eq!(
+        (text(installer, 1), text(installer, 2), number(installer, 4), number(installer, 5)),
+        ("[result.ok]", "[step.complete]", 2, 1)
+    );
+    let [last, first] = &installer.children[..] else { panic!("two runs, newest first") };
+    assert_eq!(
+        (last.tone, first.tone, first.cells[1].numeric(), text(first, 2)),
+        (Tone::Good, Tone::Bad, Some(0x8019_0194), "[step.cancelled]")
+    );
+    assert!(has(first, 1, "[step.failed]") && first.children.iter().any(|e| e.cells[3].key().ends_with("/agent-7.2.msi")));
+    // A server that isn't there: WinINet's error, with its text.
+    let sync = row(names, "Sample Policy Sync");
+    assert!(sync.cells[1].numeric() == Some(0x8007_2EFD) && sync.cells[1].text.is_some());
+    // A job suspended and resumed: the try that was stopped isn't a failure.
+    let maps = row(names, "Sample Maps");
+    assert_eq!((maps.tone, number(maps, 5)), (Tone::Good, 0));
+    assert_eq!(maps.children[0].children.iter().filter(|e| text(e, 1) == "[step.stopped]").count(), 2);
+    // Who made each job: the program and its owner; a job of SYSTEM's; one with a program to run.
+    assert!(installer.cells[6].key().ends_with("powershell.exe"));
+    assert_eq!(row(names, "Sample Service Content").cells[7].key(), "NT AUTHORITY\\SYSTEM");
+    let notify = row(names, "Sample Notify");
+    assert!(notify.cells[6].key().ends_with("bitsadmin.exe"));
+    assert!(notify.children[0].children.iter().any(|e| e.cells[5].key().ends_with("cmd.exe")));
+
+    // The servers, by their tries: the one that isn't there has only failures.
+    let local = row(servers, "localhost:8124");
+    assert_eq!((number(local, 3), number(local, 4)), (9, 2));
+    assert_eq!((number(row(servers, "localhost:8199"), 4), servers.rows.len()), (1, 2));
+}
 #[test]
 fn services() {
     let m = model("services");

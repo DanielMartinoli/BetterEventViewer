@@ -535,6 +535,8 @@ fn spans_without_a_key_and_with_all_events() {
     // A field for some IDs only is empty for the others.
     assert!(rows.cell("events", 1, "Result").is_empty());
     assert_eq!(rows.cell("Sessions", 0, "Result").value, Value::Number(0x8007_2EE7));
+    // A WinINet error (a name that didn't resolve) has its text, which is in wininet.dll.
+    assert!(rows.cell("Sessions", 0, "Result").text.is_some());
 }
 
 #[test]
