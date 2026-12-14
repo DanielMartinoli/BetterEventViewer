@@ -2,8 +2,10 @@
      up on it, as the device management log records it: the policies it set, the MSI apps it
      installed, and the commands that failed.
      Tried in Windows Sandbox through the MDM WMI bridge, which takes the same commands as a
-     service does: policies set, changed, rejected and deleted. The MSI app events of the sample
-     are made up from the provider's own catalogue (the bridge can't install MSI apps).
+     service does: policies set, changed, rejected and deleted. MSI apps (which the bridge can't
+     install) through local management enrollment, which takes a service's SyncML: real
+     installs, a failed install, a failed download and an uninstall. With no service to report
+     to, the CSP also logs that each report failed (1928).
      MSIX and APPX apps: a service installs them through EnterpriseModernAppManagement, which
      logs nothing here when it works (nor when the install fails later): the App packages tab of
      the AppX deployment log has them, requested by EntAppSvc. A command it refuses at once is a

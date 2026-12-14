@@ -220,8 +220,8 @@ fn device_management() {
     assert_eq!((text(removed, 2), text(removed, 3)), ("[value.none]", "[step.deleted]"));
     assert_eq!(row(policies, "AllowClipboardHistory").tone, Tone::Info);
 
-    // MSI apps by product code, for the device or a user; an MSIX app a command failed for,
-    // by the package family in the command's URI.
+    // MSI apps by product code (real installs, through local management); an MSIX app a
+    // command failed for, by the package family in the command's URI.
     let installed = row(apps, "{6A1F3C2E-1B4D-4E7A-9C0B-1D2E3F405161}");
     assert_eq!(
         (installed.tone, text(installed, 1), text(installed, 2), text(installed, 5)),
@@ -230,12 +230,16 @@ fn device_management() {
     assert!(has(installed, 1, "[step.downloaded]") && has(installed, 1, "[step.added]"));
     let failed = row(apps, "{2B7C9D1E-3F4A-4B5C-8D6E-7F8091A2B3C4}");
     assert_eq!((failed.tone, text(failed, 2)), (Tone::Bad, "[step.install.failed]"));
-    assert!(failed.cells[5].key().starts_with("S-1-5-21-"), "for the sandbox's user");
+    assert_eq!(text(failed, 5), "[for.device]");
     let install = &failed.children[0];
-    assert_eq!(install.cells[2].numeric(), Some(0x8007_0643));
-    assert!(install.cells[3].key().starts_with("msiexec.exe") && install.cells[4].key().ends_with(".log"));
-    assert_eq!(text(row(apps, "{C3D4E5F6-0718-4293-A4B5-C6D7E8F90A1B}"), 2), "[step.download.failed]");
-    assert_eq!(text(row(apps, "{D4E5F607-1829-43A4-B5C6-D7E8F90A1B2C}"), 2), "[step.uninstalled]");
+    assert_eq!(install.cells[2].numeric(), Some(1603), "as Windows logs it: the Win32 code, not an HRESULT");
+    assert!(install.cells[3].key().contains("msiexec.exe\" /l*v") && install.cells[4].key().ends_with(".log"));
+    // A download that fails is retried, ten times in all.
+    let download = row(apps, "{C3D4E5F6-0718-4293-A4B5-C6D7E8F90A1B}");
+    assert_eq!((text(download, 2), number(download, 4)), ("[step.download.failed]", 10));
+    assert_eq!(download.children[0].cells[2].numeric(), Some(0x8019_0194));
+    let old = row(apps, "{D4E5F607-1829-43A4-B5C6-D7E8F90A1B2C}");
+    assert!(text(old, 2) == "[step.uninstalled]" && has(old, 1, "[step.installed]"));
     let msix = row(apps, "Sample.NotValid_8wekyb3d8bbwe");
     assert_eq!((msix.tone, text(msix, 1), text(msix, 2)), (Tone::Bad, "MSIX", "[step.command.failed]"));
 

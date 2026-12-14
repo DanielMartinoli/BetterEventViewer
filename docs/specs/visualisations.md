@@ -707,7 +707,7 @@ commands a management service sends. It logs them under its own enrollment (`Enr
 | Remove one policy | 819: `Message1`–`Message4` |
 | Remove a whole area | Nothing in Admin; a Debug event only |
 | Install an MSIX (`EnterpriseModernAppManagement` `HostedInstall`), whether it works or not | Nothing in Admin or Operational. A failure is only in the CSP's `LastError` (0x80070002 for a missing file, 0x800B0109 for an untrusted one). A command the CSP refuses outright gives 404 (Error), with the URI of the package family |
-| Install an MSI (`EnterpriseDesktopAppManagement`) | The bridge doesn't offer it. The 1900s are from the provider's templates, and made up in the sample |
+| Install an MSI (`EnterpriseDesktopAppManagement`) | The bridge doesn't offer it, but local management enrollment does (`mdmlocalmanagement.dll`, allowed in Embedded Mode). 1901 the app added (product code, upgrade code, SID: S-0-0-00-… for the device), 1904/1910/1912 the installer process, 1905 to 1907 each download (with its BITS job; a 404 is retried ten times, about 11 s apart), 1920 then 1922 or 1924 (msiexec's command line and log) the install; a `Delete` of the node gives 601, then 1921 and 1923 once the installer is free. Each ends with 1927, or 1928 when there is no service to report to. Installs for a user (`./User/…`) don't run under local management: the node is made, then the status says the download failed without one |
 
 The Operational log gets 802 (an area was told of a change) and DcSvc's 40xx: nothing about a
 policy's value or an app.

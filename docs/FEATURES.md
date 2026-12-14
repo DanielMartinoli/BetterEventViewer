@@ -87,8 +87,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     which extension was slow and which failed.
   - **Device management** (a managed PC's device management log): every policy the management service set, with
     its value, who it is for and the ones Windows refused; the apps it installs (MSI, and MSIX commands that
-    failed), with each step and why one failed; and the commands a CSP failed, with their URI. Policies are real
-    events, from the MDM bridge in Windows Sandbox; the MSI events are made from the log's documented ones.
+    failed), with each step and why one failed; and the commands a CSP failed, with their URI. Policies and MSI apps
+    are real events, from the MDM bridge and local management enrollment in Windows Sandbox.
   - **App packages** (the app deployment log): every MSIX and APPX package added, updated, registered for a user
     or removed, with who asked for it (device management, Windows Update, the Microsoft Store, a program) and
     why a deployment failed. This is where an app that Intune installs shows up.
