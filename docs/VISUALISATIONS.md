@@ -244,6 +244,12 @@ Which events are read. All attributes are optional.
 - `levels`: any of `critical`, `error`, `warning`, `information`, `verbose`.
 - `last`: the default range: `30m`, `1h`, `7d`.
 - `max`: the most events read, newest first (50,000 when left out).
+
+Name the IDs (`ids`, or every `From`'s): Windows then hands over only those events, and only
+back to the time range, in a query of its own, so a tab on a large log opens as fast as one on
+a small one. Without IDs every event of the log is looked at. Providers and levels are checked
+after the events are read. Text in a sorted column is ordered as the user's language orders
+it, without regard to case.
 - `tone`: the fields whose tone is an event's, for publishers whose levels don't say how it
   went (an install that failed, logged as information): the worst of their tones, `info` when
   the event has none of them. Left out: its level's (an error is `bad`, a warning `warning`,

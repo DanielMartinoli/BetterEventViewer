@@ -80,3 +80,32 @@ pub fn tf(key: &str, args: &[(&str, &str)]) -> String {
     }
     s
 }
+
+/// A text as Windows compares it (UTF-16).
+pub fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().collect()
+}
+
+/// Orders two texts as the user's language does, without regard to case: Windows' own
+/// comparison (`CompareStringEx`), the order File Explorer and the event list use.
+pub fn compare(a: &[u16], b: &[u16]) -> std::cmp::Ordering {
+    use windows_sys::Win32::Globalization::{CSTR_GREATER_THAN, CSTR_LESS_THAN, CompareStringEx, LINGUISTIC_IGNORECASE};
+    let r = unsafe {
+        CompareStringEx(
+            std::ptr::null(),
+            LINGUISTIC_IGNORECASE,
+            a.as_ptr(),
+            a.len() as i32,
+            b.as_ptr(),
+            b.len() as i32,
+            std::ptr::null(),
+            std::ptr::null(),
+            0,
+        )
+    };
+    match r {
+        CSTR_LESS_THAN => std::cmp::Ordering::Less,
+        CSTR_GREATER_THAN => std::cmp::Ordering::Greater,
+        _ => std::cmp::Ordering::Equal,
+    }
+}

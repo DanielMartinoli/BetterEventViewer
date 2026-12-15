@@ -2,8 +2,9 @@
 //! the events read. The app draws a model; nothing here knows about the UI.
 
 use super::definition::{Chart, Definition, Icon, Level, Show, Timeline, Tone};
-use super::event::{Cell, Context, Event};
+use super::event::{Cell, Context, Event, SortKey};
 use super::rows::Rows;
+use crate::time::{MS_PER_MINUTE, TICKS_PER_MS};
 
 /// The most rows one table holds, the rows it opens to included. A table that hits it says so.
 pub const MAX_ROWS: usize = 200_000;
@@ -131,7 +132,9 @@ fn level_rows(rows: &Rows, set: &str, indexes: &[usize], level: &Level, budget: 
     let mut order: Vec<usize> = indexes.to_vec();
     if !level.sort.is_empty() {
         // The sort is stable, so rows equal in every field keep their order (oldest first).
-        let keys: Vec<Vec<Cell>> = order.iter().map(|&i| level.sort.iter().map(|(f, _)| rows.cell(set, i, f)).collect()).collect();
+        // Each row's keys are made once: comparing texts is Windows' work, a call a pair.
+        let keys: Vec<Vec<SortKey>> =
+            order.iter().map(|&i| level.sort.iter().map(|(f, _)| rows.cell(set, i, f).sort_key()).collect()).collect();
         let mut at: Vec<usize> = (0..order.len()).collect();
         at.sort_by(|&a, &b| {
             level
@@ -139,7 +142,7 @@ fn level_rows(rows: &Rows, set: &str, indexes: &[usize], level: &Level, budget: 
                 .iter()
                 .enumerate()
                 .map(|(k, (_, desc))| {
-                    let o = keys[a][k].order(&keys[b][k]);
+                    let o = keys[a][k].cmp(&keys[b][k]);
                     if *desc { o.reverse() } else { o }
                 })
                 .find(|o| o.is_ne())
@@ -176,6 +179,11 @@ pub const MAX_CHART_BARS: usize = 120;
 /// About how many bars a chart that counts rows over time has: the time each stands for is
 /// picked to give no more.
 const CHART_STEPS: u64 = 48;
+/// The lengths of time one such bar can stand for, in minutes: round ones a person reads at
+/// a glance, from a minute to about a month.
+const HOUR: u64 = 60;
+const DAY: u64 = 24 * HOUR;
+const CHART_STEP_MINUTES: [u64; 10] = [1, 5, 15, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 7 * DAY, 30 * DAY];
 
 /// A bar of a timeline: a span from its start to its end, or a mark at one moment.
 #[derive(Debug, Clone)]
@@ -319,8 +327,7 @@ fn count_chart(rows: &Rows, c: &Chart, title: String, kept: &[usize]) -> ChartMo
         return ChartModel { title, columns: Vec::new(), max: 0, counts: true, truncated: false };
     };
     // The shortest of these steps that gives no more bars than a chart has room for.
-    const MINUTE: u64 = 60 * 10_000_000;
-    let steps = [1, 5, 15, 60, 180, 360, 720, 1440, 7 * 1440, 30 * 1440].map(|m| m * MINUTE);
+    let steps = CHART_STEP_MINUTES.map(|m| m * MS_PER_MINUTE * TICKS_PER_MS);
     let step = steps.into_iter().find(|s| (last - first) / s < CHART_STEPS).unwrap_or(steps[steps.len() - 1]);
     let origin = first - first % step;
     let count = ((last - origin) / step + 1).min(MAX_CHART_BARS as u64) as usize;

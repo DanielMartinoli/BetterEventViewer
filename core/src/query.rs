@@ -61,7 +61,8 @@ impl EventRecord {
     }
 }
 
-fn level_class(level: u8) -> u8 {
+/// A level as Event Viewer groups it (see `EventRecord::level_class`).
+pub fn level_class(level: u8) -> u8 {
     match level {
         0 | 4 => 4,
         1..=5 => level,

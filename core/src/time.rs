@@ -5,6 +5,10 @@ use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
 
 /// 100-ns ticks per millisecond.
 pub const TICKS_PER_MS: u64 = 10_000;
+/// Milliseconds in a minute, an hour and a day.
+pub const MS_PER_MINUTE: u64 = 60_000;
+pub const MS_PER_HOUR: u64 = 60 * MS_PER_MINUTE;
+pub const MS_PER_DAY: u64 = 24 * MS_PER_HOUR;
 
 pub fn now() -> u64 {
     let mut ft = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };

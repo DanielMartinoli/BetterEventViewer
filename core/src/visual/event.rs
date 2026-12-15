@@ -25,6 +25,17 @@ pub const SYSTEM_FIELDS: &[&str] = &[
 
 /// File time ticks (100 ns) in a millisecond.
 const TICKS_PER_MS: i64 = time::TICKS_PER_MS as i64;
+/// How many hexadecimal digits a 32-bit code has, and a byte.
+const CODE_HEX_DIGITS: usize = 8;
+const BYTE_HEX_DIGITS: usize = 2;
+/// The bytes of an IPv6 address, and of a UTF-16 code unit.
+const IPV6_BYTES: usize = 16;
+const UTF16_BYTES: usize = 2;
+/// An HRESULT's parts: its code (the low word), and the top word of one that wraps a Win32
+/// error (failure, `FACILITY_WIN32`).
+const HRESULT_CODE: u32 = 0xFFFF;
+const HRESULT_FACILITY_SHIFT: u32 = 16;
+const HRESULT_WIN32: u32 = 0x8000 | windows_sys::Win32::System::Diagnostics::Debug::FACILITY_WIN32;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum Value {
@@ -83,16 +94,42 @@ impl Cell {
             Value::Time(t) => t.to_string(),
         }
     }
-    /// Orders two cells: numbers by size, anything else as text without regard to case; an
-    /// empty cell comes first.
+    /// Orders two cells: numbers by size, anything else as text, as the user's language
+    /// orders it and without regard to case; an empty cell comes first.
     pub fn order(&self, other: &Cell) -> std::cmp::Ordering {
-        match (self.numeric(), other.numeric()) {
+        self.sort_key().cmp(&other.sort_key())
+    }
+
+    /// What a cell is ordered by, made once for a cell that is compared many times.
+    pub fn sort_key(&self) -> SortKey {
+        let text = match &self.text {
+            Some(t) => crate::text::wide(t),
+            None => crate::text::wide(&self.key()),
+        };
+        SortKey { number: self.numeric(), filled: !self.is_empty(), text }
+    }
+}
+
+/// See `Cell::sort_key`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SortKey {
+    number: Option<i64>,
+    filled: bool,
+    text: Vec<u16>,
+}
+
+impl Ord for SortKey {
+    fn cmp(&self, other: &SortKey) -> std::cmp::Ordering {
+        match (self.number, other.number) {
             (Some(a), Some(b)) => a.cmp(&b),
-            _ => {
-                let text = |c: &Cell| c.text.clone().unwrap_or_else(|| c.key()).to_lowercase();
-                (!self.is_empty(), text(self)).cmp(&(!other.is_empty(), text(other)))
-            }
+            _ => self.filled.cmp(&other.filled).then_with(|| crate::text::compare(&self.text, &other.text)),
         }
+    }
+}
+
+impl PartialOrd for SortKey {
+    fn partial_cmp(&self, other: &SortKey) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
     }
 }
 
@@ -210,7 +247,7 @@ pub fn parse_number(text: &str, hex_code: bool) -> Option<i64> {
     if let Some(h) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
         return i64::from_str_radix(h, 16).ok();
     }
-    if hex_code && t.len() == 8 && t.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if hex_code && t.len() == CODE_HEX_DIGITS && t.bytes().all(|b| b.is_ascii_hexdigit()) {
         return i64::from_str_radix(t, 16).ok();
     }
     t.parse().ok()
@@ -222,8 +259,8 @@ fn code_text(kind: Kind, code: u32) -> Option<String> {
     let clean = |s: Option<String>| s.map(|s| s.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|s| !s.is_empty());
     match kind {
         Kind::Win32 => clean(wevt::system_text(code)),
-        // An HRESULT that wraps a Win32 error (facility 7) has that error's text.
-        Kind::Hresult if code >> 16 == 0x8007 => clean(wevt::system_text(code & 0xFFFF)),
+        // An HRESULT that wraps a Win32 error has that error's text.
+        Kind::Hresult if code >> HRESULT_FACILITY_SHIFT == HRESULT_WIN32 => clean(wevt::system_text(code & HRESULT_CODE)),
         Kind::Hresult => clean(wevt::system_text(code)),
         Kind::Ntstatus => names::exception(code),
         _ => None,
@@ -239,7 +276,7 @@ fn typed(kind: Kind, raw: &str) -> Cell {
     let code = matches!(kind, Kind::Win32 | Kind::Hresult | Kind::Ntstatus);
     // A code written as a signed number ("-2147418113") is the same code as its unsigned form.
     let number = parse_number(raw, matches!(kind, Kind::Hresult | Kind::Ntstatus))
-        .map(|n| if code && (i64::from(i32::MIN)..0).contains(&n) { n & 0xFFFF_FFFF } else { n });
+        .map(|n| if code && (i64::from(i32::MIN)..0).contains(&n) { n & i64::from(u32::MAX) } else { n });
     match (kind, number) {
         (Kind::Text | Kind::Sid | Kind::Guid, _) => Cell::text(raw),
         (Kind::Time, _) => match time::parse_iso8601(raw) {
@@ -374,12 +411,12 @@ pub fn system_cell(event: &Event, name: &str, ctx: &Context) -> Option<Cell> {
 /// "FE800000000000000000000000000001" is fe80::1: 16 bytes in hex, first byte first.
 fn ipv6(raw: &str) -> Option<String> {
     let hex = raw.trim();
-    if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if hex.len() != IPV6_BYTES * BYTE_HEX_DIGITS || !hex.is_ascii() {
         return None;
     }
-    let mut bytes = [0u8; 16];
-    for (i, b) in bytes.iter_mut().enumerate() {
-        *b = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok()?;
+    let mut bytes = [0u8; IPV6_BYTES];
+    for (b, digits) in bytes.iter_mut().zip(hex.as_bytes().chunks(BYTE_HEX_DIGITS)) {
+        *b = hex_byte(digits)?;
     }
     Some(std::net::Ipv6Addr::from(bytes).to_string())
 }
@@ -388,14 +425,14 @@ fn ipv6(raw: &str) -> Option<String> {
 /// writes only strings lays them out: UTF-16, each ended by a zero. None when it isn't that.
 fn payload_strings(hex: &str) -> Option<Vec<String>> {
     let hex = hex.trim();
-    if hex.is_empty() || !hex.len().is_multiple_of(4) || !hex.is_ascii() {
+    let unit_digits = UTF16_BYTES * BYTE_HEX_DIGITS;
+    if hex.is_empty() || !hex.len().is_multiple_of(unit_digits) || !hex.is_ascii() {
         return None;
     }
-    let mut units = Vec::with_capacity(hex.len() / 4);
-    for i in (0..hex.len()).step_by(4) {
-        let low = u16::from_str_radix(&hex[i..i + 2], 16).ok()?;
-        let high = u16::from_str_radix(&hex[i + 2..i + 4], 16).ok()?;
-        units.push(high << 8 | low);
+    // Each unit's low byte is first.
+    let mut units = Vec::with_capacity(hex.len() / unit_digits);
+    for unit in hex.as_bytes().chunks(unit_digits) {
+        units.push(u16::from_le_bytes([hex_byte(&unit[..BYTE_HEX_DIGITS])?, hex_byte(&unit[BYTE_HEX_DIGITS..])?]));
     }
     // The last string's zero ends the data; an empty string in the middle keeps its place.
     let mut strings: Vec<String> = units.split(|u| *u == 0).map(String::from_utf16_lossy).collect();
@@ -403,4 +440,9 @@ fn payload_strings(hex: &str) -> Option<Vec<String>> {
         strings.pop();
     }
     Some(strings)
+}
+
+/// A byte written as two hexadecimal digits.
+fn hex_byte(digits: &[u8]) -> Option<u8> {
+    u8::from_str_radix(std::str::from_utf8(digits).ok()?, 16).ok()
 }

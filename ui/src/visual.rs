@@ -54,6 +54,45 @@ const TABLE_LEAST: f64 = 6.5;
 const GUTTER: f64 = 12.0;
 /// How long new events are waited for before the tab is read again: a burst is one reading.
 const LIVE_DELAY: Duration = Duration::from_millis(1500);
+/// The days of the "Last 7 days" and "Last 30 days" ranges.
+const WEEK_DAYS: u64 = 7;
+const MONTH_DAYS: u64 = 30;
+/// A column's width is measured from this many of each level's first rows.
+const WIDTH_SAMPLE_ROWS: usize = 200;
+/// A column's width from its longest text: about this much a character (at the standard text
+/// size) and this much padding, between a least width and a most; the last column may be
+/// wider, since nothing is beside it to push off the page.
+const CHARACTER_WIDTH: f64 = 7.4;
+const COLUMN_PADDING: f64 = 22.0;
+const COLUMN_NARROWEST: f64 = 64.0;
+const COLUMN_WIDEST: f64 = 340.0;
+const LAST_COLUMN_WIDEST: f64 = 900.0;
+/// A heading's width before its table's rows are measured.
+const COLUMN_WIDTH: f64 = 80.0;
+/// Before a row's cells: its arrow and its icon, and the padding at each side of a row.
+const ROW_ARROW: f64 = 16.0;
+const ROW_ICON: f64 = 20.0;
+const ROW_PADDING: f64 = 8.0 + 34.0;
+/// The padding at the sides of the tiles' line.
+const TILES_PADDING: f64 = 20.0;
+/// With several tables on a page, the most rows' height each has before it scrolls.
+const TABLE_MOST_ROWS: f64 = 12.0;
+/// Between the page's items, and under the page.
+const PAGE_SPACING: f64 = 8.0;
+/// The height of a chart's bars (at the standard text size).
+const CHART_HEIGHT: f64 = 148.0;
+/// A chart with no more bars than this has each one's label under it.
+const CHART_LABELLED_BARS: usize = 12;
+/// How tall a timeline's bar is: a problem's is taller than one that went well.
+const BAR_HEIGHT: i32 = 12;
+const BAR_HEIGHT_PROBLEM: i32 = 20;
+/// Durations are written in the largest unit they have one of; under this many milliseconds,
+/// to a tenth of one.
+const MS_PER_SECOND: f64 = 1000.0;
+const MS_TO_A_TENTH: f64 = 10.0;
+/// Bytes in a kilobyte, and the largest unit a chart's axis is in (a terabyte).
+const KILOBYTE: i64 = 1024;
+const LARGEST_SIZE_UNIT: i64 = 1 << 40;
 
 const CHEVRON_RIGHT: &str = "\u{E76C}";
 const CHEVRON_LEFT: &str = "\u{E76B}";
@@ -74,10 +113,10 @@ impl Range {
 
     fn ms(self) -> Option<u64> {
         match self {
-            Range::Hour => Some(3_600_000),
-            Range::Day => Some(86_400_000),
-            Range::Week => Some(7 * 86_400_000),
-            Range::Month => Some(30 * 86_400_000),
+            Range::Hour => Some(time::MS_PER_HOUR),
+            Range::Day => Some(time::MS_PER_DAY),
+            Range::Week => Some(WEEK_DAYS * time::MS_PER_DAY),
+            Range::Month => Some(MONTH_DAYS * time::MS_PER_DAY),
             Range::All => None,
         }
     }
@@ -342,16 +381,17 @@ impl Main {
                 let tenth = |n: f64| strings::decimal(n, if (n * 10.0).round() % 10.0 == 0.0 { 0 } else { 1 });
                 // By its size: a clock set back changes by a negative duration.
                 let size = ms.abs();
-                if size < 10.0 {
+                let (minute, hour) = (time::MS_PER_MINUTE as f64, time::MS_PER_HOUR as f64);
+                if size < MS_TO_A_TENTH {
                     tr!("visual.duration.ms", n = tenth(ms))
-                } else if size < 1000.0 {
+                } else if size < MS_PER_SECOND {
                     tr!("visual.duration.ms", n = strings::decimal(ms, 0))
-                } else if size < 60_000.0 {
-                    tr!("visual.duration.s", n = tenth(ms / 1000.0))
-                } else if size < 3_600_000.0 {
-                    tr!("visual.duration.min", n = tenth(ms / 60_000.0))
+                } else if size < minute {
+                    tr!("visual.duration.s", n = tenth(ms / MS_PER_SECOND))
+                } else if size < hour {
+                    tr!("visual.duration.min", n = tenth(ms / minute))
                 } else {
-                    tr!("visual.duration.h", n = tenth(ms / 3_600_000.0))
+                    tr!("visual.duration.h", n = tenth(ms / hour))
                 }
             }
             Value::Size(n) => strings::size((*n).max(0) as u64),
@@ -723,7 +763,7 @@ impl Main {
                 out.push(Vec::new());
             }
             for r in rows {
-                if out[depth].len() >= 200 {
+                if out[depth].len() >= WIDTH_SAMPLE_ROWS {
                     break;
                 }
                 out[depth].push(r);
@@ -748,8 +788,8 @@ impl Main {
                             .max()
                             .unwrap_or(0);
                         // The last column takes what a long text needs; the others are cut short.
-                        let most = if c + 1 == columns { 900.0 } else { 340.0 };
-                        (longest.max(heading) as f64 * 7.4 + 22.0).clamp(64.0, most) * scale
+                        let most = if c + 1 == columns { LAST_COLUMN_WIDEST } else { COLUMN_WIDEST };
+                        (longest.max(heading) as f64 * CHARACTER_WIDTH + COLUMN_PADDING).clamp(COLUMN_NARROWEST, most) * scale
                     })
                     .collect()
             })
@@ -759,7 +799,7 @@ impl Main {
     /// How many tiles fit on a line of the tab at its width.
     fn visual_tiles_per_line(&self) -> usize {
         let width = self.visual.panel.ActualWidth().unwrap_or(0.0) / self.text_scale.get().max(1.0);
-        if width <= 0.0 { usize::MAX } else { ((width - 20.0) / TILE_WIDTH).floor().max(1.0) as usize }
+        if width <= 0.0 { usize::MAX } else { ((width - TILES_PADDING) / TILE_WIDTH).floor().max(1.0) as usize }
     }
 
     /// Whether the tab is wide enough for two charts side by side.
@@ -815,7 +855,7 @@ impl Main {
         // One table takes the room the page has left, and scrolls its rows. With several, each
         // is as tall as its rows up to a limit, and the page scrolls.
         let several = model.items.iter().filter(|i| matches!(i, Item::Table(_))).count() > 1;
-        let table_height = if several { format!(r#" MaxHeight="{:.0}""#, 12.0 * row_height) } else { String::new() };
+        let table_height = if several { format!(r#" MaxHeight="{:.0}""#, TABLE_MOST_ROWS * row_height) } else { String::new() };
         let places = self.visual_places(model);
         for (i, item) in model.items.iter().enumerate() {
             let (row, column, span) = places[i];
@@ -996,7 +1036,7 @@ impl Main {
     /// The height the tab has for its page.
     fn visual_page_room(&self) -> f64 {
         let body = self.visual.body.borrow().as_ref().and_then(|b| b.ActualHeight().ok()).unwrap_or(0.0);
-        (body - 8.0).floor()
+        (body - PAGE_SPACING).floor()
     }
 
     /// Makes a page of one table as tall as the tab, or taller when the table would be left
@@ -1011,7 +1051,7 @@ impl Main {
         let Ok(rows) = grid.RowDefinitions() else { return };
         let count = rows.Size().unwrap_or(0);
         let others: f64 = (0..count).filter(|r| r != fill).filter_map(|r| rows.GetAt(r).and_then(|d| d.ActualHeight()).ok()).sum();
-        let spacing = 8.0 * f64::from(count.saturating_sub(1));
+        let spacing = PAGE_SPACING * f64::from(count.saturating_sub(1));
         let least = TABLE_LEAST * ROW_HEIGHT * self.text_scale.get().max(1.0);
         let height = room.max((others + spacing + least).ceil());
         if differs(grid.Height().unwrap_or(f64::NAN), height) {
@@ -1092,7 +1132,7 @@ impl Main {
                     let Some(view) = v.table(i) else { continue };
                     let widths = self.visual_widths(table);
                     for (c, h) in view.headings.iter().enumerate() {
-                        let _ = h.SetWidth(widths.first().and_then(|l| l.get(c)).copied().unwrap_or(80.0));
+                        let _ = h.SetWidth(widths.first().and_then(|l| l.get(c)).copied().unwrap_or(COLUMN_WIDTH));
                     }
                     *view.widths.borrow_mut() = widths;
                     self.fit_visual_table(&view);
@@ -1129,8 +1169,7 @@ impl Main {
     /// Makes a table as wide as its widest rows need, and at least as wide as the tab: it
     /// scrolls sideways, headings and rows together, when the tab is narrower.
     fn fit_visual_table(&self, view: &TableView) {
-        // (The arrow and the icon before a row's cells, and the padding around a row.)
-        let around = 16.0 + 20.0 + 8.0 + 34.0;
+        let around = ROW_ARROW + ROW_ICON + ROW_PADDING;
         let needed = view
             .widths
             .borrow()
@@ -1732,9 +1771,9 @@ impl Main {
                     [name.clone(), label, self.format_time(b.start), took, tone].into_iter().filter(|s| !s.is_empty()).collect();
                 let say = esc(&say.join(", "));
                 let (brush, height) = match b.tone {
-                    Tone::Good | Tone::Info => ("MarkBrush", 12),
-                    Tone::Warning => ("SystemFillColorCautionBrush", 20),
-                    Tone::Bad | Tone::Critical => ("SystemFillColorCriticalBrush", 20),
+                    Tone::Good | Tone::Info => ("MarkBrush", BAR_HEIGHT),
+                    Tone::Warning => ("SystemFillColorCautionBrush", BAR_HEIGHT_PROBLEM),
+                    Tone::Bad | Tone::Critical => ("SystemFillColorCriticalBrush", BAR_HEIGHT_PROBLEM),
                 };
                 bars.push((
                     b.tone,
@@ -1805,7 +1844,7 @@ impl Main {
     /// under it while there is room. A bar is the accent colour: a row's status is the icon
     /// over its bar, and a count's worse parts are in their status's colour.
     fn draw_visual_chart(&self, root: &FrameworkElement, item: usize, c: &visual::ChartModel) {
-        let labelled = c.columns.len() <= 12;
+        let labelled = c.columns.len() <= CHART_LABELLED_BARS;
         let sample = c.columns.iter().find(|b| b.height > 0).map(|b| b.value.value.clone()).unwrap_or(Value::Number(0));
         // The axis goes up to a round value at or over the tallest bar, in the unit its values
         // are shown in: 50 s, not 55.6 h.
@@ -1813,12 +1852,13 @@ impl Main {
         let step = match sample {
             Value::Duration(_) => {
                 let ms = time::TICKS_PER_MS as i64;
-                [3_600_000 * ms, 60_000 * ms, 1_000 * ms].into_iter().find(|unit| peak >= *unit).unwrap_or(ms)
+                let units = [time::MS_PER_HOUR as i64, time::MS_PER_MINUTE as i64, MS_PER_SECOND as i64];
+                units.into_iter().map(|unit| unit * ms).find(|unit| peak >= *unit).unwrap_or(ms)
             }
             Value::Size(_) => {
                 let mut unit = 1i64;
-                while peak >= unit.saturating_mul(1024) && unit < 1 << 40 {
-                    unit *= 1024;
+                while peak >= unit.saturating_mul(KILOBYTE) && unit < LARGEST_SIZE_UNIT {
+                    unit *= KILOBYTE;
                 }
                 unit
             }
@@ -1983,7 +2023,7 @@ impl Main {
                 <Grid Grid.Row="2" Grid.Column="1" AutomationProperties.AccessibilityView="Raw"><Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions>{under}</Grid>
                 {full}
             </Grid>"#,
-            height = 148.0 * scale,
+            height = CHART_HEIGHT * scale,
             title = esc(&name),
         );
         let markup = Self::visual_card(&esc(&name), &inner);

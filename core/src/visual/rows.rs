@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use super::definition::{Compare, Cond, Definition, Groups, Include, Op, Set, Spans, Tone};
-use super::event::{self, Cell, Context, Event, Value, parse_number};
+use super::event::{self, Cell, Context, Event, Value};
 
 /// A span: indexes into the events read.
 #[derive(Debug, Clone)]
@@ -215,10 +215,19 @@ impl<'a> Rows<'a> {
         // Open spans by key, the newest last: an end closes the newest open start with its key.
         let mut open: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
         let mut spans: Vec<Span> = Vec::new();
+        // For each span, the next start with its key; found as the events go by, so that no
+        // span has to look through the events after it.
+        let mut next_start: Vec<Option<usize>> = Vec::new();
+        let mut newest: HashMap<Vec<String>, usize> = HashMap::new();
         for (i, e) in self.events.iter().enumerate() {
             if def.start.matches(e.id) && !def.start.include.is_empty() {
-                open.entry(key_of(i, &def.key)).or_default().push(spans.len());
+                let key = key_of(i, &def.key);
+                if let Some(before) = newest.insert(key.clone(), spans.len()) {
+                    next_start[before] = Some(i);
+                }
+                open.entry(key).or_default().push(spans.len());
                 spans.push(Span { start: i, end: None, detail: Vec::new(), tone: Tone::Info });
+                next_start.push(None);
             } else if def.end.matches(e.id) && !def.end.include.is_empty() {
                 // An end with no start is dropped.
                 if let Some(s) = open.get_mut(&key_of(i, &def.key)).and_then(Vec::pop) {
@@ -227,15 +236,10 @@ impl<'a> Rows<'a> {
             }
         }
         let boundary = |e: &Event| def.start.matches(e.id) || def.end.matches(e.id);
-        for span in &mut spans {
+        for (span, next) in spans.iter_mut().zip(next_start) {
             let (start, end) = (span.start, span.end);
             // An unfinished span's events stop at the next start with its key.
-            let key = key_of(start, &def.key);
-            let stop = end.unwrap_or_else(|| {
-                (start + 1..self.events.len())
-                    .find(|&i| def.start.matches(self.events[i].id) && key_of(i, &def.key) == key)
-                    .unwrap_or(self.events.len())
-            });
+            let stop = end.or(next).unwrap_or(self.events.len());
             let between = (start + 1..stop).filter(|&i| !boundary(&self.events[i]));
             span.detail = match &def.include {
                 Include::None => Vec::new(),
@@ -375,22 +379,22 @@ fn group_key(keys: &[Cell]) -> String {
 /// milliseconds), anything else as text without regard to case.
 pub fn holds(cell: &Cell, cond: &Cond) -> bool {
     use std::cmp::Ordering::*;
-    let wanted = parse_number(&cond.value, false).map(|n| match cell.value {
+    let wanted = cond.number.map(|n| match cell.value {
         Value::Duration(_) => n.saturating_mul(crate::time::TICKS_PER_MS as i64),
         _ => n,
     });
     let text = || cell.text.clone().unwrap_or_else(|| cell.key()).to_lowercase();
     let order = match (cell.numeric(), wanted) {
         (Some(a), Some(b)) => a.cmp(&b),
-        _ => cell.key().to_lowercase().cmp(&cond.value.to_lowercase()),
+        _ => cell.key().to_lowercase().as_str().cmp(cond.lower.as_str()),
     };
     match cond.op {
-        Compare::Eq => order == Equal || text() == cond.value.to_lowercase(),
-        Compare::Ne => order != Equal && text() != cond.value.to_lowercase(),
+        Compare::Eq => order == Equal || text() == cond.lower,
+        Compare::Ne => order != Equal && text() != cond.lower,
         Compare::Lt => order == Less,
         Compare::Le => order != Greater,
         Compare::Gt => order == Greater,
         Compare::Ge => order != Less,
-        Compare::Contains => text().contains(&cond.value.to_lowercase()) || cell.key().to_lowercase().contains(&cond.value.to_lowercase()),
+        Compare::Contains => text().contains(&cond.lower) || cell.key().to_lowercase().contains(&cond.lower),
     }
 }
