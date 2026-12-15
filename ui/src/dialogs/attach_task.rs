@@ -38,7 +38,7 @@ impl Dialogs {
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBox x:Name="Program" IsSpellCheckEnabled="False" AutomationProperties.Name="$(task.program)"
                                  AutomationProperties.IsRequiredForForm="True" VerticalAlignment="Center" />
-                        <Button x:Name="Browse" Grid.Column="1" Content="$(button.browse)" MinWidth="96" VerticalAlignment="Stretch"
+                        <Button x:Name="Browse" Grid.Column="1" Content="$(button.browse)" Style="{{StaticResource SideButton}}" VerticalAlignment="Stretch"
                                 AutomationProperties.Name="$(task.browse)" />
                     </Grid>
                 </StackPanel>
@@ -48,12 +48,7 @@ impl Dialogs {
                     <TextBox x:Name="StartIn" Grid.Column="1" Header="$(task.startin)" PlaceholderText="$(filter.optional)" IsSpellCheckEnabled="False" />
                 </Grid>
                 <TextBlock Style="{{StaticResource Hint}}" Text="$(task.hint)" />
-                <Grid x:Name="ErrorRow" ColumnSpacing="8" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <TextBlock Text="&#xE783;" Style="{{StaticResource Glyph}}" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" />
-                    <TextBlock x:Name="Error" Grid.Column="1" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" TextWrapping="Wrap"
-                               IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Assertive" />
-                </Grid>
+                {{ERROR_ROW}}
             </StackPanel>"#,
             what = esc(&what)
         ))

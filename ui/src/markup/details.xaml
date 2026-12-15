@@ -22,7 +22,7 @@
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock x:Name="Title" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                        AutomationProperties.HeadingLevel="Level2" />
-            <TextBlock x:Name="Sub" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" MaxLines="2" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="Sub" Style="{StaticResource Hint}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
         </StackPanel>
     </Grid>
     <!-- The tabs, and beside them the commands on the event: a CommandBar, which moves its
@@ -130,7 +130,7 @@
             <ScrollViewer x:Name="Details" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                           HorizontalScrollMode="Auto" Padding="14,10,14,12" FlowDirection="LeftToRight"
                           IsTabStop="True" UseSystemFocusVisuals="True" AutomationProperties.Name="$(details.tab.details)">
-                <TextBlock x:Name="Friendly" FontFamily="Cascadia Mono, Consolas" FontSize="12" IsTextSelectionEnabled="True" />
+                <TextBlock x:Name="Friendly" Style="{StaticResource Code}" />
             </ScrollViewer>
             <!-- The XML, highlighted: an XmlView (xml_view.rs), put in here by details.rs. -->
             <Grid x:Name="Xml" Visibility="Collapsed" />

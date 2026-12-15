@@ -16,12 +16,36 @@ use winui3::Microsoft::UI::Xaml::{FrameworkElement, Visibility};
 pub const NS: &str =
     r#"xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml""#;
 
+/// A status's icon (a glyph of the symbol font) and the brush it is drawn in. One place for
+/// them, so that an error looks the same in the event list, a tile, a timeline and a dialog.
+/// (The markup files write the same glyphs as `&#x…;`.)
+pub mod status {
+    pub type Status = (&'static str, &'static str);
+    pub const CRITICAL: Status = ("\u{EB90}", "SystemFillColorCriticalBrush");
+    pub const ERROR: Status = ("\u{E783}", "SystemFillColorCriticalBrush");
+    pub const WARNING: Status = ("\u{E7BA}", "SystemFillColorCautionBrush");
+    pub const INFO: Status = ("\u{E946}", "InfoBrush");
+    pub const VERBOSE: Status = ("\u{E8FD}", "TextFillColorSecondaryBrush");
+    pub const GOOD: Status = ("\u{E73E}", "SystemFillColorSuccessBrush");
+}
+
+/// `{ERROR_ROW}` in a dialog's markup: where it says what is wrong with what was typed. An
+/// icon and text (not colour alone), read out when it appears; the dialog shows the row
+/// (`ErrorRow`) and sets its text (`Error`).
+const ERROR_ROW: &str = r#"<Grid x:Name="ErrorRow" ColumnSpacing="8" Visibility="Collapsed">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+    <TextBlock Text="&#xE783;" Style="{StaticResource Glyph}" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+    <TextBlock x:Name="Error" Grid.Column="1" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+               IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Assertive" />
+</Grid>"#;
+
 /// Parses XAML whose root element has `{NS}` in place of its namespace declarations.
 /// `$(key)` is replaced by the key's text. `{FLOW}`, on the root of a window's or a
-/// dialog's content, sets the reading direction of the language.
+/// dialog's content, sets the reading direction of the language. `{ERROR_ROW}` is a dialog's
+/// error row.
 pub fn load<T: Interface>(xaml: &str) -> Result<T> {
     let flow = if crate::strings::rtl() { r#"FlowDirection="RightToLeft""# } else { "" };
-    let markup = crate::strings::xaml(&xaml.replace("{NS}", NS).replace("{FLOW}", flow));
+    let markup = crate::strings::xaml(&xaml.replace("{NS}", NS).replace("{FLOW}", flow).replace("{ERROR_ROW}", ERROR_ROW));
     XamlReader::Load(&HSTRING::from(markup.as_str())).inspect_err(|e| crate::log(&format!("XAML: {e:?}\n{markup}")))?.cast()
 }
 

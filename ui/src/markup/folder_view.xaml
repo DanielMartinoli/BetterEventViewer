@@ -15,8 +15,7 @@
             <TextBlock Grid.Column="4" Text="$(folder.modified)" FontSize="12" TextTrimming="CharacterEllipsis" />
         </Grid>
     </Border>
-    <ListBox x:Name="FolderList" Grid.Row="1" SelectionMode="Single" Padding="0,2,0,4" Background="Transparent"
-             ItemContainerStyle="{StaticResource DenseRow}" AutomationProperties.Name="$(folder.list)"
+    <ListBox x:Name="FolderList" Grid.Row="1" SelectionMode="Single" Style="{StaticResource DenseList}" AutomationProperties.Name="$(folder.list)"
              AutomationProperties.HelpText="$(folder.help)">
         <ListBox.ItemContainerTransitions><TransitionCollection /></ListBox.ItemContainerTransitions>
         <ListBox.ItemTemplate>

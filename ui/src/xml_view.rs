@@ -52,7 +52,7 @@ impl XmlView {
             r#"<ScrollViewer {{NS}} VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto"
                     FlowDirection="LeftToRight" Padding="14,10,14,12" IsTabStop="True" UseSystemFocusVisuals="True" AutomationProperties.Name="{label}">
                 <Grid>
-                    <TextBlock x:Name="Code" FontFamily="Cascadia Mono, Consolas" FontSize="12" IsTextSelectionEnabled="True" TextWrapping="NoWrap" />
+                    <TextBlock x:Name="Code" Style="{{StaticResource Code}}" TextWrapping="NoWrap" />
                     {probes}
                     <TextBlock x:Name="Clear" Visibility="Collapsed" Foreground="Transparent" />
                 </Grid>

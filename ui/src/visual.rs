@@ -278,11 +278,11 @@ fn tone_name(tone: Tone) -> &'static str {
 /// A tone's icon and brush: the event list's level icons, and a tick for good.
 fn tone_glyph(tone: Tone) -> (&'static str, &'static str) {
     match tone {
-        Tone::Good => ("\u{E73E}", "SystemFillColorSuccessBrush"),
-        Tone::Info => ("\u{E946}", "InfoBrush"),
-        Tone::Warning => ("\u{E7BA}", "SystemFillColorCautionBrush"),
-        Tone::Bad => ("\u{E783}", "SystemFillColorCriticalBrush"),
-        Tone::Critical => ("\u{EB90}", "SystemFillColorCriticalBrush"),
+        Tone::Good => crate::xaml::status::GOOD,
+        Tone::Info => crate::xaml::status::INFO,
+        Tone::Warning => crate::xaml::status::WARNING,
+        Tone::Bad => crate::xaml::status::ERROR,
+        Tone::Critical => crate::xaml::status::CRITICAL,
     }
 }
 
@@ -292,7 +292,7 @@ fn icon_glyph(icon: Icon) -> (&'static str, &'static str) {
     let glyph = match icon {
         Icon::Tone(tone) => return tone_glyph(tone),
         Icon::File => "\u{E8A5}",
-        Icon::List => "\u{E8FD}",
+        Icon::List => crate::xaml::status::VERBOSE.0,
         Icon::Eye => "\u{E890}",
         Icon::Play => "\u{E768}",
         Icon::Power => "\u{E7E8}",
@@ -555,8 +555,8 @@ impl Main {
                 <!-- (The page has a gutter at its right for its scroll bar: this lines up with it.) -->
                 <Grid ColumnSpacing="10" Margin="0,0,{GUTTER},0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="VInfo" Style="{{StaticResource CaptionTextBlockStyle}}" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                    <TextBlock x:Name="VInfo" Style="{{StaticResource Hint}}" VerticalAlignment="Center" TextWrapping="Wrap"
+                               />
                     <ComboBox x:Name="VRange" Grid.Column="1" MinWidth="150" SelectedIndex="{selected}" AutomationProperties.Name="$(visual.range)">
                         {ranges}
                     </ComboBox>
@@ -832,7 +832,7 @@ impl Main {
                     format!(r#"<TextBlock {place} Text="{}" Style="{{StaticResource Section}}" TextWrapping="Wrap" Margin="0,4,0,0" />"#, esc(text))
                 }
                 Item::Text(text) => format!(
-                    r#"<TextBlock {place} Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
+                    r#"<TextBlock {place} Text="{}" Style="{{StaticResource Hint}}" TextWrapping="Wrap" />"#,
                     esc(text)
                 ),
                 // Drawn again for each model: their bars are the model's.
@@ -900,7 +900,7 @@ impl Main {
                         .map(|(n, tone)| {
                             let (glyph, brush) = tone_glyph(*tone);
                             format!(
-                                r#"<TextBlock Grid.Column="1" Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="13" Foreground="{{ThemeResource {brush}}}" Visibility="{{Binding [T{n}]}}" AutomationProperties.AccessibilityView="Raw" />"#
+                                r#"<TextBlock Grid.Column="1" Text="{glyph}" Style="{{StaticResource RowGlyph}}" Foreground="{{ThemeResource {brush}}}" Visibility="{{Binding [T{n}]}}" AutomationProperties.AccessibilityView="Raw" />"#
                             )
                         })
                         .collect();
@@ -913,8 +913,7 @@ impl Main {
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="16" /><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal">{headings}</StackPanel>
                             </Grid>
-                            <ListBox x:Name="VList{i}" Grid.Row="1"{table_height} SelectionMode="Single" Padding="0,2,0,4" Background="Transparent"
-                                     ItemContainerStyle="{{StaticResource DenseRow}}" AutomationProperties.Name="{name}"
+                            <ListBox x:Name="VList{i}" Grid.Row="1"{table_height} SelectionMode="Single" Style="{{StaticResource DenseList}}" AutomationProperties.Name="{name}"
                                      AutomationProperties.HelpText="$(visual.table.help)"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemContainerTransitions><TransitionCollection /></ListBox.ItemContainerTransitions>
@@ -1759,8 +1758,8 @@ impl Main {
             bars.sort_by_key(|(tone, _)| if *tone == Tone::Info { 0 } else { 1 + *tone as u8 });
             let bars: String = bars.into_iter().map(|(_, markup)| markup).collect();
             drawn.push_str(&format!(
-                r#"<TextBlock Grid.Row="{l}" Text="{name}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="240"
-                              VerticalAlignment="Center" ToolTipService.ToolTip="{name}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}"
+                r#"<TextBlock Grid.Row="{l}" Text="{name}" Style="{{StaticResource Hint}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="240"
+                              VerticalAlignment="Center" ToolTipService.ToolTip="{name}"
                               AutomationProperties.AccessibilityView="Raw" />
                    <Grid Grid.Row="{l}" Grid.Column="1" MinHeight="28">
                        <Rectangle Height="1" VerticalAlignment="Center" Fill="{{ThemeResource ControlStrongStrokeColorDefaultBrush}}" Opacity="0.5" />
@@ -1772,7 +1771,7 @@ impl Main {
         }
         let full = if t.truncated {
             format!(
-                r#"<TextBlock Grid.Row="{}" Grid.ColumnSpan="2" Text="$(visual.timeline.full)" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
+                r#"<TextBlock Grid.Row="{}" Grid.ColumnSpan="2" Text="$(visual.timeline.full)" Style="{{StaticResource Hint}}" TextWrapping="Wrap" />"#,
                 t.lanes.len() + 1
             )
         } else {
@@ -1787,8 +1786,8 @@ impl Main {
                 <Grid.RowDefinitions>{rows}<RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 {drawn}
                 <Grid Grid.Row="{axis}" Grid.Column="1" Margin="0,2,0,0">
-                    <TextBlock Text="{from}" Style="{{StaticResource CaptionTextBlockStyle}}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />
-                    <TextBlock Text="{to}" Style="{{StaticResource CaptionTextBlockStyle}}" HorizontalAlignment="Right" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock Text="{from}" Style="{{StaticResource Hint}}" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock Text="{to}" Style="{{StaticResource Hint}}" HorizontalAlignment="Right" AutomationProperties.AccessibilityView="Raw" />
                 </Grid>
                 {full}
             </Grid>"#,
@@ -1877,7 +1876,7 @@ impl Main {
             let icon = if !c.counts && b.tone >= Tone::Warning {
                 let (glyph, brush) = tone_glyph(b.tone);
                 format!(
-                    r#"<TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" HorizontalAlignment="Center" Foreground="{{ThemeResource {brush}}}" AutomationProperties.AccessibilityView="Raw" />"#
+                    r#"<TextBlock Text="{glyph}" Style="{{StaticResource SmallGlyph}}" HorizontalAlignment="Center" Foreground="{{ThemeResource {brush}}}" AutomationProperties.AccessibilityView="Raw" />"#
                 )
             } else {
                 String::new()
@@ -1934,8 +1933,8 @@ impl Main {
         };
         let mark = |row: usize, bottom: bool, text: String| {
             format!(
-                r#"<TextBlock Grid.Row="{row}" Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" HorizontalAlignment="Right" VerticalAlignment="{}"
-                              Margin="0,-8,0,-8" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />"#,
+                r#"<TextBlock Grid.Row="{row}" Text="{}" Style="{{StaticResource Hint}}" TextWrapping="NoWrap" HorizontalAlignment="Right" VerticalAlignment="{}"
+                              Margin="0,-8,0,-8" AutomationProperties.AccessibilityView="Raw" />"#,
                 esc(&text),
                 if bottom { "Bottom" } else { "Top" }
             )
@@ -1946,8 +1945,8 @@ impl Main {
         // there is room for them, else the first and the last time.
         let caption = |column: usize, span: usize, align: &str, text: &str| {
             format!(
-                r#"<TextBlock Grid.Column="{column}" Grid.ColumnSpan="{span}" Text="{}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                              HorizontalAlignment="{align}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" AutomationProperties.AccessibilityView="Raw" />"#,
+                r#"<TextBlock Grid.Column="{column}" Grid.ColumnSpan="{span}" Text="{}" Style="{{StaticResource Hint}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                              HorizontalAlignment="{align}" AutomationProperties.AccessibilityView="Raw" />"#,
                 esc(text)
             )
         };
@@ -1964,7 +1963,7 @@ impl Main {
             String::new()
         };
         let full = if c.truncated {
-            r#"<TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="$(visual.chart.full)" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />"#
+            r#"<TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="$(visual.chart.full)" Style="{StaticResource Hint}" TextWrapping="Wrap" />"#
         } else {
             ""
         };

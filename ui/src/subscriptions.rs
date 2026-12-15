@@ -155,7 +155,7 @@ impl Main {
                 );
                 let header = |key: &str, col: usize, right: bool| {
                     format!(
-                        r#"<TextBlock Grid.Column="{col}" Text="{}" FontSize="12" TextTrimming="CharacterEllipsis" {} Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
+                        r#"<TextBlock Grid.Column="{col}" Text="{}" Style="{{StaticResource ColumnHeading}}" {} />"#,
                         esc(crate::strings::t(key)),
                         if right { r#"TextAlignment="Right""# } else { "" }
                     )
@@ -188,10 +188,10 @@ impl Main {
                     };
                     let description = e.settings.as_ref().map(|s| s.description.clone()).unwrap_or_default();
                     let (glyph, brush) = match (&e.settings, e.status.as_ref().map(|s| s.active)) {
-                        (Err(_), _) => ("\u{E783}", "SystemFillColorCriticalBrush"),
+                        (Err(_), _) => crate::xaml::status::ERROR,
                         _ if !enabled => ("\u{E711}", "TextFillColorSecondaryBrush"),
-                        (_, Some(evtcore::subscriptions::Active::Active)) => ("\u{E73E}", "SystemFillColorSuccessBrush"),
-                        _ => ("\u{E7BA}", "SystemFillColorCautionBrush"),
+                        (_, Some(evtcore::subscriptions::Active::Active)) => crate::xaml::status::GOOD,
+                        _ => crate::xaml::status::WARNING,
                     };
                     let say = std::iter::once(e.name.clone())
                         .chain(cells.iter().filter(|c| !c.is_empty()).cloned())
@@ -219,7 +219,7 @@ impl Main {
                             <Button x:Name="Sub{i}" Style="{{StaticResource HeaderButton}}" MinHeight="30" FontSize="13" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                     AutomationProperties.Name="{say}" AutomationProperties.HelpText="$(subs.row.hint)">
                                 <Grid ColumnSpacing="10"><Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions>
-                                    <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" />
+                                    <TextBlock Text="{glyph}" Style="{{StaticResource SmallGlyph}}" Foreground="{{ThemeResource {brush}}}" />
                                     {name_cell}{c1}{c2}{c3}{c4}
                                 </Grid>
                             </Button>
@@ -248,7 +248,7 @@ impl Main {
             r#"<StackPanel {{NS}} Padding="22,18,22,24" Spacing="14" MaxWidth="1200" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="2">
                     <TextBlock Text="$(nav.subscriptions)" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
-                    <TextBlock Text="$(subs.intro)" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                    <TextBlock Text="$(subs.intro)" Style="{{StaticResource Hint}}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button x:Name="Create" IsEnabled="{can_create}" AutomationProperties.Name="$(subs.create.button)">

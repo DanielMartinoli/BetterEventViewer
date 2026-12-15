@@ -18,8 +18,8 @@ fn guid_text(g: Option<u128>) -> String {
     g.map(evtcore::wevt::format_guid).unwrap_or_default()
 }
 
-const GLYPH_CRITICAL: &str = "\u{EB90}";
-const GLYPH_ERROR: &str = "\u{E783}";
+const GLYPH_CRITICAL: &str = crate::xaml::status::CRITICAL.0;
+const GLYPH_ERROR: &str = crate::xaml::status::ERROR.0;
 
 /// What a screen reader says for a row: the columns Event Viewer shows by default, then the
 /// first line of the message once it has been read.
@@ -95,10 +95,10 @@ impl Main {
                 Col::Level => format!(
                     r#"<Grid Grid.Column="{i}"{width} ColumnSpacing="7" Padding="0,0,10,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="{{Binding [LvGlyph]}}" Style="{{StaticResource Glyph}}" FontSize="13" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" Visibility="{{Binding [LvRed]}}" />
-                        <TextBlock Text="&#xE7BA;" Style="{{StaticResource Glyph}}" FontSize="13" Foreground="{{ThemeResource SystemFillColorCautionBrush}}" Visibility="{{Binding [LvYellow]}}" />
-                        <TextBlock Text="&#xE946;" Style="{{StaticResource Glyph}}" FontSize="13" Foreground="{{ThemeResource InfoBrush}}" Visibility="{{Binding [LvBlue]}}" />
-                        <TextBlock Text="&#xE8FD;" Style="{{StaticResource Glyph}}" FontSize="13" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Visibility="{{Binding [LvGrey]}}" />
+                        <TextBlock Text="{{Binding [LvGlyph]}}" Style="{{StaticResource RowGlyph}}" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" Visibility="{{Binding [LvRed]}}" />
+                        <TextBlock Text="&#xE7BA;" Style="{{StaticResource RowGlyph}}" Foreground="{{ThemeResource SystemFillColorCautionBrush}}" Visibility="{{Binding [LvYellow]}}" />
+                        <TextBlock Text="&#xE946;" Style="{{StaticResource RowGlyph}}" Foreground="{{ThemeResource InfoBrush}}" Visibility="{{Binding [LvBlue]}}" />
+                        <TextBlock Text="&#xE8FD;" Style="{{StaticResource RowGlyph}}" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Visibility="{{Binding [LvGrey]}}" />
                         <TextBlock Grid.Column="1" Text="{{Binding [Level]}}" Style="{{StaticResource Cell}}" Padding="0" />
                     </Grid>"#
                 ),
@@ -124,8 +124,7 @@ impl Main {
             {header}
         </Grid>
     </Border>
-    <ListBox x:Name="List" Grid.Row="1" SelectionMode="Extended" Padding="0,2,0,4" Background="Transparent"
-             ItemContainerStyle="{{StaticResource DenseRow}}" AutomationProperties.Name="$(list.name)"
+    <ListBox x:Name="List" Grid.Row="1" SelectionMode="Extended" Style="{{StaticResource DenseList}}" AutomationProperties.Name="$(list.name)"
              AutomationProperties.HelpText="$(list.help)"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.ItemContainerTransitions><TransitionCollection /></ListBox.ItemContainerTransitions>

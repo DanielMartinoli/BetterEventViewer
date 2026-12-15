@@ -19,13 +19,13 @@ impl Dialogs {
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBox x:Name="Computer" IsSpellCheckEnabled="False" PlaceholderText="$(connect.placeholder)"
                                  AutomationProperties.Name="$(connect.name)" AutomationProperties.IsRequiredForForm="True" VerticalAlignment="Center" />
-                        <Button x:Name="Browse" Grid.Column="1" Content="$(button.browse)" MinWidth="96" VerticalAlignment="Stretch"
+                        <Button x:Name="Browse" Grid.Column="1" Content="$(button.browse)" Style="{StaticResource SideButton}" VerticalAlignment="Stretch"
                                 AutomationProperties.Name="$(connect.browse)" />
                     </Grid>
                 </StackPanel>
                 <StackPanel Spacing="2">
                     <CheckBox x:Name="Other" Content="$(connect.other)" AutomationProperties.HelpText="$(connect.other.hint)" />
-                    <TextBlock FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="28,0,0,0"
                                Text="$(connect.other.hint)" />
                 </StackPanel>
             </StackPanel>"#,

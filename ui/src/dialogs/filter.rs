@@ -92,7 +92,7 @@ impl Dialogs {
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBox x:Name="Sources" PlaceholderText="$(filter.sources.placeholder)" IsSpellCheckEnabled="False" AutomationProperties.Name="$(filter.sources)" />
-                            <Button x:Name="PickSources" Grid.Column="1" Content="$(button.choose)" MinWidth="96" VerticalAlignment="Stretch"
+                            <Button x:Name="PickSources" Grid.Column="1" Content="$(button.choose)" Style="{{StaticResource SideButton}}" VerticalAlignment="Stretch"
                                     AutomationProperties.Name="$(filter.sources.tip)" ToolTipService.ToolTip="$(filter.sources.tip)" />
                         </Grid>
                     </StackPanel>
@@ -129,13 +129,7 @@ impl Dialogs {
                     <CheckBox x:Name="Manual" Content="$(filter.manual)" AutomationProperties.HelpText="$(filter.manual.hint)" />
                     <TextBlock Style="{{StaticResource Hint}}" Text="$(filter.manual.hint)" />
                 </StackPanel>
-                <!-- A problem with what was typed: an icon and text (not colour alone), read out when it appears. -->
-                <Grid x:Name="ErrorRow" ColumnSpacing="8" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <TextBlock Text="&#xE783;" Style="{{StaticResource Glyph}}" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" />
-                    <TextBlock x:Name="Error" Grid.Column="1" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Assertive" />
-                </Grid>
+                {{ERROR_ROW}}
             </StackPanel>"#
         ))
         .ok()?;

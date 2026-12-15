@@ -41,7 +41,7 @@
                          PlaceholderText="$(search.placeholder;key=Ctrl+F)"
                          ToolTipService.ToolTip="$(search.tip)" />
                 <!-- The search icon of a search box; the box's own clear button takes its place. -->
-                <TextBlock x:Name="SearchGlyph" Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="12" HorizontalAlignment="Right"
+                <TextBlock x:Name="SearchGlyph" Text="&#xE721;" Style="{StaticResource SmallGlyph}" HorizontalAlignment="Right"
                            Margin="0,0,10,0" IsHitTestVisible="False" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Button x:Name="SearchOptions" Grid.Column="1" Style="{StaticResource ToolButton}" MinWidth="28" AutomationProperties.Name="$(search.options)"
                         ToolTipService.ToolTip="$(search.options.tip)">
@@ -130,37 +130,37 @@
                     AutomationProperties.Name="$(visual.tabs.more)" ToolTipService.ToolTip="$(visual.tabs.more)">
                 <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" />
             </Button>
-            <TextBlock x:Name="ViewInfo" Grid.Column="3" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="10,0,0,0"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="ViewInfo" Grid.Column="3" Style="{StaticResource Hint}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="10,0,0,0"
+                       TextTrimming="CharacterEllipsis" />
         </Grid>
         <StackPanel x:Name="Chips" Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
             <ToggleButton x:Name="Chip1" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.critical)">
                 <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="&#xEB90;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock Text="&#xEB90;" Style="{StaticResource SmallGlyph}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                     <TextBlock x:Name="ChipCount1" Text="0" />
                 </StackPanel>
             </ToggleButton>
             <ToggleButton x:Name="Chip2" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.error)">
                 <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="&#xE783;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock Text="&#xE783;" Style="{StaticResource SmallGlyph}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                     <TextBlock x:Name="ChipCount2" Text="0" />
                 </StackPanel>
             </ToggleButton>
             <ToggleButton x:Name="Chip3" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.warning)">
                 <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="&#xE7BA;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource SmallGlyph}" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
                     <TextBlock x:Name="ChipCount3" Text="0" />
                 </StackPanel>
             </ToggleButton>
             <ToggleButton x:Name="Chip4" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.information)">
                 <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="&#xE946;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource InfoBrush}" />
+                    <TextBlock Text="&#xE946;" Style="{StaticResource SmallGlyph}" Foreground="{ThemeResource InfoBrush}" />
                     <TextBlock x:Name="ChipCount4" Text="0" />
                 </StackPanel>
             </ToggleButton>
             <ToggleButton x:Name="Chip5" Style="{StaticResource Chip}" ToolTipService.ToolTip="$(chip.tip.verbose)">
                 <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="&#xE8FD;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="&#xE8FD;" Style="{StaticResource SmallGlyph}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock x:Name="ChipCount5" Text="0" />
                 </StackPanel>
             </ToggleButton>
@@ -184,8 +184,7 @@
                 <Border x:Name="TreeRowHeight" Height="24" Visibility="Collapsed" />
                 <TextBox x:Name="TreeSearch" Margin="6,6,6,2" IsSpellCheckEnabled="False" AutomationProperties.Name="$(tree.search.name)"
                          PlaceholderText="$(tree.search.placeholder;key=Ctrl+L)" />
-                <ListBox x:Name="Tree" Grid.Row="1" SelectionMode="Single" Padding="0,2,0,4" Background="Transparent"
-                         ItemContainerStyle="{StaticResource DenseRow}" AutomationProperties.Name="$(tree.name)"
+                <ListBox x:Name="Tree" Grid.Row="1" SelectionMode="Single" Style="{StaticResource DenseList}" AutomationProperties.Name="$(tree.name)"
                          AutomationProperties.HelpText="$(tree.help)"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerTransitions>
@@ -218,11 +217,11 @@
                                 <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="0,0,-4,0">
                                     <Button x:Name="Act1" Style="{StaticResource RowButton}" Visibility="{Binding [Act1Vis]}" IsEnabled="{Binding [Act1On]}"
                                             ToolTipService.ToolTip="{Binding [Act1Tip]}" AutomationProperties.AccessibilityView="Raw">
-                                        <TextBlock Text="{Binding [Act1]}" Style="{StaticResource Glyph}" FontSize="12" />
+                                        <TextBlock Text="{Binding [Act1]}" Style="{StaticResource SmallGlyph}" />
                                     </Button>
                                     <Button x:Name="Act2" Style="{StaticResource RowButton}" Visibility="{Binding [Act2Vis]}" IsEnabled="{Binding [Act2On]}"
                                             ToolTipService.ToolTip="{Binding [Act2Tip]}" AutomationProperties.AccessibilityView="Raw">
-                                        <TextBlock Text="{Binding [Act2]}" Style="{StaticResource Glyph}" FontSize="12" />
+                                        <TextBlock Text="{Binding [Act2]}" Style="{StaticResource SmallGlyph}" />
                                     </Button>
                                 </StackPanel>
                             </Grid>
@@ -293,9 +292,9 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <TextBlock x:Name="StatusLeft" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="StatusLeft" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
         <!-- What the open view is doing: loading, reading messages, new events (filtering.rs). -->
-        <TextBlock x:Name="StatusMid" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        <TextBlock x:Name="StatusRight" Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="StatusMid" Grid.Column="1" Style="{StaticResource Hint}" />
+        <TextBlock x:Name="StatusRight" Grid.Column="2" Style="{StaticResource Hint}" />
     </Grid>
 </Grid>
