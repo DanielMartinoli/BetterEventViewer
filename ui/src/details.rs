@@ -257,7 +257,8 @@ impl DetailsView {
             };
             let _ = i.SetVisibility(visibility(on));
         }
-        let _ = self.icons[0].SetText(&HSTRING::from(if class == 1 { "\u{EB90}" } else { "\u{E783}" }));
+        let _ =
+            self.icons[0].SetText(&HSTRING::from(if class == 1 { crate::xaml::status::CRITICAL.0 } else { crate::xaml::status::ERROR.0 }));
         set(&self.title, &tr!("details.title", id = e.event_id, source = e.provider));
         set(&self.sub, &[e.level_name.to_string(), format_time(e.time), strings::relative(e.time)].join("  ·  "));
         self.set_message(e);

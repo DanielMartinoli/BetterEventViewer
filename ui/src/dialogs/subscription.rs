@@ -80,12 +80,7 @@ impl Dialogs {
         };
         let panel: StackPanel = load(&format!(
             r#"<StackPanel {{NS}} Spacing="14" Width="480">
-                <Grid x:Name="ErrorRow" ColumnSpacing="8" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <TextBlock Text="&#xE783;" Style="{{StaticResource Glyph}}" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" />
-                    <TextBlock x:Name="Error" Grid.Column="1" Foreground="{{ThemeResource SystemFillColorCriticalBrush}}" TextWrapping="Wrap"
-                               IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Assertive" />
-                </Grid>
+                {{ERROR_ROW}}
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <TextBox x:Name="Name" Header="$(subs.name)" IsSpellCheckEnabled="False" AutomationProperties.IsRequiredForForm="True" />
@@ -106,7 +101,7 @@ impl Dialogs {
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBox x:Name="Computers" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="120" IsSpellCheckEnabled="False"
                                      PlaceholderText="$(subs.computers.placeholder)" AutomationProperties.Name="$(subs.computers)" />
-                            <Button x:Name="AddComputer" Grid.Column="1" Content="$(subs.computers.add)" MinWidth="96" VerticalAlignment="Top"
+                            <Button x:Name="AddComputer" Grid.Column="1" Content="$(subs.computers.add)" Style="{{StaticResource SideButton}}" VerticalAlignment="Top"
                                     AutomationProperties.Name="$(subs.computers.add.name)" />
                         </Grid>
                         <TextBlock Style="{{StaticResource Hint}}" Text="$(subs.computers.hint)" />
@@ -133,7 +128,7 @@ impl Dialogs {
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBlock x:Name="Events" Text="{events}" TextWrapping="Wrap" VerticalAlignment="Center" IsTextSelectionEnabled="True" />
-                        <Button x:Name="SelectEvents" Grid.Column="1" Content="$(subs.events.select)" MinWidth="96" />
+                        <Button x:Name="SelectEvents" Grid.Column="1" Content="$(subs.events.select)" Style="{{StaticResource SideButton}}" />
                     </Grid>
                     <CheckBox x:Name="Existing" Content="$(subs.existing)" />
                 </StackPanel>
@@ -317,8 +312,8 @@ impl Dialogs {
         }
         for s in &status.sources {
             let (glyph, brush) = match s.active {
-                Active::Active => ("\u{E73E}", "SystemFillColorSuccessBrush"),
-                Active::Trying | Active::Inactive => ("\u{E7BA}", "SystemFillColorCautionBrush"),
+                Active::Active => crate::xaml::status::GOOD,
+                Active::Trying | Active::Inactive => crate::xaml::status::WARNING,
                 Active::Disabled => ("\u{E711}", "TextFillColorSecondaryBrush"),
                 Active::Unknown => ("\u{E9CE}", "TextFillColorSecondaryBrush"),
             };

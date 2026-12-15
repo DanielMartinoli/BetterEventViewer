@@ -176,7 +176,7 @@ pub fn xaml(app: &str, license: &str, third_party: &str, notices: &str) -> Strin
             },
             Block::Item(name, license, copyright) => {
                 let item = format!(
-                    r#"<StackPanel Spacing="1"><TextBlock TextWrapping="Wrap" FontWeight="SemiBold" IsTextSelectionEnabled="True">{}</TextBlock><TextBlock TextWrapping="Wrap" FontSize="12" IsTextSelectionEnabled="True" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}">{}</TextBlock></StackPanel>"#,
+                    r#"<StackPanel Spacing="1"><TextBlock TextWrapping="Wrap" FontWeight="SemiBold" IsTextSelectionEnabled="True">{}</TextBlock><TextBlock TextWrapping="Wrap" Style="{{StaticResource Hint}}" IsTextSelectionEnabled="True">{}</TextBlock></StackPanel>"#,
                     inlines(&name),
                     inlines(&format!("{license} · {copyright}"))
                 );

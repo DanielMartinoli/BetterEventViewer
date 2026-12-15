@@ -64,8 +64,8 @@ pub fn stacked_row(name: &str, say: &str, help: &str, glyph: &str, brush: &str, 
         .filter(|l| !l.is_empty())
         .map(|l| {
             format!(
-                r#"<TextBlock Text="{l}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                              Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" ToolTipService.ToolTip="{l}" />"#,
+                r#"<TextBlock Text="{l}" Style="{{StaticResource Hint}}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                              ToolTipService.ToolTip="{l}" />"#,
                 l = esc(l)
             )
         })
@@ -76,10 +76,10 @@ pub fn stacked_row(name: &str, say: &str, help: &str, glyph: &str, brush: &str, 
             <Grid ColumnSpacing="10">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="20" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" />
+                <TextBlock Text="{glyph}" Style="{{StaticResource SmallGlyph}}" Foreground="{{ThemeResource {brush}}}" />
                 <TextBlock Grid.Column="1" Text="{primary}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{primary}" />
-                <TextBlock Grid.Column="2" Text="{aside}" Style="{{StaticResource CaptionTextBlockStyle}}" TextWrapping="NoWrap" VerticalAlignment="Center"
-                           Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                <TextBlock Grid.Column="2" Text="{aside}" Style="{{StaticResource Hint}}" TextWrapping="NoWrap" VerticalAlignment="Center"
+                           />
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">{lines}</StackPanel>
             </Grid>
         </Button>"#,
@@ -138,7 +138,15 @@ fn folder_row_name(name: &str, kind: &str, count: &str, size: &str, modified: &s
     parts.join(", ")
 }
 
-const CLASS_GLYPHS: [&str; 7] = ["", "\u{EB90}", "\u{E783}", "\u{E7BA}", "\u{E946}", "\u{E8FB}", "\u{E711}"];
+const CLASS_GLYPHS: [&str; 7] = [
+    "",
+    crate::xaml::status::CRITICAL.0,
+    crate::xaml::status::ERROR.0,
+    crate::xaml::status::WARNING.0,
+    crate::xaml::status::INFO.0,
+    "\u{E8FB}",
+    "\u{E711}",
+];
 const CLASS_BRUSHES: [&str; 7] = [
     "",
     "SystemFillColorCriticalBrush",
@@ -602,7 +610,7 @@ impl Main {
                         <TextBlock Text="{name}" Style="{{StaticResource BodyStrongTextBlockStyle}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
                         <!-- (One text, so that it wraps in a narrow tile and is read as one.) -->
                         <TextBlock TextWrapping="Wrap"><Run Text="{week}" FontSize="20" FontWeight="SemiBold" /><Run Text=" " /><Run Text="$(overview.card.week)" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" /></TextBlock>
-                        <TextBlock FontSize="12" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Text="{detail}" TextWrapping="Wrap" />
+                        <TextBlock Style="{{StaticResource Hint}}" Text="{detail}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>"#,
                 row = i / tiles,
@@ -660,7 +668,7 @@ impl Main {
                         <Grid.ColumnDefinitions>
                             {columns}
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" />
+                        <TextBlock Text="{glyph}" Style="{{StaticResource SmallGlyph}}" Foreground="{{ThemeResource {brush}}}" />
                         <TextBlock Grid.Column="1" Text="{id}" />
                         <TextBlock Grid.Column="2" Text="{src}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="3" Text="{log}" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
@@ -696,12 +704,12 @@ impl Main {
                         <Grid.ColumnDefinitions>
                             {columns}
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="1" Text="$(col.eventid)" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
-                        <TextBlock Grid.Column="2" Text="$(col.source)" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
-                        <TextBlock Grid.Column="3" Text="$(col.log)" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
-                        <TextBlock Grid.Column="4" Text="$(overview.hour)" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
-                        <TextBlock Grid.Column="5" Text="$(overview.day)" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
-                        <TextBlock Grid.Column="6" Text="$(overview.week)" FontSize="12" TextAlignment="Right" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                        <TextBlock Grid.Column="1" Text="$(col.eventid)" Style="{{StaticResource ColumnHeading}}" />
+                        <TextBlock Grid.Column="2" Text="$(col.source)" Style="{{StaticResource ColumnHeading}}" />
+                        <TextBlock Grid.Column="3" Text="$(col.log)" Style="{{StaticResource ColumnHeading}}" />
+                        <TextBlock Grid.Column="4" Text="$(overview.hour)" Style="{{StaticResource Hint}}" TextAlignment="Right" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="5" Text="$(overview.day)" Style="{{StaticResource Hint}}" TextAlignment="Right" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="6" Text="$(overview.week)" Style="{{StaticResource Hint}}" TextAlignment="Right" TextWrapping="Wrap" />
                     </Grid>
                     {top_rows}
                 </StackPanel>"#
@@ -719,7 +727,7 @@ impl Main {
             r#"<StackPanel {{NS}} Padding="{side},18,{side},24" Spacing="14" MaxWidth="1200" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="2">
                     <TextBlock Text="$(overview.title)" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
-                    <TextBlock Text="{status}" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />
+                    <TextBlock Text="{status}" Style="{{StaticResource Hint}}" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBlock Text="$(overview.summary)" Style="{{StaticResource Section}}" Margin="0,6,0,0" />
                 <Grid ColumnSpacing="8" RowSpacing="8">
@@ -730,7 +738,7 @@ impl Main {
                 {shutdowns}
                 {crashes}
                 <TextBlock Text="$(overview.problems)" Style="{{StaticResource Section}}" Margin="0,6,0,0" />
-                <TextBlock Text="$(overview.problems.hint)" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Margin="0,-10,0,0" />
+                <TextBlock Text="$(overview.problems.hint)" Style="{{StaticResource Hint}}" TextWrapping="Wrap" Margin="0,-10,0,0" />
                 {top_section}
             </StackPanel>"#,
             status = esc(&status),

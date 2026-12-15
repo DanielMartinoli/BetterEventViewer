@@ -75,6 +75,19 @@
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
     </Style>
+    <!-- An icon beside small text (a count, a status in a list), and one at the start of a
+         row of a list. -->
+    <Style x:Key="SmallGlyph" TargetType="TextBlock" BasedOn="{StaticResource Glyph}">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style x:Key="RowGlyph" TargetType="TextBlock" BasedOn="{StaticResource Glyph}">
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <!-- The button beside a box in a dialog (Browse, Choose): the same width in each, so
+         the boxes line up from dialog to dialog. -->
+    <Style x:Key="SideButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="MinWidth" Value="96" />
+    </Style>
     <!-- Sizes are minimums throughout, so controls grow with the system's text size and with
          longer translations. -->
     <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
@@ -271,6 +284,19 @@
     <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
     </Style>
+    <!-- The heading over a column of a list drawn by hand: small and quiet, cut short when
+         the column is narrow. -->
+    <Style x:Key="ColumnHeading" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Style>
+    <!-- Text as it is written in a file or a query: XML, a row of raw values. -->
+    <Style x:Key="Code" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="IsTextSelectionEnabled" Value="True" />
+    </Style>
     <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
     </Style>
@@ -366,5 +392,12 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- A list of such rows: the tree, the event list, a folder's logs, a visualisation's
+         table. -->
+    <Style x:Key="DenseList" TargetType="ListBox" BasedOn="{StaticResource DefaultListBoxStyle}">
+        <Setter Property="Padding" Value="0,2,0,4" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource DenseRow}" />
     </Style>
 </ResourceDictionary>

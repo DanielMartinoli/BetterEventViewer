@@ -57,8 +57,8 @@ fn ending_glyph(e: Ending) -> (&'static str, &'static str) {
     match e {
         Ending::Restart => ("\u{E72C}", "TextFillColorSecondaryBrush"),
         Ending::Shutdown => ("\u{E7E8}", "TextFillColorSecondaryBrush"),
-        Ending::Unexpected => ("\u{E7BA}", "SystemFillColorCautionBrush"),
-        Ending::Crash => ("\u{E783}", "SystemFillColorCriticalBrush"),
+        Ending::Unexpected => crate::xaml::status::WARNING,
+        Ending::Crash => crate::xaml::status::ERROR,
         Ending::Unknown => ("\u{E9CE}", "TextFillColorSecondaryBrush"),
     }
 }
@@ -166,11 +166,7 @@ impl Main {
                 .iter()
                 .enumerate()
                 .map(|(i, h)| {
-                    format!(
-                        r#"<TextBlock Grid.Column="{}" Text="{}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
-                        i + 1,
-                        esc(h)
-                    )
+                    format!(r#"<TextBlock Grid.Column="{}" Text="{}" Style="{{StaticResource ColumnHeading}}" />"#, i + 1, esc(h))
                 })
                 .collect();
             if stacked.is_none() {
@@ -213,7 +209,7 @@ impl Main {
                     r#"<Button x:Name="{name}" Style="{{StaticResource HeaderButton}}" MinHeight="28" FontSize="13" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             AutomationProperties.Name="{say}" AutomationProperties.HelpText="$(overview.history.hint)">
                         <Grid ColumnSpacing="10"><Grid.ColumnDefinitions>{columns}</Grid.ColumnDefinitions>
-                            <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="12" Foreground="{{ThemeResource {brush}}}" />
+                            <TextBlock Text="{glyph}" Style="{{StaticResource SmallGlyph}}" Foreground="{{ThemeResource {brush}}}" />
                             {texts}
                         </Grid>
                     </Button>"#,
@@ -231,7 +227,7 @@ impl Main {
         }
         let xaml = format!(
             r#"<TextBlock Text="{}" Style="{{StaticResource Section}}" Margin="0,6,0,0" />
-               <TextBlock Text="$(overview.history.hint)" FontSize="12" TextWrapping="Wrap" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" Margin="0,-10,0,0" />
+               <TextBlock Text="$(overview.history.hint)" Style="{{StaticResource Hint}}" TextWrapping="Wrap" Margin="0,-10,0,0" />
                <StackPanel Spacing="2">{body}</StackPanel>"#,
             esc(heading)
         );
@@ -294,7 +290,7 @@ impl Main {
                         let glyph = if c.kind == CrashKind::Hang {
                             ("\u{E916}", "SystemFillColorCautionBrush")
                         } else {
-                            ("\u{E783}", "SystemFillColorCriticalBrush")
+                            crate::xaml::status::ERROR
                         };
                         (say, cells, glyph, c.event.clone())
                     })

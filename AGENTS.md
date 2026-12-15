@@ -100,6 +100,13 @@ the window is cut off.
 `format!` goes through `xaml::esc`. A XAML mistake is a run-time error: it is logged with the
 whole markup, so check the log.
 
+**Styles.** How a thing looks is said once, in `ui/src/markup/app_resources.xaml`, and named
+where it is used: `Hint` (small quiet text), `Section`, `ColumnHeading`, `Code`, `Glyph` /
+`SmallGlyph` / `RowGlyph` (icons), `DenseList` with `DenseRow` (lists), `SideButton`, `Tile`.
+Before writing `FontSize`, `Foreground` or a font on an element, look for the style that has
+them; when the same attributes are wanted a third time, make one. A status's icon and colour
+come from `xaml::status`; a dialog's error line is `{ERROR_ROW}`.
+
 **Structure.** Behaviour is `impl Main` in the module for its subject (see the table in
 `docs/ARCHITECTURE.md`); keep each file to one subject (one that passes about 800 lines usually holds two). Win32 goes in
 `platform/`, never inline in UI code. New settings get a constant in `settings::key`.
