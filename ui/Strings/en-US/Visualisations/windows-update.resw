@@ -8,25 +8,25 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
 
-  <data name="name" xml:space="preserve"><value>Windows Update</value></data>
-  <data name="installed" xml:space="preserve"><value>Installed</value></data>
-  <data name="failed.installs" xml:space="preserve"><value>Failed installations</value></data>
-  <data name="failed.downloads" xml:space="preserve"><value>Failed downloads</value></data>
-  <data name="failed.checks" xml:space="preserve"><value>Failed checks</value></data>
-  <data name="chart.installs" xml:space="preserve"><value>Installations</value></data>
-  <data name="col.update" xml:space="preserve"><value>Update</value></data>
-  <data name="col.installs" xml:space="preserve"><value>Installations</value></data>
-  <data name="col.failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last attempt</value></data>
-  <data name="col.error" xml:space="preserve"><value>Error</value></data>
-  <data name="col.what" xml:space="preserve"><value>What happened</value></data>
-  <data name="section.problems" xml:space="preserve"><value>What went wrong</value></data>
-  <data name="step.checked" xml:space="preserve"><value>Checked for updates</value></data>
-  <data name="step.check.failed" xml:space="preserve"><value>Check failed</value></data>
-  <data name="step.download.started" xml:space="preserve"><value>Download started</value></data>
-  <data name="step.downloaded" xml:space="preserve"><value>Downloaded</value></data>
-  <data name="step.download.failed" xml:space="preserve"><value>Download failed</value></data>
-  <data name="step.install.started" xml:space="preserve"><value>Installation started</value></data>
-  <data name="step.installed" xml:space="preserve"><value>Installed</value></data>
-  <data name="step.install.failed" xml:space="preserve"><value>Installation failed</value></data>
+  <data name="name" xml:space="preserve"><value>Windows Update</value><comment>The name of the tab.</comment></data>
+  <data name="installed" xml:space="preserve"><value>Installed</value><comment>A tile on the "Windows Update" tab: the label under its count.</comment></data>
+  <data name="failed.installs" xml:space="preserve"><value>Failed installations</value><comment>A tile on the "Windows Update" tab: the label under its count.</comment></data>
+  <data name="failed.downloads" xml:space="preserve"><value>Failed downloads</value><comment>A tile on the "Windows Update" tab: the label under its count.</comment></data>
+  <data name="failed.checks" xml:space="preserve"><value>Failed checks</value><comment>A tile on the "Windows Update" tab: the label under its count.</comment></data>
+  <data name="chart.installs" xml:space="preserve"><value>Installations</value><comment>Title of a chart on the "Windows Update" tab.</comment></data>
+  <data name="col.update" xml:space="preserve"><value>Update</value><comment>Column heading on the "Windows Update" tab (the definition's field Update).</comment></data>
+  <data name="col.installs" xml:space="preserve"><value>Installations</value><comment>Column heading on the "Windows Update" tab (the definition's field Installs).</comment></data>
+  <data name="col.failed" xml:space="preserve"><value>Failed</value><comment>Column heading on the "Windows Update" tab (the definition's field Failed).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last attempt</value><comment>Column heading on the "Windows Update" tab (the definition's field LastTry).</comment></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "Windows Update" tab (the definition's field LastError). Also: Column heading on the "Windows Update" tab (the definition's field Error).</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What happened</value><comment>Column heading on the "Windows Update" tab (the definition's field Step).</comment></data>
+  <data name="section.problems" xml:space="preserve"><value>What went wrong</value><comment>Section heading on the "Windows Update" tab.</comment></data>
+  <data name="step.checked" xml:space="preserve"><value>Checked for updates</value><comment>On the "Windows Update" tab: a value shown for Step.</comment></data>
+  <data name="step.check.failed" xml:space="preserve"><value>Check failed</value><comment>On the "Windows Update" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.download.started" xml:space="preserve"><value>Download started</value><comment>On the "Windows Update" tab: a value shown for Step.</comment></data>
+  <data name="step.downloaded" xml:space="preserve"><value>Downloaded</value><comment>On the "Windows Update" tab: a value shown for Step.</comment></data>
+  <data name="step.download.failed" xml:space="preserve"><value>Download failed</value><comment>On the "Windows Update" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.install.started" xml:space="preserve"><value>Installation started</value><comment>On the "Windows Update" tab: a value shown for Step.</comment></data>
+  <data name="step.installed" xml:space="preserve"><value>Installed</value><comment>On the "Windows Update" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.install.failed" xml:space="preserve"><value>Installation failed</value><comment>On the "Windows Update" tab: a value shown for Step, marked as a failure.</comment></data>
 </root>

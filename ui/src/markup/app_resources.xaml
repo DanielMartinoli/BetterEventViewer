@@ -15,11 +15,11 @@
             <x:Double x:Key="TileTintOpacity">0.15</x:Double>
             <SolidColorBrush x:Key="PlotLabelBackgroundBrush" Color="Transparent" />
             <!-- XML highlighting (xml_view.rs). -->
-            <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FF808080" />
+            <SolidColorBrush x:Key="XmlDelimiterBrush" Color="#FFA0A0A0" />
             <SolidColorBrush x:Key="XmlNameBrush" Color="#FF569CD6" />
             <SolidColorBrush x:Key="XmlAttributeBrush" Color="#FF9CDCFE" />
             <SolidColorBrush x:Key="XmlValueBrush" Color="#FFCE9178" />
-            <SolidColorBrush x:Key="XmlCommentBrush" Color="#FF6A9955" />
+            <SolidColorBrush x:Key="XmlCommentBrush" Color="#FF7DB068" />
             <SolidColorBrush x:Key="XmlEntityBrush" Color="#FFC586C0" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
@@ -87,6 +87,12 @@
          the boxes line up from dialog to dialog. -->
     <Style x:Key="SideButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
         <Setter Property="MinWidth" Value="96" />
+    </Style>
+    <!-- A link on a line of its own, flush with the text around it. Without padding it would
+         be only as tall as its text: it is kept as tall as a pointer target (24). -->
+    <Style x:Key="Link" TargetType="HyperlinkButton" BasedOn="{StaticResource DefaultHyperlinkButtonStyle}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="24" />
     </Style>
     <!-- Sizes are minimums throughout, so controls grow with the system's text size and with
          longer translations. -->

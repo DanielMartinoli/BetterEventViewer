@@ -8,55 +8,55 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
 
-  <data name="name" xml:space="preserve"><value>Sign-ins and accounts</value></data>
-  <data name="signins" xml:space="preserve"><value>Sign-ins</value></data>
-  <data name="failed" xml:space="preserve"><value>Failed sign-ins</value></data>
-  <data name="lockouts" xml:space="preserve"><value>Lockouts</value></data>
-  <data name="changes" xml:space="preserve"><value>Account changes</value></data>
-  <data name="section.failed" xml:space="preserve"><value>Failed sign-ins</value></data>
-  <data name="section.signins" xml:space="preserve"><value>Who signed in</value></data>
-  <data name="section.changes" xml:space="preserve"><value>Changes to accounts and groups</value></data>
-  <data name="chart.failed" xml:space="preserve"><value>Failed sign-ins</value></data>
-  <data name="col.account" xml:space="preserve"><value>Account</value></data>
-  <data name="col.sources" xml:space="preserve"><value>Sources</value></data>
-  <data name="col.reason" xml:space="preserve"><value>Last reason</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last seen</value></data>
-  <data name="col.kinds" xml:space="preserve"><value>Kinds of sign-in</value></data>
-  <data name="col.what" xml:space="preserve"><value>What happened</value></data>
-  <data name="col.member" xml:space="preserve"><value>Member</value></data>
-  <data name="col.by" xml:space="preserve"><value>By</value></data>
-  <data name="kind.interactive" xml:space="preserve"><value>At this PC</value></data>
-  <data name="kind.network" xml:space="preserve"><value>Over the network</value></data>
-  <data name="kind.batch" xml:space="preserve"><value>Scheduled task</value></data>
-  <data name="kind.service" xml:space="preserve"><value>Service</value></data>
-  <data name="kind.unlock" xml:space="preserve"><value>Unlock</value></data>
-  <data name="kind.cleartext" xml:space="preserve"><value>Over the network, password in clear text</value></data>
-  <data name="kind.newcredentials" xml:space="preserve"><value>Run as another account</value></data>
-  <data name="kind.remote" xml:space="preserve"><value>Remote Desktop</value></data>
-  <data name="kind.cached" xml:space="preserve"><value>At this PC, offline</value></data>
-  <data name="reason.locked" xml:space="preserve"><value>Account locked out</value></data>
-  <data name="reason.disabled" xml:space="preserve"><value>Account disabled</value></data>
-  <data name="reason.expired" xml:space="preserve"><value>Account expired</value></data>
-  <data name="reason.password.expired" xml:space="preserve"><value>Password expired</value></data>
-  <data name="reason.hours" xml:space="preserve"><value>Outside allowed hours</value></data>
-  <data name="reason.workstation" xml:space="preserve"><value>Not allowed from this computer</value></data>
-  <data name="step.signin" xml:space="preserve"><value>Signed in</value></data>
-  <data name="step.failed" xml:space="preserve"><value>Sign-in failed</value></data>
-  <data name="step.locked" xml:space="preserve"><value>Locked out</value></data>
-  <data name="step.unlocked" xml:space="preserve"><value>Unlocked</value></data>
-  <data name="step.created" xml:space="preserve"><value>Account created</value></data>
-  <data name="step.enabled" xml:space="preserve"><value>Account enabled</value></data>
-  <data name="step.password.changed" xml:space="preserve"><value>Password change attempted</value></data>
-  <data name="step.password.reset" xml:space="preserve"><value>Password reset attempted</value></data>
-  <data name="step.disabled" xml:space="preserve"><value>Account disabled</value></data>
-  <data name="step.deleted" xml:space="preserve"><value>Account deleted</value></data>
-  <data name="step.member" xml:space="preserve"><value>Member added to group</value></data>
-  <data name="reason.credentials" xml:space="preserve"><value>Wrong account name or password</value></data>
-  <data name="reason.password.expired" xml:space="preserve"><value>Password expired</value></data>
-  <data name="reason.password.change" xml:space="preserve"><value>Password must be changed first</value></data>
-  <data name="reason.restricted" xml:space="preserve"><value>Not allowed by an account restriction</value></data>
-  <data name="reason.kind" xml:space="preserve"><value>This kind of sign-in is not allowed for the account</value></data>
-  <data name="detail.none" xml:space="preserve"><value>-</value></data>
-  <data name="detail.nouser" xml:space="preserve"><value>No such account</value></data>
-  <data name="detail.password" xml:space="preserve"><value>Wrong password</value></data>
+  <data name="name" xml:space="preserve"><value>Sign-ins and accounts</value><comment>The name of the tab.</comment></data>
+  <data name="signins" xml:space="preserve"><value>Sign-ins</value><comment>A tile on the "Sign-ins and accounts" tab: the label under its count. Also: Column heading on the "Sign-ins and accounts" tab (the definition's field SignIns).</comment></data>
+  <data name="failed" xml:space="preserve"><value>Failed sign-ins</value><comment>A tile on the "Sign-ins and accounts" tab: the label under its count. Also: Column heading on the "Sign-ins and accounts" tab (the definition's field Failures).</comment></data>
+  <data name="lockouts" xml:space="preserve"><value>Lockouts</value><comment>A tile on the "Sign-ins and accounts" tab: the label under its count.</comment></data>
+  <data name="changes" xml:space="preserve"><value>Account changes</value><comment>A tile on the "Sign-ins and accounts" tab: the label under its count.</comment></data>
+  <data name="section.failed" xml:space="preserve"><value>Failed sign-ins</value><comment>Section heading on the "Sign-ins and accounts" tab.</comment></data>
+  <data name="section.signins" xml:space="preserve"><value>Who signed in</value><comment>Section heading on the "Sign-ins and accounts" tab.</comment></data>
+  <data name="section.changes" xml:space="preserve"><value>Changes to accounts and groups</value><comment>Section heading on the "Sign-ins and accounts" tab.</comment></data>
+  <data name="chart.failed" xml:space="preserve"><value>Failed sign-ins</value><comment>Title of a chart on the "Sign-ins and accounts" tab.</comment></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field Account).</comment></data>
+  <data name="col.sources" xml:space="preserve"><value>Sources</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field Sources).</comment></data>
+  <data name="col.reason" xml:space="preserve"><value>Last reason</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field LastReason).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last seen</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field LastSeen).</comment></data>
+  <data name="col.kinds" xml:space="preserve"><value>Kinds of sign-in</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field Kinds).</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What happened</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field Step).</comment></data>
+  <data name="col.member" xml:space="preserve"><value>Member</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field Member).</comment></data>
+  <data name="col.by" xml:space="preserve"><value>By</value><comment>Column heading on the "Sign-ins and accounts" tab (the definition's field By).</comment></data>
+  <data name="kind.interactive" xml:space="preserve"><value>At this PC</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.network" xml:space="preserve"><value>Over the network</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.batch" xml:space="preserve"><value>Scheduled task</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.service" xml:space="preserve"><value>Service</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.unlock" xml:space="preserve"><value>Unlock</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.cleartext" xml:space="preserve"><value>Over the network, password in clear text</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.newcredentials" xml:space="preserve"><value>Run as another account</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.remote" xml:space="preserve"><value>Remote Desktop</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="kind.cached" xml:space="preserve"><value>At this PC, offline</value><comment>On the "Sign-ins and accounts" tab: a value shown for Kind.</comment></data>
+  <data name="reason.locked" xml:space="preserve"><value>Account locked out</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="reason.disabled" xml:space="preserve"><value>Account disabled</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="reason.expired" xml:space="preserve"><value>Account expired</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="reason.password.expired" xml:space="preserve"><value>Password expired</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="reason.hours" xml:space="preserve"><value>Outside allowed hours</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="reason.workstation" xml:space="preserve"><value>Not allowed from this computer</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="step.signin" xml:space="preserve"><value>Signed in</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.failed" xml:space="preserve"><value>Sign-in failed</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.locked" xml:space="preserve"><value>Locked out</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.unlocked" xml:space="preserve"><value>Unlocked</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="step.created" xml:space="preserve"><value>Account created</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="step.enabled" xml:space="preserve"><value>Account enabled</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="step.password.changed" xml:space="preserve"><value>Password change attempted</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="step.password.reset" xml:space="preserve"><value>Password reset attempted</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="step.disabled" xml:space="preserve"><value>Account disabled</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="step.deleted" xml:space="preserve"><value>Account deleted</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="step.member" xml:space="preserve"><value>Member added to group</value><comment>On the "Sign-ins and accounts" tab: a value shown for Step.</comment></data>
+  <data name="reason.credentials" xml:space="preserve"><value>Wrong account name or password</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason.</comment></data>
+  <data name="reason.password.expired" xml:space="preserve"><value>Password expired</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="reason.password.change" xml:space="preserve"><value>Password must be changed first</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason. Also: On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="reason.restricted" xml:space="preserve"><value>Not allowed by an account restriction</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason.</comment></data>
+  <data name="reason.kind" xml:space="preserve"><value>This kind of sign-in is not allowed for the account</value><comment>On the "Sign-ins and accounts" tab: a value shown for Reason.</comment></data>
+  <data name="detail.none" xml:space="preserve"><value>-</value><comment>On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="detail.nouser" xml:space="preserve"><value>No such account</value><comment>On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
+  <data name="detail.password" xml:space="preserve"><value>Wrong password</value><comment>On the "Sign-ins and accounts" tab: a value shown for Detail.</comment></data>
 </root>

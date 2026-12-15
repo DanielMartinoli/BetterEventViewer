@@ -8,14 +8,14 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
 
-  <data name="name" xml:space="preserve"><value>Certificates</value></data>
-  <data name="certificates" xml:space="preserve"><value>Certificates</value></data>
-  <data name="checks" xml:space="preserve"><value>Checks</value></data>
-  <data name="failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="col.subject" xml:space="preserve"><value>Certificate</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="result.ok" xml:space="preserve"><value>OK</value></data>
-  <data name="check.chain" xml:space="preserve"><value>Chain built</value></data>
-  <data name="check.policy" xml:space="preserve"><value>Policy checked</value></data>
-  <data name="check.revocation" xml:space="preserve"><value>Revocation checked</value></data>
+  <data name="name" xml:space="preserve"><value>Certificates</value><comment>The name of the tab.</comment></data>
+  <data name="certificates" xml:space="preserve"><value>Certificates</value><comment>A tile on the "Certificates" tab: the label under its count.</comment></data>
+  <data name="checks" xml:space="preserve"><value>Checks</value><comment>A tile on the "Certificates" tab: the label under its count. Also: Column heading on the "Certificates" tab (the definition's field Checks).</comment></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value><comment>A tile on the "Certificates" tab: the label under its count. Also: Column heading on the "Certificates" tab (the definition's field Failed).</comment></data>
+  <data name="col.subject" xml:space="preserve"><value>Certificate</value><comment>Column heading on the "Certificates" tab (the definition's field Subject).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "Certificates" tab (the definition's field LastSeen).</comment></data>
+  <data name="result.ok" xml:space="preserve"><value>OK</value><comment>On the "Certificates" tab: a value shown for Result, marked as a success.</comment></data>
+  <data name="check.chain" xml:space="preserve"><value>Chain built</value><comment>On the "Certificates" tab: a value shown for Check.</comment></data>
+  <data name="check.policy" xml:space="preserve"><value>Policy checked</value><comment>On the "Certificates" tab: a value shown for Check.</comment></data>
+  <data name="check.revocation" xml:space="preserve"><value>Revocation checked</value><comment>On the "Certificates" tab: a value shown for Check.</comment></data>
 </root>

@@ -9,47 +9,47 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>Firewall</value><comment>The tab of Windows Firewall&apos;s log: rules added, changed and deleted, and settings changed.</comment></data>
   <data name="rules" xml:space="preserve"><value>Rules</value><comment>Firewall rules that were added, changed or deleted.</comment></data>
-  <data name="settings.changed" xml:space="preserve"><value>Settings changed</value></data>
-  <data name="blocked" xml:space="preserve"><value>Rules that block</value></data>
+  <data name="settings.changed" xml:space="preserve"><value>Settings changed</value><comment>A tile on the "Firewall" tab: the label under its count.</comment></data>
+  <data name="blocked" xml:space="preserve"><value>Rules that block</value><comment>A tile on the "Firewall" tab: the label under its count.</comment></data>
   <data name="off" xml:space="preserve"><value>Firewall turned off</value><comment>A tile: how many times the firewall was turned off for a network profile.</comment></data>
-  <data name="chart" xml:space="preserve"><value>Changes over time</value></data>
-  <data name="settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="direction.in" xml:space="preserve"><value>Inbound</value></data>
-  <data name="direction.out" xml:space="preserve"><value>Outbound</value></data>
-  <data name="action.allow" xml:space="preserve"><value>Allow</value></data>
-  <data name="action.block" xml:space="preserve"><value>Block</value></data>
-  <data name="protocol.any" xml:space="preserve"><value>Any</value></data>
+  <data name="chart" xml:space="preserve"><value>Changes over time</value><comment>Title of a chart on the "Firewall" tab.</comment></data>
+  <data name="settings" xml:space="preserve"><value>Settings</value><comment>Section heading on the "Firewall" tab.</comment></data>
+  <data name="direction.in" xml:space="preserve"><value>Inbound</value><comment>On the "Firewall" tab: a value shown for Direction.</comment></data>
+  <data name="direction.out" xml:space="preserve"><value>Outbound</value><comment>On the "Firewall" tab: a value shown for Direction.</comment></data>
+  <data name="action.allow" xml:space="preserve"><value>Allow</value><comment>On the "Firewall" tab: a value shown for Action.</comment></data>
+  <data name="action.block" xml:space="preserve"><value>Block</value><comment>On the "Firewall" tab: a value shown for Action.</comment></data>
+  <data name="protocol.any" xml:space="preserve"><value>Any</value><comment>On the "Firewall" tab: a value shown for Protocol.</comment></data>
   <data name="profile.domain" xml:space="preserve"><value>Domain</value><comment>A network profile: the firewall settings for networks of one kind.</comment></data>
-  <data name="profile.private" xml:space="preserve"><value>Private</value></data>
-  <data name="profile.public" xml:space="preserve"><value>Public</value></data>
-  <data name="profile.domain.private" xml:space="preserve"><value>Domain, private</value></data>
-  <data name="profile.domain.public" xml:space="preserve"><value>Domain, public</value></data>
-  <data name="profile.private.public" xml:space="preserve"><value>Private, public</value></data>
-  <data name="profile.all" xml:space="preserve"><value>All</value></data>
-  <data name="setting.enabled" xml:space="preserve"><value>Firewall on</value></data>
-  <data name="setting.stealth" xml:space="preserve"><value>Stealth mode off</value></data>
-  <data name="setting.shielded" xml:space="preserve"><value>Block all incoming connections</value></data>
-  <data name="setting.multicast" xml:space="preserve"><value>Unicast responses to multicast off</value></data>
-  <data name="setting.log.dropped" xml:space="preserve"><value>Log dropped packets</value></data>
-  <data name="setting.log.allowed" xml:space="preserve"><value>Log allowed connections</value></data>
-  <data name="setting.notify" xml:space="preserve"><value>Notifications of blocked apps off</value></data>
-  <data name="setting.local.rules" xml:space="preserve"><value>Local rules used</value></data>
-  <data name="setting.outbound" xml:space="preserve"><value>Outbound connections</value></data>
-  <data name="setting.inbound" xml:space="preserve"><value>Inbound connections</value></data>
+  <data name="profile.private" xml:space="preserve"><value>Private</value><comment>On the "Firewall" tab: a value shown for Profiles.</comment></data>
+  <data name="profile.public" xml:space="preserve"><value>Public</value><comment>On the "Firewall" tab: a value shown for Profiles.</comment></data>
+  <data name="profile.domain.private" xml:space="preserve"><value>Domain, private</value><comment>On the "Firewall" tab: a value shown for Profiles.</comment></data>
+  <data name="profile.domain.public" xml:space="preserve"><value>Domain, public</value><comment>On the "Firewall" tab: a value shown for Profiles.</comment></data>
+  <data name="profile.private.public" xml:space="preserve"><value>Private, public</value><comment>On the "Firewall" tab: a value shown for Profiles.</comment></data>
+  <data name="profile.all" xml:space="preserve"><value>All</value><comment>On the "Firewall" tab: a value shown for Profiles.</comment></data>
+  <data name="setting.enabled" xml:space="preserve"><value>Firewall on</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.stealth" xml:space="preserve"><value>Stealth mode off</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.shielded" xml:space="preserve"><value>Block all incoming connections</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.multicast" xml:space="preserve"><value>Unicast responses to multicast off</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.log.dropped" xml:space="preserve"><value>Log dropped packets</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.log.allowed" xml:space="preserve"><value>Log allowed connections</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.notify" xml:space="preserve"><value>Notifications of blocked apps off</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.local.rules" xml:space="preserve"><value>Local rules used</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.outbound" xml:space="preserve"><value>Outbound connections</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
+  <data name="setting.inbound" xml:space="preserve"><value>Inbound connections</value><comment>On the "Firewall" tab: a value shown for Setting.</comment></data>
   <data name="step.added" xml:space="preserve"><value>Added</value><comment>What was done to a firewall rule.</comment></data>
-  <data name="step.changed" xml:space="preserve"><value>Changed</value></data>
-  <data name="step.deleted" xml:space="preserve"><value>Deleted</value></data>
-  <data name="step.all.deleted" xml:space="preserve"><value>Every rule deleted</value></data>
-  <data name="step.setting" xml:space="preserve"><value>Setting changed</value></data>
-  <data name="col.rule" xml:space="preserve"><value>Rule</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last change</value></data>
-  <data name="col.action" xml:space="preserve"><value>Action</value></data>
-  <data name="col.direction" xml:space="preserve"><value>Direction</value></data>
-  <data name="col.program" xml:space="preserve"><value>Program</value></data>
+  <data name="step.changed" xml:space="preserve"><value>Changed</value><comment>On the "Firewall" tab: a value shown for Step.</comment></data>
+  <data name="step.deleted" xml:space="preserve"><value>Deleted</value><comment>On the "Firewall" tab: a value shown for Step.</comment></data>
+  <data name="step.all.deleted" xml:space="preserve"><value>Every rule deleted</value><comment>On the "Firewall" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.setting" xml:space="preserve"><value>Setting changed</value><comment>On the "Firewall" tab: a value shown for Step.</comment></data>
+  <data name="col.rule" xml:space="preserve"><value>Rule</value><comment>Column heading on the "Firewall" tab (the definition's field Name).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last change</value><comment>Column heading on the "Firewall" tab (the definition's field Last).</comment></data>
+  <data name="col.action" xml:space="preserve"><value>Action</value><comment>Column heading on the "Firewall" tab (the definition's field LastAction).</comment></data>
+  <data name="col.direction" xml:space="preserve"><value>Direction</value><comment>Column heading on the "Firewall" tab (the definition's field LastDirection).</comment></data>
+  <data name="col.program" xml:space="preserve"><value>Program</value><comment>Column heading on the "Firewall" tab (the definition's field LastProgram).</comment></data>
   <data name="col.by" xml:space="preserve"><value>Changed by</value><comment>The program that changed a rule or setting.</comment></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
-  <data name="col.profiles" xml:space="preserve"><value>Profiles</value></data>
-  <data name="col.setting" xml:space="preserve"><value>Setting</value></data>
-  <data name="col.value" xml:space="preserve"><value>New value</value></data>
-  <data name="col.account" xml:space="preserve"><value>Account</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "Firewall" tab (the definition's field LastSeen). Also: Column heading on the "Firewall" tab (the definition's field Time).</comment></data>
+  <data name="col.profiles" xml:space="preserve"><value>Profiles</value><comment>Column heading on the "Firewall" tab (the definition's field Profiles).</comment></data>
+  <data name="col.setting" xml:space="preserve"><value>Setting</value><comment>Column heading on the "Firewall" tab (the definition's field Setting).</comment></data>
+  <data name="col.value" xml:space="preserve"><value>New value</value><comment>Column heading on the "Firewall" tab (the definition's field NewValue).</comment></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value><comment>Column heading on the "Firewall" tab (the definition's field Account).</comment></data>
 </root>

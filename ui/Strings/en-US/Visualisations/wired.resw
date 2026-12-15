@@ -8,22 +8,22 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
 
-  <data name="name" xml:space="preserve"><value>Wired network sign-ins</value></data>
-  <data name="adapters" xml:space="preserve"><value>Adapters</value></data>
-  <data name="signins" xml:space="preserve"><value>Sign-ins</value></data>
-  <data name="failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="unplugged" xml:space="preserve"><value>Cable unplugged</value></data>
-  <data name="chart.signins" xml:space="preserve"><value>Sign-ins</value></data>
-  <data name="col.adapter" xml:space="preserve"><value>Adapter</value></data>
-  <data name="col.slowest" xml:space="preserve"><value>Slowest</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last attempt</value></data>
-  <data name="col.what" xml:space="preserve"><value>What happened</value></data>
-  <data name="section.cable" xml:space="preserve"><value>Cable</value></data>
-  <data name="step.plugged" xml:space="preserve"><value>Cable connected</value></data>
-  <data name="step.unplugged" xml:space="preserve"><value>Cable unplugged</value></data>
-  <data name="step.started" xml:space="preserve"><value>Sign-in started</value></data>
-  <data name="step.restarted" xml:space="preserve"><value>Sign-in restarted</value></data>
-  <data name="step.done" xml:space="preserve"><value>Signed in</value></data>
-  <data name="step.failed" xml:space="preserve"><value>Sign-in failed</value></data>
-  <data name="step.suspended" xml:space="preserve"><value>Sign-ins suspended</value></data>
+  <data name="name" xml:space="preserve"><value>Wired network sign-ins</value><comment>The name of the tab.</comment></data>
+  <data name="adapters" xml:space="preserve"><value>Adapters</value><comment>A tile on the "Wired network sign-ins" tab: the label under its count.</comment></data>
+  <data name="signins" xml:space="preserve"><value>Sign-ins</value><comment>A tile on the "Wired network sign-ins" tab: the label under its count. Also: Column heading on the "Wired network sign-ins" tab (the definition's field Attempts).</comment></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value><comment>A tile on the "Wired network sign-ins" tab: the label under its count. Also: Column heading on the "Wired network sign-ins" tab (the definition's field Failed).</comment></data>
+  <data name="unplugged" xml:space="preserve"><value>Cable unplugged</value><comment>A tile on the "Wired network sign-ins" tab: the label under its count.</comment></data>
+  <data name="chart.signins" xml:space="preserve"><value>Sign-ins</value><comment>Title of a chart on the "Wired network sign-ins" tab.</comment></data>
+  <data name="col.adapter" xml:space="preserve"><value>Adapter</value><comment>Column heading on the "Wired network sign-ins" tab (the definition's field Adapter).</comment></data>
+  <data name="col.slowest" xml:space="preserve"><value>Slowest</value><comment>Column heading on the "Wired network sign-ins" tab (the definition's field Slowest).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last attempt</value><comment>Column heading on the "Wired network sign-ins" tab (the definition's field LastTry).</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What happened</value><comment>Column heading on the "Wired network sign-ins" tab (the definition's field Step).</comment></data>
+  <data name="section.cable" xml:space="preserve"><value>Cable</value><comment>Section heading on the "Wired network sign-ins" tab.</comment></data>
+  <data name="step.plugged" xml:space="preserve"><value>Cable connected</value><comment>On the "Wired network sign-ins" tab: a value shown for Step.</comment></data>
+  <data name="step.unplugged" xml:space="preserve"><value>Cable unplugged</value><comment>On the "Wired network sign-ins" tab: a value shown for Step.</comment></data>
+  <data name="step.started" xml:space="preserve"><value>Sign-in started</value><comment>On the "Wired network sign-ins" tab: a value shown for Step.</comment></data>
+  <data name="step.restarted" xml:space="preserve"><value>Sign-in restarted</value><comment>On the "Wired network sign-ins" tab: a value shown for Step.</comment></data>
+  <data name="step.done" xml:space="preserve"><value>Signed in</value><comment>On the "Wired network sign-ins" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.failed" xml:space="preserve"><value>Sign-in failed</value><comment>On the "Wired network sign-ins" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.suspended" xml:space="preserve"><value>Sign-ins suspended</value><comment>On the "Wired network sign-ins" tab: a value shown for Step, marked as a warning.</comment></data>
 </root>

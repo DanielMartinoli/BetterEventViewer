@@ -208,7 +208,7 @@
                                 <TextBlock Grid.Column="1" Text="{Binding [Glyph]}" Style="{StaticResource Glyph}" HorizontalAlignment="Left"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Grid.Column="2" Text="{Binding [Name]}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,0,0,0" />
-                                <TextBlock Grid.Column="3" Text="{Binding [Count]}" VerticalAlignment="Center" FontSize="11" Margin="0,0,2,0"
+                                <TextBlock Grid.Column="3" Text="{Binding [Count]}" VerticalAlignment="Center" FontSize="12" Margin="0,0,2,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <!-- What a folder is for, as buttons on its row (Node::actions). They are for
                                      the mouse: the tree hears their taps, which a screen reader's Invoke does

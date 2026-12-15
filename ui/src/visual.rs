@@ -1742,7 +1742,7 @@ impl Main {
                         <Grid.ColumnDefinitions><ColumnDefinition Width="{before:.6}*" /><ColumnDefinition Width="{width:.6}*" MinWidth="6" /><ColumnDefinition Width="{after:.6}*" /></Grid.ColumnDefinitions>
                         <RadioButton x:Name="VBar{item}_{k}" Grid.Column="1" Style="{{StaticResource Bar}}" GroupName="VBars{item}" Height="{height}" VerticalAlignment="Center"
                                      AutomationProperties.Name="{say}" ToolTipService.ToolTip="{say}">
-                            <Grid Background="{{ThemeResource {brush}}}" CornerRadius="3" />
+                            <Grid Background="{{ThemeResource {brush}}}" CornerRadius="4" />
                         </RadioButton>
                     </Grid>"#
                     ),

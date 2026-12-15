@@ -75,10 +75,11 @@ impl Main {
             header.push_str(&format!(
                 r#"<Button x:Name="H{i}" Grid.Column="{hc}" Style="{{StaticResource HeaderButton}}" AutomationProperties.Name="{cap}"
                         AutomationProperties.HelpText="$(column.help)" HorizontalContentAlignment="{align}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBlock Text="{cap}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="S{i}" Style="{{StaticResource Glyph}}" FontSize="8" />
-                    </StackPanel>
+                        <TextBlock x:Name="S{i}" Grid.Column="1" Style="{{StaticResource Glyph}}" FontSize="8" />
+                    </Grid>
                 </Button>"#,
                 cap = esc(c.col.caption())
             ));

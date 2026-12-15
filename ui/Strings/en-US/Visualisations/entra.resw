@@ -8,29 +8,29 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>Microsoft Entra</value><comment>The tab of the log of signing in to Microsoft Entra ID (a product name, formerly Azure AD): its errors, grouped.</comment></data>
-  <data name="errors" xml:space="preserve"><value>Errors</value></data>
-  <data name="warnings" xml:space="preserve"><value>Warnings</value></data>
+  <data name="errors" xml:space="preserve"><value>Errors</value><comment>A tile on the "Microsoft Entra" tab: the label under its count.</comment></data>
+  <data name="warnings" xml:space="preserve"><value>Warnings</value><comment>A tile on the "Microsoft Entra" tab: the label under its count.</comment></data>
   <data name="kinds" xml:space="preserve"><value>Kinds of error</value><comment>A tile: how many different errors there were.</comment></data>
-  <data name="signin" xml:space="preserve"><value>Sign-ins that failed</value></data>
-  <data name="chart" xml:space="preserve"><value>Errors over time</value></data>
-  <data name="section.errors" xml:space="preserve"><value>Errors</value></data>
+  <data name="signin" xml:space="preserve"><value>Sign-ins that failed</value><comment>A tile on the "Microsoft Entra" tab: the label under its count.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Errors over time</value><comment>Title of a chart on the "Microsoft Entra" tab.</comment></data>
+  <data name="section.errors" xml:space="preserve"><value>Errors</value><comment>Section heading on the "Microsoft Entra" tab.</comment></data>
   <data name="step.token.warning" xml:space="preserve"><value>Token request needs attention</value><comment>A token is what an app gets from Microsoft Entra ID to sign in without a password.</comment></data>
-  <data name="step.token" xml:space="preserve"><value>Token request failed</value></data>
-  <data name="step.refused" xml:space="preserve"><value>Refused by Microsoft Entra ID</value></data>
-  <data name="step.signin" xml:space="preserve"><value>Sign-in failed</value></data>
-  <data name="step.refresh" xml:space="preserve"><value>Sign-in token not refreshed</value></data>
-  <data name="step.expired" xml:space="preserve"><value>Sign-in token expired or doesn&apos;t match</value></data>
-  <data name="step.not.joined" xml:space="preserve"><value>PC not joined</value></data>
-  <data name="step.network" xml:space="preserve"><value>Network error</value></data>
-  <data name="step.call" xml:space="preserve"><value>Call failed</value></data>
-  <data name="step.browser" xml:space="preserve"><value>Browser sign-in failed</value></data>
-  <data name="step.password" xml:space="preserve"><value>Password expired</value></data>
-  <data name="step.details" xml:space="preserve"><value>Token request details</value></data>
-  <data name="step.other" xml:space="preserve"><value>Other</value></data>
-  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="step.token" xml:space="preserve"><value>Token request failed</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.refused" xml:space="preserve"><value>Refused by Microsoft Entra ID</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.signin" xml:space="preserve"><value>Sign-in failed</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.refresh" xml:space="preserve"><value>Sign-in token not refreshed</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.expired" xml:space="preserve"><value>Sign-in token expired or doesn&apos;t match</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.not.joined" xml:space="preserve"><value>PC not joined</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.network" xml:space="preserve"><value>Network error</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.call" xml:space="preserve"><value>Call failed</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.browser" xml:space="preserve"><value>Browser sign-in failed</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.password" xml:space="preserve"><value>Password expired</value><comment>On the "Microsoft Entra" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.details" xml:space="preserve"><value>Token request details</value><comment>On the "Microsoft Entra" tab: a value shown for Step.</comment></data>
+  <data name="step.other" xml:space="preserve"><value>Other</value><comment>On the "Microsoft Entra" tab: a value shown for Step.</comment></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "Microsoft Entra" tab (the definition's field Error).</comment></data>
   <data name="col.code" xml:space="preserve"><value>Entra code</value><comment>Microsoft Entra ID&apos;s own error code, its number (50076 for AADSTS50076), as Entra ID&apos;s sign-in logs show it.</comment></data>
-  <data name="col.times" xml:space="preserve"><value>Times</value></data>
-  <data name="col.what" xml:space="preserve"><value>What</value></data>
-  <data name="col.text" xml:space="preserve"><value>Message</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.times" xml:space="preserve"><value>Times</value><comment>Column heading on the "Microsoft Entra" tab (the definition's field Count).</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What</value><comment>Column heading on the "Microsoft Entra" tab (the definition's field LastStep).</comment></data>
+  <data name="col.text" xml:space="preserve"><value>Message</value><comment>Column heading on the "Microsoft Entra" tab (the definition's field LastMessage).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "Microsoft Entra" tab (the definition's field LastSeen).</comment></data>
 </root>

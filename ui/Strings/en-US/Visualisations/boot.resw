@@ -8,33 +8,33 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
 
-  <data name="name" xml:space="preserve"><value>Start-up and shutdown</value></data>
-  <data name="starts" xml:space="preserve"><value>Start-ups</value></data>
-  <data name="shutdowns" xml:space="preserve"><value>Shutdowns</value></data>
-  <data name="culprits" xml:space="preserve"><value>Things that slowed them</value></data>
-  <data name="chart.start" xml:space="preserve"><value>How long each start-up took</value></data>
-  <data name="chart.shutdown" xml:space="preserve"><value>How long each shutdown took</value></data>
-  <data name="section.times" xml:space="preserve"><value>Start-ups</value></data>
-  <data name="section.culprits" xml:space="preserve"><value>What slowed start-ups and shutdowns down</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
-  <data name="col.rating" xml:space="preserve"><value>Windows rated it</value></data>
-  <data name="col.boot" xml:space="preserve"><value>Until ready for use</value></data>
-  <data name="col.todesktop" xml:space="preserve"><value>Until the desktop</value></data>
-  <data name="col.afterdesktop" xml:space="preserve"><value>Settling down after</value></data>
-  <data name="col.culprit" xml:space="preserve"><value>What</value></data>
-  <data name="col.times" xml:space="preserve"><value>Times</value></data>
-  <data name="col.cost" xml:space="preserve"><value>Time it cost</value></data>
-  <data name="col.worst" xml:space="preserve"><value>Worst</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="what.start" xml:space="preserve"><value>Start-up</value></data>
-  <data name="what.shutdown" xml:space="preserve"><value>Shutdown</value></data>
-  <data name="what.app" xml:space="preserve"><value>App was slow to start</value></data>
-  <data name="what.driver" xml:space="preserve"><value>Driver was slow to start</value></data>
-  <data name="what.service" xml:space="preserve"><value>Service was slow to start</value></data>
-  <data name="what.policy" xml:space="preserve"><value>Applying policy was slow</value></data>
-  <data name="what.device" xml:space="preserve"><value>Device was slow to start</value></data>
-  <data name="what.shutdown.app" xml:space="preserve"><value>App delayed shutdown</value></data>
-  <data name="what.shutdown.device" xml:space="preserve"><value>Device delayed shutdown</value></data>
-  <data name="what.shutdown.service" xml:space="preserve"><value>Service delayed shutdown</value></data>
-  <data name="what.other" xml:space="preserve"><value>Slowed start-up down</value></data>
+  <data name="name" xml:space="preserve"><value>Start-up and shutdown</value><comment>The name of the tab.</comment></data>
+  <data name="starts" xml:space="preserve"><value>Start-ups</value><comment>A tile on the "Start-up and shutdown" tab: the label under its count.</comment></data>
+  <data name="shutdowns" xml:space="preserve"><value>Shutdowns</value><comment>A tile on the "Start-up and shutdown" tab: the label under its count.</comment></data>
+  <data name="culprits" xml:space="preserve"><value>Things that slowed them</value><comment>A tile on the "Start-up and shutdown" tab: the label under its count.</comment></data>
+  <data name="chart.start" xml:space="preserve"><value>How long each start-up took</value><comment>Title of a chart on the "Start-up and shutdown" tab.</comment></data>
+  <data name="chart.shutdown" xml:space="preserve"><value>How long each shutdown took</value><comment>Title of a chart on the "Start-up and shutdown" tab.</comment></data>
+  <data name="section.times" xml:space="preserve"><value>Start-ups</value><comment>Section heading on the "Start-up and shutdown" tab.</comment></data>
+  <data name="section.culprits" xml:space="preserve"><value>What slowed start-ups and shutdowns down</value><comment>Section heading on the "Start-up and shutdown" tab.</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field Time).</comment></data>
+  <data name="col.rating" xml:space="preserve"><value>Windows rated it</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field Level).</comment></data>
+  <data name="col.boot" xml:space="preserve"><value>Until ready for use</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field BootTime).</comment></data>
+  <data name="col.todesktop" xml:space="preserve"><value>Until the desktop</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field ToDesktop).</comment></data>
+  <data name="col.afterdesktop" xml:space="preserve"><value>Settling down after</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field AfterDesktop).</comment></data>
+  <data name="col.culprit" xml:space="preserve"><value>What</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field Culprit).</comment></data>
+  <data name="col.times" xml:space="preserve"><value>Times</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field Times).</comment></data>
+  <data name="col.cost" xml:space="preserve"><value>Time it cost</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field Cost).</comment></data>
+  <data name="col.worst" xml:space="preserve"><value>Worst</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field Worst).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "Start-up and shutdown" tab (the definition's field LastSeen).</comment></data>
+  <data name="what.start" xml:space="preserve"><value>Start-up</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.shutdown" xml:space="preserve"><value>Shutdown</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.app" xml:space="preserve"><value>App was slow to start</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.driver" xml:space="preserve"><value>Driver was slow to start</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.service" xml:space="preserve"><value>Service was slow to start</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.policy" xml:space="preserve"><value>Applying policy was slow</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.device" xml:space="preserve"><value>Device was slow to start</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.shutdown.app" xml:space="preserve"><value>App delayed shutdown</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.shutdown.device" xml:space="preserve"><value>Device delayed shutdown</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.shutdown.service" xml:space="preserve"><value>Service delayed shutdown</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
+  <data name="what.other" xml:space="preserve"><value>Slowed start-up down</value><comment>On the "Start-up and shutdown" tab: a value shown for What.</comment></data>
 </root>

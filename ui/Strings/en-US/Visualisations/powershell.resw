@@ -10,26 +10,26 @@
   <data name="name" xml:space="preserve"><value>PowerShell</value><comment>The tab of PowerShell&apos;s log: the scripts and commands it ran, the ones it flagged as suspicious, and its errors.</comment></data>
   <data name="blocks" xml:space="preserve"><value>Script blocks</value><comment>Scripts and commands PowerShell logged as it ran them.</comment></data>
   <data name="suspicious" xml:space="preserve"><value>Flagged as suspicious</value><comment>Script blocks PowerShell logged as warnings because they look like what malware does.</comment></data>
-  <data name="errors" xml:space="preserve"><value>Errors</value></data>
-  <data name="consoles" xml:space="preserve"><value>Consoles started</value></data>
-  <data name="chart" xml:space="preserve"><value>Script blocks and errors over time</value></data>
+  <data name="errors" xml:space="preserve"><value>Errors</value><comment>A tile on the "PowerShell" tab: the label under its count. Also: Section heading on the "PowerShell" tab.</comment></data>
+  <data name="consoles" xml:space="preserve"><value>Consoles started</value><comment>A tile on the "PowerShell" tab: the label under its count.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Script blocks and errors over time</value><comment>Title of a chart on the "PowerShell" tab.</comment></data>
   <data name="step.block" xml:space="preserve"><value>Script block</value><comment>What PowerShell logged.</comment></data>
-  <data name="step.error" xml:space="preserve"><value>Error</value></data>
-  <data name="step.command" xml:space="preserve"><value>Command</value></data>
-  <data name="step.console" xml:space="preserve"><value>Console started</value></data>
+  <data name="step.error" xml:space="preserve"><value>Error</value><comment>On the "PowerShell" tab: a value shown for Step.</comment></data>
+  <data name="step.command" xml:space="preserve"><value>Command</value><comment>On the "PowerShell" tab: a value shown for Step.</comment></data>
+  <data name="step.console" xml:space="preserve"><value>Console started</value><comment>On the "PowerShell" tab: a value shown for Step.</comment></data>
   <data name="commands" xml:space="preserve"><value>Commands run</value><comment>A table of the commands PowerShell ran, logged when module logging is on.</comment></data>
   <data name="edition.windows" xml:space="preserve"><value>Windows PowerShell</value><comment>Which PowerShell logged it: the one in Windows (5.1).</comment></data>
   <data name="edition.core" xml:space="preserve"><value>PowerShell 7</value><comment>Which PowerShell logged it: the one installed separately.</comment></data>
   <data name="col.edition" xml:space="preserve"><value>PowerShell</value><comment>A column: Windows PowerShell or PowerShell 7.</comment></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
-  <data name="col.script" xml:space="preserve"><value>Script</value></data>
-  <data name="col.path" xml:space="preserve"><value>Script file</value></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "PowerShell" tab (the definition's field Time).</comment></data>
+  <data name="col.script" xml:space="preserve"><value>Script</value><comment>Column heading on the "PowerShell" tab (the definition's field Script).</comment></data>
+  <data name="col.path" xml:space="preserve"><value>Script file</value><comment>Column heading on the "PowerShell" tab (the definition's field Path). Also: Column heading on the "PowerShell" tab (the definition's field LastPath). Also: Column heading on the "PowerShell" tab (the definition's field ScriptName).</comment></data>
   <data name="col.part" xml:space="preserve"><value>Part</value><comment>Which part of a long script block this is.</comment></data>
-  <data name="col.account" xml:space="preserve"><value>Account</value></data>
-  <data name="col.count" xml:space="preserve"><value>Times</value></data>
-  <data name="col.accounts" xml:space="preserve"><value>Accounts</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="col.command" xml:space="preserve"><value>Command</value></data>
-  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value><comment>Column heading on the "PowerShell" tab (the definition's field User). Also: Column heading on the "PowerShell" tab (the definition's field Account).</comment></data>
+  <data name="col.count" xml:space="preserve"><value>Times</value><comment>Column heading on the "PowerShell" tab (the definition's field Count).</comment></data>
+  <data name="col.accounts" xml:space="preserve"><value>Accounts</value><comment>Column heading on the "PowerShell" tab (the definition's field Accounts).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "PowerShell" tab (the definition's field LastSeen).</comment></data>
+  <data name="col.command" xml:space="preserve"><value>Command</value><comment>Column heading on the "PowerShell" tab (the definition's field Command).</comment></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "PowerShell" tab (the definition's field Error).</comment></data>
   <data name="col.host" xml:space="preserve"><value>Run by</value><comment>The program that ran PowerShell, with its command line.</comment></data>
 </root>

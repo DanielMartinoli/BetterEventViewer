@@ -10,41 +10,41 @@
   <data name="name" xml:space="preserve"><value>Microsoft Defender</value><comment>The tab of Microsoft Defender Antivirus&apos;s log: threats found, scans, updates and protection changes.</comment></data>
   <data name="threats" xml:space="preserve"><value>Threats</value><comment>Malware and other unwanted software Microsoft Defender found.</comment></data>
   <data name="failed" xml:space="preserve"><value>Not dealt with</value><comment>A tile: threats Microsoft Defender couldn&apos;t quarantine or remove.</comment></data>
-  <data name="off" xml:space="preserve"><value>Protection turned off</value></data>
-  <data name="update.failed" xml:space="preserve"><value>Failed updates</value></data>
-  <data name="chart" xml:space="preserve"><value>Threats over time</value></data>
-  <data name="protection" xml:space="preserve"><value>Protection and settings</value></data>
-  <data name="scans" xml:space="preserve"><value>Scans</value></data>
-  <data name="updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="off" xml:space="preserve"><value>Protection turned off</value><comment>A tile on the "Microsoft Defender" tab: the label under its count.</comment></data>
+  <data name="update.failed" xml:space="preserve"><value>Failed updates</value><comment>A tile on the "Microsoft Defender" tab: the label under its count.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Threats over time</value><comment>Title of a chart on the "Microsoft Defender" tab.</comment></data>
+  <data name="protection" xml:space="preserve"><value>Protection and settings</value><comment>Section heading on the "Microsoft Defender" tab.</comment></data>
+  <data name="scans" xml:space="preserve"><value>Scans</value><comment>Section heading on the "Microsoft Defender" tab.</comment></data>
+  <data name="updates" xml:space="preserve"><value>Updates</value><comment>Section heading on the "Microsoft Defender" tab.</comment></data>
   <data name="step.found" xml:space="preserve"><value>Found</value><comment>What Microsoft Defender did.</comment></data>
-  <data name="step.dealt" xml:space="preserve"><value>Dealt with</value></data>
-  <data name="step.failed" xml:space="preserve"><value>Couldn&apos;t deal with it</value></data>
-  <data name="step.scan.started" xml:space="preserve"><value>Scan started</value></data>
-  <data name="step.scan.done" xml:space="preserve"><value>Finished</value></data>
-  <data name="step.scan.stopped" xml:space="preserve"><value>Stopped</value></data>
-  <data name="step.scan.failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="step.dealt" xml:space="preserve"><value>Dealt with</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.failed" xml:space="preserve"><value>Couldn&apos;t deal with it</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.scan.started" xml:space="preserve"><value>Scan started</value><comment>On the "Microsoft Defender" tab: a value shown for Step.</comment></data>
+  <data name="step.scan.done" xml:space="preserve"><value>Finished</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.scan.stopped" xml:space="preserve"><value>Stopped</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.scan.failed" xml:space="preserve"><value>Failed</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a failure.</comment></data>
   <data name="step.intelligence" xml:space="preserve"><value>Security intelligence updated</value><comment>Microsoft Defender&apos;s definitions of threats were updated.</comment></data>
-  <data name="step.engine" xml:space="preserve"><value>Engine updated</value></data>
-  <data name="step.update.failed" xml:space="preserve"><value>Update failed</value></data>
-  <data name="step.off" xml:space="preserve"><value>Protection turned off</value></data>
-  <data name="step.setting" xml:space="preserve"><value>Setting changed</value></data>
-  <data name="step.engine.failed" xml:space="preserve"><value>Engine failed</value></data>
-  <data name="step.tamper" xml:space="preserve"><value>Tamper Protection stopped a change</value></data>
-  <data name="col.threat" xml:space="preserve"><value>Threat</value></data>
-  <data name="col.severity" xml:space="preserve"><value>Severity</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="col.action" xml:space="preserve"><value>Action</value></data>
-  <data name="col.path" xml:space="preserve"><value>Where</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
-  <data name="col.what" xml:space="preserve"><value>What</value></data>
-  <data name="col.setting" xml:space="preserve"><value>Setting</value></data>
+  <data name="step.engine" xml:space="preserve"><value>Engine updated</value><comment>On the "Microsoft Defender" tab: a value shown for Step.</comment></data>
+  <data name="step.update.failed" xml:space="preserve"><value>Update failed</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.off" xml:space="preserve"><value>Protection turned off</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.setting" xml:space="preserve"><value>Setting changed</value><comment>On the "Microsoft Defender" tab: a value shown for Step.</comment></data>
+  <data name="step.engine.failed" xml:space="preserve"><value>Engine failed</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.tamper" xml:space="preserve"><value>Tamper Protection stopped a change</value><comment>On the "Microsoft Defender" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="col.threat" xml:space="preserve"><value>Threat</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Threat).</comment></data>
+  <data name="col.severity" xml:space="preserve"><value>Severity</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field LastSeverity).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field LastStep).</comment></data>
+  <data name="col.action" xml:space="preserve"><value>Action</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field LastAction).</comment></data>
+  <data name="col.path" xml:space="preserve"><value>Where</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field LastPath).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field LastSeen). Also: Column heading on the "Microsoft Defender" tab (the definition's field Time). Also: Column heading on the "Microsoft Defender" tab (the definition's field Start).</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Step).</comment></data>
+  <data name="col.setting" xml:space="preserve"><value>Setting</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Setting).</comment></data>
   <data name="col.now" xml:space="preserve"><value>Now</value><comment>A column: what a setting was changed to.</comment></data>
   <data name="col.was" xml:space="preserve"><value>Was</value><comment>A column: what a setting was before it was changed.</comment></data>
-  <data name="col.scan" xml:space="preserve"><value>Scan</value></data>
-  <data name="col.result" xml:space="preserve"><value>Result</value></data>
-  <data name="col.took" xml:space="preserve"><value>Took</value></data>
-  <data name="col.account" xml:space="preserve"><value>Account</value></data>
-  <data name="col.error" xml:space="preserve"><value>Error</value></data>
-  <data name="col.version" xml:space="preserve"><value>Version</value></data>
-  <data name="col.why" xml:space="preserve"><value>Why</value></data>
+  <data name="col.scan" xml:space="preserve"><value>Scan</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Scan).</comment></data>
+  <data name="col.result" xml:space="preserve"><value>Result</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Step).</comment></data>
+  <data name="col.took" xml:space="preserve"><value>Took</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Duration).</comment></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field ScanAccount).</comment></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Error).</comment></data>
+  <data name="col.version" xml:space="preserve"><value>Version</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Version).</comment></data>
+  <data name="col.why" xml:space="preserve"><value>Why</value><comment>Column heading on the "Microsoft Defender" tab (the definition's field Why).</comment></data>
 </root>

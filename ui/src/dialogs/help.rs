@@ -149,7 +149,7 @@ fn about(elevated: bool) -> String {
                     <TextBlock TextWrapping="Wrap" Text="$(about.license)" />
                 </StackPanel>
                 <TextBlock Style="{{StaticResource Hint}}" Text="{}" />
-                <HyperlinkButton x:Name="Licenses" Content="$(about.licenses)" Padding="0" />"#,
+                <HyperlinkButton x:Name="Licenses" Content="$(about.licenses)" Style="{{StaticResource Link}}" />"#,
         esc(&tr!("about.version", version = env!("CARGO_PKG_VERSION"))),
         esc(&tr!("about.byline", author = env!("CARGO_PKG_AUTHORS"))),
         esc(if elevated { tr!("about.admin") } else { tr!("about.user") })
