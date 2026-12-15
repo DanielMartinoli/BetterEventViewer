@@ -145,12 +145,13 @@ had to skip. All three carry the backup's `JobId`.
 ```
 
 3. **Write its text**, `ui/Strings/en-US/Visualisations/backup.resw`, with one entry per
-   `$(key)` (copy the header of an existing one):
+   `$(key)` (copy the header of an existing one). Each entry needs a `<comment>` that tells a
+   translator where the text is shown and what it stands for:
 
 ```xml
-<data name="name" xml:space="preserve"><value>Backups</value></data>
-<data name="backups" xml:space="preserve"><value>Backups</value></data>
-<data name="failed" xml:space="preserve"><value>Failed</value></data>
+<data name="name" xml:space="preserve"><value>Backups</value><comment>The tab of the backup log: each backup, and the ones that failed.</comment></data>
+<data name="backups" xml:space="preserve"><value>Backups</value><comment>A tile: how many backups ran.</comment></data>
+<data name="failed" xml:space="preserve"><value>Failed</value><comment>A tile and a column heading: how many backups failed.</comment></data>
 …
 ```
 

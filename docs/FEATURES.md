@@ -191,6 +191,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   app uses only the system's colours and outlines the selected row.
 - **Text size**: row heights and fixed column widths follow *Settings > Accessibility > Text size*;
   controls have minimum rather than fixed sizes.
+- **Pointer targets**: nothing that is pressed is smaller than 24 by 24 (WCAG 2.2).
 
-Checked with UI Automation (names, focus order, announcements). Not yet checked with a real contrast theme or a
+Checked with UI Automation (names, focus order, announcements), and by a test that audits the accessibility
+tree of each window, menu and dialog. Not yet checked with a real contrast theme or a
 larger system text size, which cannot be switched for one app.

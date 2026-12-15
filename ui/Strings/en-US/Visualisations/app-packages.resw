@@ -8,20 +8,20 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>App packages</value><comment>The tab of the app deployment log: the MSIX and APPX packages (Store apps and others) added, updated and removed, and by whom.</comment></data>
-  <data name="packages" xml:space="preserve"><value>Packages</value></data>
+  <data name="packages" xml:space="preserve"><value>Packages</value><comment>A tile on the "App packages" tab: the label under its count. Also: Section heading on the "App packages" tab.</comment></data>
   <data name="deployments" xml:space="preserve"><value>Deployments</value><comment>Each time a package was added, updated, registered or removed.</comment></data>
-  <data name="failed" xml:space="preserve"><value>Failed deployments</value></data>
+  <data name="failed" xml:space="preserve"><value>Failed deployments</value><comment>A tile on the "App packages" tab: the label under its count.</comment></data>
   <data name="by.mdm.tile" xml:space="preserve"><value>Requested by device management</value><comment>A tile: how many deployments a management service such as Intune asked for.</comment></data>
-  <data name="chart" xml:space="preserve"><value>Deployments over time</value></data>
+  <data name="chart" xml:space="preserve"><value>Deployments over time</value><comment>Title of a chart on the "App packages" tab.</comment></data>
   <data name="op.add" xml:space="preserve"><value>Add</value><comment>What a deployment did to a package.</comment></data>
-  <data name="op.remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="op.remove" xml:space="preserve"><value>Remove</value><comment>On the "App packages" tab: a value shown for Operation.</comment></data>
   <data name="op.stage" xml:space="preserve"><value>Stage</value><comment>Copy a package to the PC, for any user to have.</comment></data>
   <data name="op.destage" xml:space="preserve"><value>Unstage</value><comment>Delete a staged package from the PC.</comment></data>
-  <data name="op.register" xml:space="preserve"><value>Register</value></data>
-  <data name="op.preregister" xml:space="preserve"><value>Pre-register</value></data>
-  <data name="op.registeruser" xml:space="preserve"><value>Register for a user</value></data>
+  <data name="op.register" xml:space="preserve"><value>Register</value><comment>On the "App packages" tab: a value shown for Operation.</comment></data>
+  <data name="op.preregister" xml:space="preserve"><value>Pre-register</value><comment>On the "App packages" tab: a value shown for Operation.</comment></data>
+  <data name="op.registeruser" xml:space="preserve"><value>Register for a user</value><comment>On the "App packages" tab: a value shown for Operation.</comment></data>
   <data name="op.provision" xml:space="preserve"><value>Provision</value><comment>Make a package install for every new user.</comment></data>
-  <data name="op.update" xml:space="preserve"><value>Update</value></data>
+  <data name="op.update" xml:space="preserve"><value>Update</value><comment>On the "App packages" tab: a value shown for Operation.</comment></data>
   <data name="op.repair" xml:space="preserve"><value>Repair</value><comment>Fix a package whose files are damaged or missing.</comment></data>
   <data name="op.delete.files" xml:space="preserve"><value>Delete its files</value><comment>Delete all of a package's files from the PC.</comment></data>
   <data name="op.stage.data" xml:space="preserve"><value>Stage user data</value><comment>Copy a package's data for a user to the PC.</comment></data>
@@ -39,24 +39,24 @@
   <data name="op.sysprep" xml:space="preserve"><value>Prepare for Sysprep</value><comment>Get packages ready for the PC to be generalized with Sysprep. Sysprep is a Windows tool's name.</comment></data>
   <data name="op.firewall" xml:space="preserve"><value>Add firewall rules</value><comment>Add the firewall rules of packages that were put off until later.</comment></data>
   <data name="by.mdm" xml:space="preserve"><value>Device management</value><comment>Who asked for a deployment: a management service such as Intune.</comment></data>
-  <data name="by.update" xml:space="preserve"><value>Windows Update</value></data>
-  <data name="by.store" xml:space="preserve"><value>Microsoft Store</value></data>
+  <data name="by.update" xml:space="preserve"><value>Windows Update</value><comment>On the "App packages" tab: a value shown for RequestedBy.</comment></data>
+  <data name="by.store" xml:space="preserve"><value>Microsoft Store</value><comment>On the "App packages" tab: a value shown for RequestedBy.</comment></data>
   <data name="by.signin" xml:space="preserve"><value>Windows, at sign-in</value><comment>Windows registering the PC's apps for a user who signs in.</comment></data>
-  <data name="result.ok" xml:space="preserve"><value>OK</value></data>
-  <data name="step.started" xml:space="preserve"><value>Started</value></data>
-  <data name="step.running" xml:space="preserve"><value>Running</value></data>
-  <data name="step.done" xml:space="preserve"><value>Finished</value></data>
-  <data name="step.failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="step.nosession" xml:space="preserve"><value>Couldn't be staged</value></data>
+  <data name="result.ok" xml:space="preserve"><value>OK</value><comment>On the "App packages" tab: a value shown for Result, marked as a success.</comment></data>
+  <data name="step.started" xml:space="preserve"><value>Started</value><comment>On the "App packages" tab: a value shown for Step.</comment></data>
+  <data name="step.running" xml:space="preserve"><value>Running</value><comment>On the "App packages" tab: a value shown for Step.</comment></data>
+  <data name="step.done" xml:space="preserve"><value>Finished</value><comment>On the "App packages" tab: a value shown for Step.</comment></data>
+  <data name="step.failed" xml:space="preserve"><value>Failed</value><comment>On the "App packages" tab: a value shown for Step.</comment></data>
+  <data name="step.nosession" xml:space="preserve"><value>Couldn't be staged</value><comment>On the "App packages" tab: a value shown for Step.</comment></data>
   <data name="step.noopen" xml:space="preserve"><value>Couldn't be opened</value><comment>The package file couldn't be opened.</comment></data>
-  <data name="step.stepfailed" xml:space="preserve"><value>A step failed</value></data>
-  <data name="col.package" xml:space="preserve"><value>Package</value></data>
-  <data name="col.version" xml:space="preserve"><value>Version</value></data>
-  <data name="col.did" xml:space="preserve"><value>Operation</value></data>
-  <data name="col.result" xml:space="preserve"><value>Result</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
-  <data name="col.failures" xml:space="preserve"><value>Failures</value></data>
-  <data name="col.by" xml:space="preserve"><value>Requested by</value></data>
-  <data name="col.for" xml:space="preserve"><value>For</value></data>
-  <data name="col.took" xml:space="preserve"><value>Took</value></data>
+  <data name="step.stepfailed" xml:space="preserve"><value>A step failed</value><comment>On the "App packages" tab: a value shown for Step.</comment></data>
+  <data name="col.package" xml:space="preserve"><value>Package</value><comment>Column heading on the "App packages" tab (the definition's field Package).</comment></data>
+  <data name="col.version" xml:space="preserve"><value>Version</value><comment>Column heading on the "App packages" tab (the definition's field Latest). Also: Column heading on the "App packages" tab (the definition's field Version).</comment></data>
+  <data name="col.did" xml:space="preserve"><value>Operation</value><comment>Column heading on the "App packages" tab (the definition's field Did). Also: Column heading on the "App packages" tab (the definition's field Operation).</comment></data>
+  <data name="col.result" xml:space="preserve"><value>Result</value><comment>Column heading on the "App packages" tab (the definition's field Status). Also: Column heading on the "App packages" tab (the definition's field Result).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "App packages" tab (the definition's field Changed). Also: Column heading on the "App packages" tab (the definition's field Start).</comment></data>
+  <data name="col.failures" xml:space="preserve"><value>Failures</value><comment>Column heading on the "App packages" tab (the definition's field Failed).</comment></data>
+  <data name="col.by" xml:space="preserve"><value>Requested by</value><comment>Column heading on the "App packages" tab (the definition's field By). Also: Column heading on the "App packages" tab (the definition's field RequestedBy).</comment></data>
+  <data name="col.for" xml:space="preserve"><value>For</value><comment>Column heading on the "App packages" tab (the definition's field For).</comment></data>
+  <data name="col.took" xml:space="preserve"><value>Took</value><comment>Column heading on the "App packages" tab (the definition's field Duration).</comment></data>
 </root>

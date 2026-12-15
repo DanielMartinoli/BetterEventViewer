@@ -8,71 +8,71 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>Devices</value><comment>The tab of Plug and Play&apos;s device log: drivers installed, devices with problems starting, devices removed.</comment></data>
-  <data name="devices" xml:space="preserve"><value>Devices</value></data>
+  <data name="devices" xml:space="preserve"><value>Devices</value><comment>A tile on the "Devices" tab: the label under its count. Also: Section heading on the "Devices" tab.</comment></data>
   <data name="problems" xml:space="preserve"><value>Devices with problems</value><comment>A tile: devices that had a problem starting or need more installing.</comment></data>
-  <data name="drivers" xml:space="preserve"><value>Drivers installed</value></data>
-  <data name="deleted" xml:space="preserve"><value>Removed</value></data>
-  <data name="chart" xml:space="preserve"><value>Device changes over time</value></data>
+  <data name="drivers" xml:space="preserve"><value>Drivers installed</value><comment>A tile on the "Devices" tab: the label under its count.</comment></data>
+  <data name="deleted" xml:space="preserve"><value>Removed</value><comment>A tile on the "Devices" tab: the label under its count.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Device changes over time</value><comment>Title of a chart on the "Devices" tab.</comment></data>
   <data name="problem.1" xml:space="preserve"><value>Not configured (code 1)</value><comment>Device Manager&apos;s problem code for a device, with its number as Device Manager shows it.</comment></data>
-  <data name="problem.3" xml:space="preserve"><value>Driver may be corrupt, or out of memory (code 3)</value></data>
-  <data name="problem.10" xml:space="preserve"><value>Can&apos;t start (code 10)</value></data>
-  <data name="problem.12" xml:space="preserve"><value>Not enough free resources (code 12)</value></data>
-  <data name="problem.14" xml:space="preserve"><value>Needs a restart (code 14)</value></data>
-  <data name="problem.18" xml:space="preserve"><value>Drivers need reinstalling (code 18)</value></data>
-  <data name="problem.19" xml:space="preserve"><value>Configuration in the registry is damaged (code 19)</value></data>
-  <data name="problem.21" xml:space="preserve"><value>Being removed (code 21)</value></data>
-  <data name="problem.22" xml:space="preserve"><value>Disabled (code 22)</value></data>
-  <data name="problem.24" xml:space="preserve"><value>Not present or not working (code 24)</value></data>
-  <data name="problem.28" xml:space="preserve"><value>Drivers not installed (code 28)</value></data>
-  <data name="problem.31" xml:space="preserve"><value>Not working properly (code 31)</value></data>
-  <data name="problem.32" xml:space="preserve"><value>Driver&apos;s service disabled (code 32)</value></data>
-  <data name="problem.39" xml:space="preserve"><value>Driver missing or corrupt (code 39)</value></data>
-  <data name="problem.43" xml:space="preserve"><value>Stopped because it reported problems (code 43)</value></data>
-  <data name="problem.45" xml:space="preserve"><value>Not connected (code 45)</value></data>
-  <data name="problem.48" xml:space="preserve"><value>Driver blocked (code 48)</value></data>
-  <data name="problem.52" xml:space="preserve"><value>Driver not signed (code 52)</value></data>
+  <data name="problem.3" xml:space="preserve"><value>Driver may be corrupt, or out of memory (code 3)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.10" xml:space="preserve"><value>Can&apos;t start (code 10)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.12" xml:space="preserve"><value>Not enough free resources (code 12)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.14" xml:space="preserve"><value>Needs a restart (code 14)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.18" xml:space="preserve"><value>Drivers need reinstalling (code 18)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.19" xml:space="preserve"><value>Configuration in the registry is damaged (code 19)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.21" xml:space="preserve"><value>Being removed (code 21)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.22" xml:space="preserve"><value>Disabled (code 22)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.24" xml:space="preserve"><value>Not present or not working (code 24)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.28" xml:space="preserve"><value>Drivers not installed (code 28)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.31" xml:space="preserve"><value>Not working properly (code 31)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.32" xml:space="preserve"><value>Driver&apos;s service disabled (code 32)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.39" xml:space="preserve"><value>Driver missing or corrupt (code 39)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.43" xml:space="preserve"><value>Stopped because it reported problems (code 43)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.45" xml:space="preserve"><value>Not connected (code 45)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.48" xml:space="preserve"><value>Driver blocked (code 48)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
+  <data name="problem.52" xml:space="preserve"><value>Driver not signed (code 52)</value><comment>On the "Devices" tab: a value shown for Problem.</comment></data>
   <data name="step.configured" xml:space="preserve"><value>Driver installed</value><comment>What happened to a device.</comment></data>
-  <data name="step.problem" xml:space="preserve"><value>Problem starting</value></data>
-  <data name="step.deleted" xml:space="preserve"><value>Removed</value></data>
-  <data name="step.install" xml:space="preserve"><value>Needs more installing</value></data>
-  <data name="step.migration" xml:space="preserve"><value>Settings not moved from older Windows</value></data>
-  <data name="col.device" xml:space="preserve"><value>Device</value></data>
-  <data name="col.class" xml:space="preserve"><value>Kind</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="col.problem" xml:space="preserve"><value>Problem</value></data>
-  <data name="col.driver" xml:space="preserve"><value>Driver</value></data>
-  <data name="col.version" xml:space="preserve"><value>Version</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="step.problem" xml:space="preserve"><value>Problem starting</value><comment>On the "Devices" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.deleted" xml:space="preserve"><value>Removed</value><comment>On the "Devices" tab: a value shown for Step.</comment></data>
+  <data name="step.install" xml:space="preserve"><value>Needs more installing</value><comment>On the "Devices" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.migration" xml:space="preserve"><value>Settings not moved from older Windows</value><comment>On the "Devices" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="col.device" xml:space="preserve"><value>Device</value><comment>Column heading on the "Devices" tab (the definition's field Device).</comment></data>
+  <data name="col.class" xml:space="preserve"><value>Kind</value><comment>Column heading on the "Devices" tab (the definition's field LastClass).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "Devices" tab (the definition's field LastStep).</comment></data>
+  <data name="col.problem" xml:space="preserve"><value>Problem</value><comment>Column heading on the "Devices" tab (the definition's field LastProblem).</comment></data>
+  <data name="col.driver" xml:space="preserve"><value>Driver</value><comment>Column heading on the "Devices" tab (the definition's field LastDriver).</comment></data>
+  <data name="col.version" xml:space="preserve"><value>Version</value><comment>Column heading on the "Devices" tab (the definition's field LastVersion).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "Devices" tab (the definition's field LastSeen).</comment></data>
   <data name="class.audio" xml:space="preserve"><value>Audio inputs and outputs</value><comment>A kind of device, as Device Manager groups them.</comment></data>
-  <data name="class.sound" xml:space="preserve"><value>Sound, video and game controllers</value></data>
-  <data name="class.battery" xml:space="preserve"><value>Batteries</value></data>
-  <data name="class.biometric" xml:space="preserve"><value>Biometric devices</value></data>
-  <data name="class.bluetooth" xml:space="preserve"><value>Bluetooth</value></data>
-  <data name="class.camera" xml:space="preserve"><value>Cameras</value></data>
-  <data name="class.image" xml:space="preserve"><value>Imaging devices</value></data>
-  <data name="class.disk" xml:space="preserve"><value>Disk drives</value></data>
-  <data name="class.display" xml:space="preserve"><value>Display adapters</value></data>
-  <data name="class.monitor" xml:space="preserve"><value>Monitors</value></data>
-  <data name="class.firmware" xml:space="preserve"><value>Firmware</value></data>
-  <data name="class.ata" xml:space="preserve"><value>IDE ATA/ATAPI controllers</value></data>
-  <data name="class.storage" xml:space="preserve"><value>Storage controllers</value></data>
-  <data name="class.hid" xml:space="preserve"><value>Human Interface Devices</value></data>
-  <data name="class.keyboard" xml:space="preserve"><value>Keyboards</value></data>
-  <data name="class.mouse" xml:space="preserve"><value>Mice and other pointing devices</value></data>
-  <data name="class.net" xml:space="preserve"><value>Network adapters</value></data>
-  <data name="class.ports" xml:space="preserve"><value>Ports (COM and LPT)</value></data>
-  <data name="class.printer" xml:space="preserve"><value>Printers</value></data>
-  <data name="class.processor" xml:space="preserve"><value>Processors</value></data>
-  <data name="class.security" xml:space="preserve"><value>Security devices</value></data>
-  <data name="class.sensor" xml:space="preserve"><value>Sensors</value></data>
-  <data name="class.smartcard" xml:space="preserve"><value>Smart card readers</value></data>
-  <data name="class.component" xml:space="preserve"><value>Software components</value></data>
-  <data name="class.software" xml:space="preserve"><value>Software devices</value></data>
-  <data name="class.system" xml:space="preserve"><value>System devices</value></data>
-  <data name="class.usb" xml:space="preserve"><value>Universal Serial Bus controllers</value></data>
-  <data name="class.usbdevice" xml:space="preserve"><value>USB devices</value></data>
-  <data name="class.volume" xml:space="preserve"><value>Storage volumes</value></data>
-  <data name="class.portable" xml:space="preserve"><value>Portable devices</value></data>
-  <data name="class.extension" xml:space="preserve"><value>Extensions</value></data>
-  <data name="class.other" xml:space="preserve"><value>Other devices</value></data>
+  <data name="class.sound" xml:space="preserve"><value>Sound, video and game controllers</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.battery" xml:space="preserve"><value>Batteries</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.biometric" xml:space="preserve"><value>Biometric devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.bluetooth" xml:space="preserve"><value>Bluetooth</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.camera" xml:space="preserve"><value>Cameras</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.image" xml:space="preserve"><value>Imaging devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.disk" xml:space="preserve"><value>Disk drives</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.display" xml:space="preserve"><value>Display adapters</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.monitor" xml:space="preserve"><value>Monitors</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.firmware" xml:space="preserve"><value>Firmware</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.ata" xml:space="preserve"><value>IDE ATA/ATAPI controllers</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.storage" xml:space="preserve"><value>Storage controllers</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.hid" xml:space="preserve"><value>Human Interface Devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.keyboard" xml:space="preserve"><value>Keyboards</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.mouse" xml:space="preserve"><value>Mice and other pointing devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.net" xml:space="preserve"><value>Network adapters</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.ports" xml:space="preserve"><value>Ports (COM and LPT)</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.printer" xml:space="preserve"><value>Printers</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.processor" xml:space="preserve"><value>Processors</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.security" xml:space="preserve"><value>Security devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.sensor" xml:space="preserve"><value>Sensors</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.smartcard" xml:space="preserve"><value>Smart card readers</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.component" xml:space="preserve"><value>Software components</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.software" xml:space="preserve"><value>Software devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.system" xml:space="preserve"><value>System devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.usb" xml:space="preserve"><value>Universal Serial Bus controllers</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.usbdevice" xml:space="preserve"><value>USB devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.volume" xml:space="preserve"><value>Storage volumes</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.portable" xml:space="preserve"><value>Portable devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.extension" xml:space="preserve"><value>Extensions</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
+  <data name="class.other" xml:space="preserve"><value>Other devices</value><comment>On the "Devices" tab: a value shown for Class.</comment></data>
 </root>

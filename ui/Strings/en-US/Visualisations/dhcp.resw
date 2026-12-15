@@ -8,29 +8,29 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>Network addresses</value><comment>The tab of the DHCP client&apos;s log: network adapters that couldn&apos;t get or keep an IP address.</comment></data>
-  <data name="adapters" xml:space="preserve"><value>Network adapters</value></data>
+  <data name="adapters" xml:space="preserve"><value>Network adapters</value><comment>A tile on the "Network addresses" tab: the label under its count. Also: Section heading on the "Network addresses" tab.</comment></data>
   <data name="no.address" xml:space="preserve"><value>No address given</value><comment>A tile: times an adapter got no IP address from the network.</comment></data>
   <data name="not.renewed" xml:space="preserve"><value>Not renewed</value><comment>A tile: times an adapter&apos;s IP address lease couldn&apos;t be renewed.</comment></data>
   <data name="automatic" xml:space="preserve"><value>Automatic addresses</value><comment>A tile: times Windows gave an adapter an automatic 169.254 address because no DHCP server answered.</comment></data>
-  <data name="chart" xml:space="preserve"><value>Problems over time</value></data>
+  <data name="chart" xml:space="preserve"><value>Problems over time</value><comment>Title of a chart on the "Network addresses" tab.</comment></data>
   <data name="section.interfaces" xml:space="preserve"><value>By adapter number</value><comment>Events that name the adapter by its interface number.</comment></data>
   <data name="step.lost" xml:space="preserve"><value>Lease lost</value><comment>What happened to an adapter&apos;s IP address. A lease is the time a DHCP server lends an address for.</comment></data>
-  <data name="step.none" xml:space="preserve"><value>No address given</value></data>
-  <data name="step.refused" xml:space="preserve"><value>Refused by the server</value></data>
-  <data name="step.not.renewed" xml:space="preserve"><value>Lease not renewed</value></data>
-  <data name="step.in.use" xml:space="preserve"><value>Address already in use</value></data>
-  <data name="step.no.settings" xml:space="preserve"><value>No settings given</value></data>
-  <data name="step.automatic" xml:space="preserve"><value>Automatic address used</value></data>
-  <data name="step.adapter" xml:space="preserve"><value>Adapter couldn&apos;t be set up</value></data>
+  <data name="step.none" xml:space="preserve"><value>No address given</value><comment>On the "Network addresses" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.refused" xml:space="preserve"><value>Refused by the server</value><comment>On the "Network addresses" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.not.renewed" xml:space="preserve"><value>Lease not renewed</value><comment>On the "Network addresses" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.in.use" xml:space="preserve"><value>Address already in use</value><comment>On the "Network addresses" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.no.settings" xml:space="preserve"><value>No settings given</value><comment>On the "Network addresses" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.automatic" xml:space="preserve"><value>Automatic address used</value><comment>On the "Network addresses" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.adapter" xml:space="preserve"><value>Adapter couldn&apos;t be set up</value><comment>On the "Network addresses" tab: a value shown for Step, marked as a failure.</comment></data>
   <data name="protocol.v4" xml:space="preserve"><value>IPv4</value><comment>Which DHCP client logged it.</comment></data>
-  <data name="protocol.v6" xml:space="preserve"><value>IPv6</value></data>
+  <data name="protocol.v6" xml:space="preserve"><value>IPv6</value><comment>On the "Network addresses" tab: a value shown for Protocol.</comment></data>
   <data name="col.protocol" xml:space="preserve"><value>Protocol</value><comment>IPv4 or IPv6.</comment></data>
   <data name="col.adapter" xml:space="preserve"><value>Adapter</value><comment>A network adapter, by its hardware (MAC) address.</comment></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="col.address" xml:space="preserve"><value>Address</value></data>
-  <data name="col.error" xml:space="preserve"><value>Error</value></data>
-  <data name="col.problems" xml:space="preserve"><value>Problems</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
-  <data name="col.what" xml:space="preserve"><value>What</value></data>
-  <data name="col.interface" xml:space="preserve"><value>Adapter number</value></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "Network addresses" tab (the definition's field LastStep).</comment></data>
+  <data name="col.address" xml:space="preserve"><value>Address</value><comment>Column heading on the "Network addresses" tab (the definition's field LastAddress). Also: Column heading on the "Network addresses" tab (the definition's field Address).</comment></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "Network addresses" tab (the definition's field LastError). Also: Column heading on the "Network addresses" tab (the definition's field Error).</comment></data>
+  <data name="col.problems" xml:space="preserve"><value>Problems</value><comment>Column heading on the "Network addresses" tab (the definition's field Problems).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "Network addresses" tab (the definition's field LastSeen). Also: Column heading on the "Network addresses" tab (the definition's field Time).</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What</value><comment>Column heading on the "Network addresses" tab (the definition's field Step).</comment></data>
+  <data name="col.interface" xml:space="preserve"><value>Adapter number</value><comment>Column heading on the "Network addresses" tab (the definition's field Interface).</comment></data>
 </root>

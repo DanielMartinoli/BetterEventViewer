@@ -8,17 +8,17 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
 
-  <data name="name" xml:space="preserve"><value>Device policy syncs</value></data>
-  <data name="sessions" xml:space="preserve"><value>Syncs</value></data>
-  <data name="failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="col.start" xml:space="preserve"><value>Started</value></data>
-  <data name="col.took" xml:space="preserve"><value>Took</value></data>
-  <data name="col.result" xml:space="preserve"><value>Result</value></data>
-  <data name="col.server" xml:space="preserve"><value>Server</value></data>
-  <data name="result.ok" xml:space="preserve"><value>OK</value></data>
-  <data name="step.sent" xml:space="preserve"><value>Message sent</value></data>
-  <data name="step.received" xml:space="preserve"><value>Answer received</value></data>
-  <data name="step.noconnect" xml:space="preserve"><value>Could not reach the server</value></data>
-  <data name="step.started" xml:space="preserve"><value>Sync started</value></data>
-  <data name="step.ended" xml:space="preserve"><value>Sync ended</value></data>
+  <data name="name" xml:space="preserve"><value>Device policy syncs</value><comment>The name of the tab.</comment></data>
+  <data name="sessions" xml:space="preserve"><value>Syncs</value><comment>A tile on the "Device policy syncs" tab: the label under its count.</comment></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value><comment>A tile on the "Device policy syncs" tab: the label under its count.</comment></data>
+  <data name="col.start" xml:space="preserve"><value>Started</value><comment>Column heading on the "Device policy syncs" tab (the definition's field Start).</comment></data>
+  <data name="col.took" xml:space="preserve"><value>Took</value><comment>Column heading on the "Device policy syncs" tab (the definition's field Duration).</comment></data>
+  <data name="col.result" xml:space="preserve"><value>Result</value><comment>Column heading on the "Device policy syncs" tab (the definition's field Result).</comment></data>
+  <data name="col.server" xml:space="preserve"><value>Server</value><comment>Column heading on the "Device policy syncs" tab (the definition's field Server).</comment></data>
+  <data name="result.ok" xml:space="preserve"><value>OK</value><comment>On the "Device policy syncs" tab: a value shown for Result, marked as a success.</comment></data>
+  <data name="step.sent" xml:space="preserve"><value>Message sent</value><comment>On the "Device policy syncs" tab: a value shown for Step.</comment></data>
+  <data name="step.received" xml:space="preserve"><value>Answer received</value><comment>On the "Device policy syncs" tab: a value shown for Step.</comment></data>
+  <data name="step.noconnect" xml:space="preserve"><value>Could not reach the server</value><comment>On the "Device policy syncs" tab: a value shown for Step.</comment></data>
+  <data name="step.started" xml:space="preserve"><value>Sync started</value><comment>On the "Device policy syncs" tab: a value shown for Step.</comment></data>
+  <data name="step.ended" xml:space="preserve"><value>Sync ended</value><comment>On the "Device policy syncs" tab: a value shown for Step.</comment></data>
 </root>

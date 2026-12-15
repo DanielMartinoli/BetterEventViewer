@@ -8,53 +8,53 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>BitLocker</value><comment>The tab of BitLocker&apos;s log: what it did to each drive, and where it saved recovery keys. BitLocker is a product name.</comment></data>
-  <data name="drives" xml:space="preserve"><value>Drives</value></data>
+  <data name="drives" xml:space="preserve"><value>Drives</value><comment>A tile on the "BitLocker" tab: the label under its count. Also: Section heading on the "BitLocker" tab.</comment></data>
   <data name="suspended" xml:space="preserve"><value>Suspended</value><comment>A tile: how many times BitLocker protection was suspended.</comment></data>
   <data name="keys.saved" xml:space="preserve"><value>Recovery keys saved</value><comment>A tile: attempts to save a drive&apos;s recovery key to a directory, successful or not.</comment></data>
-  <data name="failures" xml:space="preserve"><value>Failures</value></data>
-  <data name="chart" xml:space="preserve"><value>Activity over time</value></data>
-  <data name="section.device" xml:space="preserve"><value>Automatic encryption and key rotation</value></data>
+  <data name="failures" xml:space="preserve"><value>Failures</value><comment>A tile on the "BitLocker" tab: the label under its count.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Activity over time</value><comment>Title of a chart on the "BitLocker" tab.</comment></data>
+  <data name="section.device" xml:space="preserve"><value>Automatic encryption and key rotation</value><comment>Section heading on the "BitLocker" tab.</comment></data>
   <data name="method.aes128.diffuser" xml:space="preserve"><value>AES-CBC 128 with diffuser</value><comment>How a drive is encrypted, as BitLocker names it.</comment></data>
-  <data name="method.aes256.diffuser" xml:space="preserve"><value>AES-CBC 256 with diffuser</value></data>
-  <data name="method.aes128" xml:space="preserve"><value>AES-CBC 128</value></data>
-  <data name="method.aes256" xml:space="preserve"><value>AES-CBC 256</value></data>
-  <data name="method.hardware" xml:space="preserve"><value>Hardware encryption</value></data>
-  <data name="method.xts128" xml:space="preserve"><value>XTS-AES 128</value></data>
-  <data name="method.xts256" xml:space="preserve"><value>XTS-AES 256</value></data>
+  <data name="method.aes256.diffuser" xml:space="preserve"><value>AES-CBC 256 with diffuser</value><comment>On the "BitLocker" tab: a value shown for Method.</comment></data>
+  <data name="method.aes128" xml:space="preserve"><value>AES-CBC 128</value><comment>On the "BitLocker" tab: a value shown for Method.</comment></data>
+  <data name="method.aes256" xml:space="preserve"><value>AES-CBC 256</value><comment>On the "BitLocker" tab: a value shown for Method.</comment></data>
+  <data name="method.hardware" xml:space="preserve"><value>Hardware encryption</value><comment>On the "BitLocker" tab: a value shown for Method.</comment></data>
+  <data name="method.xts128" xml:space="preserve"><value>XTS-AES 128</value><comment>On the "BitLocker" tab: a value shown for Method.</comment></data>
+  <data name="method.xts256" xml:space="preserve"><value>XTS-AES 256</value><comment>On the "BitLocker" tab: a value shown for Method.</comment></data>
   <data name="saved.ad" xml:space="preserve"><value>Recovery key saved to Active Directory</value><comment>What happened to a drive&apos;s recovery key.</comment></data>
-  <data name="saved.entra" xml:space="preserve"><value>Recovery key saved to Microsoft Entra ID</value></data>
-  <data name="saved.ad.failed" xml:space="preserve"><value>Recovery key not saved to Active Directory</value></data>
-  <data name="saved.entra.failed" xml:space="preserve"><value>Recovery key not saved to Microsoft Entra ID</value></data>
+  <data name="saved.entra" xml:space="preserve"><value>Recovery key saved to Microsoft Entra ID</value><comment>On the "BitLocker" tab: a value shown for Saved, marked as a success. Also: On the "BitLocker" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="saved.ad.failed" xml:space="preserve"><value>Recovery key not saved to Active Directory</value><comment>On the "BitLocker" tab: a value shown for Saved, marked as a failure. Also: On the "BitLocker" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="saved.entra.failed" xml:space="preserve"><value>Recovery key not saved to Microsoft Entra ID</value><comment>On the "BitLocker" tab: a value shown for Saved, marked as a failure. Also: On the "BitLocker" tab: a value shown for Step, marked as a failure.</comment></data>
   <data name="step.encrypting" xml:space="preserve"><value>Encryption started</value><comment>What BitLocker did to a drive.</comment></data>
-  <data name="step.encrypt.later" xml:space="preserve"><value>Encryption at next restart</value></data>
-  <data name="step.decrypting" xml:space="preserve"><value>Decryption started</value></data>
-  <data name="step.stopped" xml:space="preserve"><value>Encryption stopped</value></data>
-  <data name="step.suspended" xml:space="preserve"><value>Suspended</value></data>
-  <data name="step.resumed" xml:space="preserve"><value>Resumed</value></data>
+  <data name="step.encrypt.later" xml:space="preserve"><value>Encryption at next restart</value><comment>On the "BitLocker" tab: a value shown for Step.</comment></data>
+  <data name="step.decrypting" xml:space="preserve"><value>Decryption started</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.stopped" xml:space="preserve"><value>Encryption stopped</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.suspended" xml:space="preserve"><value>Suspended</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.resumed" xml:space="preserve"><value>Resumed</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a success.</comment></data>
   <data name="step.protector.added" xml:space="preserve"><value>Key protector added</value><comment>A key protector is a way to unlock a drive: the TPM, a PIN, a recovery password.</comment></data>
-  <data name="step.protector.removed" xml:space="preserve"><value>Key protector removed</value></data>
-  <data name="step.unprotected" xml:space="preserve"><value>Left unprotected</value></data>
-  <data name="step.erased" xml:space="preserve"><value>Erased</value></data>
-  <data name="step.software" xml:space="preserve"><value>Using software encryption</value></data>
-  <data name="step.metadata.failed" xml:space="preserve"><value>Couldn&apos;t save its settings</value></data>
+  <data name="step.protector.removed" xml:space="preserve"><value>Key protector removed</value><comment>On the "BitLocker" tab: a value shown for Step.</comment></data>
+  <data name="step.unprotected" xml:space="preserve"><value>Left unprotected</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.erased" xml:space="preserve"><value>Erased</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.software" xml:space="preserve"><value>Using software encryption</value><comment>On the "BitLocker" tab: a value shown for Step.</comment></data>
+  <data name="step.metadata.failed" xml:space="preserve"><value>Couldn&apos;t save its settings</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a failure.</comment></data>
   <data name="step.metadata" xml:space="preserve"><value>Settings saved</value><comment>BitLocker saved a change to its settings on the drive.</comment></data>
   <data name="step.reseal.failed" xml:space="preserve"><value>Couldn&apos;t update the TPM</value><comment>BitLocker couldn&apos;t seal the drive&apos;s key to the TPM after a boot change.</comment></data>
   <data name="step.resealed" xml:space="preserve"><value>TPM updated</value><comment>BitLocker sealed the drive&apos;s key to the TPM again, for the PC&apos;s new boot settings (after a firmware or boot update): routine.</comment></data>
-  <data name="step.resume.failed" xml:space="preserve"><value>Couldn&apos;t resume protection</value></data>
-  <data name="step.automatic.failed" xml:space="preserve"><value>Automatic encryption failed</value></data>
-  <data name="step.rotation" xml:space="preserve"><value>Recovery password rotation started</value></data>
-  <data name="step.rotated" xml:space="preserve"><value>Recovery password rotated</value></data>
-  <data name="step.rotation.failed" xml:space="preserve"><value>Recovery password rotation failed</value></data>
+  <data name="step.resume.failed" xml:space="preserve"><value>Couldn&apos;t resume protection</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.automatic.failed" xml:space="preserve"><value>Automatic encryption failed</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.rotation" xml:space="preserve"><value>Recovery password rotation started</value><comment>On the "BitLocker" tab: a value shown for Step.</comment></data>
+  <data name="step.rotated" xml:space="preserve"><value>Recovery password rotated</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.rotation.failed" xml:space="preserve"><value>Recovery password rotation failed</value><comment>On the "BitLocker" tab: a value shown for Step, marked as a failure.</comment></data>
   <data name="why.not.joined" xml:space="preserve"><value>Not joined to Microsoft Entra ID</value><comment>Why automatic encryption couldn&apos;t be turned on.</comment></data>
-  <data name="why.no.tpm" xml:space="preserve"><value>No TPM</value></data>
-  <data name="why.no.winre" xml:space="preserve"><value>Windows Recovery Environment not set up</value></data>
-  <data name="col.drive" xml:space="preserve"><value>Drive</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="col.method" xml:space="preserve"><value>Encryption</value></data>
-  <data name="col.key" xml:space="preserve"><value>Recovery key</value></data>
-  <data name="col.problems" xml:space="preserve"><value>Problems</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
-  <data name="col.what" xml:space="preserve"><value>What</value></data>
-  <data name="col.why" xml:space="preserve"><value>Why</value></data>
-  <data name="col.error" xml:space="preserve"><value>Error</value></data>
+  <data name="why.no.tpm" xml:space="preserve"><value>No TPM</value><comment>On the "BitLocker" tab: a value shown for Why.</comment></data>
+  <data name="why.no.winre" xml:space="preserve"><value>Windows Recovery Environment not set up</value><comment>On the "BitLocker" tab: a value shown for Why.</comment></data>
+  <data name="col.drive" xml:space="preserve"><value>Drive</value><comment>Column heading on the "BitLocker" tab (the definition's field Drive).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "BitLocker" tab (the definition's field LastStep).</comment></data>
+  <data name="col.method" xml:space="preserve"><value>Encryption</value><comment>Column heading on the "BitLocker" tab (the definition's field LastMethod).</comment></data>
+  <data name="col.key" xml:space="preserve"><value>Recovery key</value><comment>Column heading on the "BitLocker" tab (the definition's field LastSaved).</comment></data>
+  <data name="col.problems" xml:space="preserve"><value>Problems</value><comment>Column heading on the "BitLocker" tab (the definition's field Problems).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "BitLocker" tab (the definition's field LastSeen). Also: Column heading on the "BitLocker" tab (the definition's field Time).</comment></data>
+  <data name="col.what" xml:space="preserve"><value>What</value><comment>Column heading on the "BitLocker" tab (the definition's field Step).</comment></data>
+  <data name="col.why" xml:space="preserve"><value>Why</value><comment>Column heading on the "BitLocker" tab (the definition's field Why).</comment></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "BitLocker" tab (the definition's field Error).</comment></data>
 </root>

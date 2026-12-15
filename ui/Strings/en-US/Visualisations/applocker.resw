@@ -8,15 +8,15 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
 
-  <data name="name" xml:space="preserve"><value>AppLocker blocks</value></data>
-  <data name="files" xml:space="preserve"><value>Files</value></data>
-  <data name="blocked" xml:space="preserve"><value>Blocked</value></data>
-  <data name="audited" xml:space="preserve"><value>Audited</value></data>
-  <data name="chart.events" xml:space="preserve"><value>Blocked and audited</value></data>
-  <data name="col.file" xml:space="preserve"><value>File or package</value></data>
-  <data name="col.events" xml:space="preserve"><value>Events</value></data>
-  <data name="col.accounts" xml:space="preserve"><value>Accounts</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last seen</value></data>
-  <data name="outcome.blocked" xml:space="preserve"><value>Blocked</value></data>
-  <data name="outcome.audited" xml:space="preserve"><value>Audited: would be blocked</value></data>
+  <data name="name" xml:space="preserve"><value>AppLocker blocks</value><comment>The name of the tab.</comment></data>
+  <data name="files" xml:space="preserve"><value>Files</value><comment>A tile on the "AppLocker blocks" tab: the label under its count.</comment></data>
+  <data name="blocked" xml:space="preserve"><value>Blocked</value><comment>A tile on the "AppLocker blocks" tab: the label under its count. Also: Column heading on the "AppLocker blocks" tab (the definition's field Blocked).</comment></data>
+  <data name="audited" xml:space="preserve"><value>Audited</value><comment>A tile on the "AppLocker blocks" tab: the label under its count.</comment></data>
+  <data name="chart.events" xml:space="preserve"><value>Blocked and audited</value><comment>Title of a chart on the "AppLocker blocks" tab.</comment></data>
+  <data name="col.file" xml:space="preserve"><value>File or package</value><comment>Column heading on the "AppLocker blocks" tab (the definition's field File).</comment></data>
+  <data name="col.events" xml:space="preserve"><value>Events</value><comment>Column heading on the "AppLocker blocks" tab (the definition's field Events).</comment></data>
+  <data name="col.accounts" xml:space="preserve"><value>Accounts</value><comment>Column heading on the "AppLocker blocks" tab (the definition's field Accounts).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last seen</value><comment>Column heading on the "AppLocker blocks" tab (the definition's field LastSeen).</comment></data>
+  <data name="outcome.blocked" xml:space="preserve"><value>Blocked</value><comment>On the "AppLocker blocks" tab: a value shown for Outcome, marked as a failure.</comment></data>
+  <data name="outcome.audited" xml:space="preserve"><value>Audited: would be blocked</value><comment>On the "AppLocker blocks" tab: a value shown for Outcome, marked as a warning.</comment></data>
 </root>

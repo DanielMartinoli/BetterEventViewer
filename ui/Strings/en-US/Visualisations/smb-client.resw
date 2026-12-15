@@ -8,30 +8,30 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>File shares</value><comment>The tab of the SMB client&apos;s logs: problems reaching file servers and shared folders.</comment></data>
-  <data name="servers" xml:space="preserve"><value>File servers</value></data>
-  <data name="failed" xml:space="preserve"><value>Failures</value></data>
+  <data name="servers" xml:space="preserve"><value>File servers</value><comment>A tile on the "File shares" tab: the label under its count. Also: Section heading on the "File shares" tab.</comment></data>
+  <data name="failed" xml:space="preserve"><value>Failures</value><comment>A tile on the "File shares" tab: the label under its count.</comment></data>
   <data name="dropped" xml:space="preserve"><value>Dropped or slow</value><comment>A tile: connections and sessions lost, and requests that timed out.</comment></data>
   <data name="signin" xml:space="preserve"><value>Sign-ins refused</value><comment>A tile: times a file server refused the user&apos;s sign-in.</comment></data>
-  <data name="chart" xml:space="preserve"><value>Problems over time</value></data>
+  <data name="chart" xml:space="preserve"><value>Problems over time</value><comment>Title of a chart on the "File shares" tab.</comment></data>
   <data name="step.name" xml:space="preserve"><value>Name not found</value><comment>What happened when the PC used a file server.</comment></data>
-  <data name="step.connect" xml:space="preserve"><value>Couldn&apos;t connect</value></data>
-  <data name="step.dropped" xml:space="preserve"><value>Connection dropped</value></data>
-  <data name="step.session.lost" xml:space="preserve"><value>Session lost</value></data>
-  <data name="step.session.back" xml:space="preserve"><value>Session back</value></data>
-  <data name="step.share.lost" xml:space="preserve"><value>Share lost</value></data>
-  <data name="step.share.back" xml:space="preserve"><value>Share back</value></data>
-  <data name="step.timeout" xml:space="preserve"><value>No answer in time</value></data>
-  <data name="step.session" xml:space="preserve"><value>Couldn&apos;t start a session</value></data>
+  <data name="step.connect" xml:space="preserve"><value>Couldn&apos;t connect</value><comment>On the "File shares" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.dropped" xml:space="preserve"><value>Connection dropped</value><comment>On the "File shares" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.session.lost" xml:space="preserve"><value>Session lost</value><comment>On the "File shares" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.session.back" xml:space="preserve"><value>Session back</value><comment>On the "File shares" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.share.lost" xml:space="preserve"><value>Share lost</value><comment>On the "File shares" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.share.back" xml:space="preserve"><value>Share back</value><comment>On the "File shares" tab: a value shown for Step, marked as a success.</comment></data>
+  <data name="step.timeout" xml:space="preserve"><value>No answer in time</value><comment>On the "File shares" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="step.session" xml:space="preserve"><value>Couldn&apos;t start a session</value><comment>On the "File shares" tab: a value shown for Step, marked as a failure.</comment></data>
   <data name="step.smb1" xml:space="preserve"><value>Server only speaks SMB 1</value><comment>SMB 1 is an old, insecure version of the file sharing protocol, which Windows no longer uses.</comment></data>
-  <data name="step.signin" xml:space="preserve"><value>Sign-in refused</value></data>
-  <data name="step.open" xml:space="preserve"><value>Share couldn&apos;t be opened</value></data>
-  <data name="step.security" xml:space="preserve"><value>Signing or encryption failed</value></data>
-  <data name="step.guest.refused" xml:space="preserve"><value>Guest sign-in refused</value></data>
-  <data name="step.guest" xml:space="preserve"><value>Guest sign-in allowed</value></data>
-  <data name="col.server" xml:space="preserve"><value>Server</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
-  <data name="col.error" xml:space="preserve"><value>Error</value></data>
-  <data name="col.problems" xml:space="preserve"><value>Problems</value></data>
-  <data name="col.shares" xml:space="preserve"><value>Shares</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="step.signin" xml:space="preserve"><value>Sign-in refused</value><comment>On the "File shares" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.open" xml:space="preserve"><value>Share couldn&apos;t be opened</value><comment>On the "File shares" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.security" xml:space="preserve"><value>Signing or encryption failed</value><comment>On the "File shares" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.guest.refused" xml:space="preserve"><value>Guest sign-in refused</value><comment>On the "File shares" tab: a value shown for Step, marked as a failure.</comment></data>
+  <data name="step.guest" xml:space="preserve"><value>Guest sign-in allowed</value><comment>On the "File shares" tab: a value shown for Step, marked as a warning.</comment></data>
+  <data name="col.server" xml:space="preserve"><value>Server</value><comment>Column heading on the "File shares" tab (the definition's field Server).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "File shares" tab (the definition's field LastStep).</comment></data>
+  <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "File shares" tab (the definition's field LastError).</comment></data>
+  <data name="col.problems" xml:space="preserve"><value>Problems</value><comment>Column heading on the "File shares" tab (the definition's field Problems).</comment></data>
+  <data name="col.shares" xml:space="preserve"><value>Shares</value><comment>Column heading on the "File shares" tab (the definition's field Shares).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "File shares" tab (the definition's field LastSeen).</comment></data>
 </root>

@@ -124,7 +124,7 @@
                         <TextBlock x:Name="LCorrelation" Grid.Row="6" Text="$(details.correlation)" Style="{StaticResource FieldLabel}" />
                         <TextBlock x:Name="FCorrelation" Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource FieldValue}" />
                     </Grid>
-                    <HyperlinkButton x:Name="SearchWeb" Content="$(details.searchweb)" Padding="0" />
+                    <HyperlinkButton x:Name="SearchWeb" Content="$(details.searchweb)" Style="{StaticResource Link}" />
                 </StackPanel>
             </ScrollViewer>
             <ScrollViewer x:Name="Details" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"

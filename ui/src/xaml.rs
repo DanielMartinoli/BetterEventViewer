@@ -221,7 +221,7 @@ pub fn esc(s: &str) -> String {
 pub fn tile_icon(glyph: &str, brush: &str) -> String {
     format!(
         r#"<Grid MinWidth="40" MinHeight="40" VerticalAlignment="Top" Margin="0,4,0,0">
-            <Grid Background="{{ThemeResource {brush}}}" Opacity="{{ThemeResource TileTintOpacity}}" CornerRadius="6" />
+            <Grid Background="{{ThemeResource {brush}}}" Opacity="{{ThemeResource TileTintOpacity}}" CornerRadius="4" />
             <TextBlock Text="{glyph}" Style="{{StaticResource Glyph}}" FontSize="20" Foreground="{{ThemeResource {brush}}}" />
         </Grid>"#,
         glyph = esc(glyph)

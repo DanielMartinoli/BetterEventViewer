@@ -8,29 +8,29 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>Software installs</value><comment>The tab of the Application log&apos;s Windows Installer (MSI) events: programs installed, updated, repaired and removed.</comment></data>
-  <data name="installed" xml:space="preserve"><value>Installed</value></data>
-  <data name="failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="removed" xml:space="preserve"><value>Removed</value></data>
-  <data name="chart" xml:space="preserve"><value>Installs over time</value></data>
+  <data name="installed" xml:space="preserve"><value>Installed</value><comment>A tile on the "Software installs" tab: the label under its count.</comment></data>
+  <data name="failed" xml:space="preserve"><value>Failed</value><comment>A tile on the "Software installs" tab: the label under its count.</comment></data>
+  <data name="removed" xml:space="preserve"><value>Removed</value><comment>A tile on the "Software installs" tab: the label under its count.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Installs over time</value><comment>Title of a chart on the "Software installs" tab.</comment></data>
   <data name="status.ok" xml:space="preserve"><value>Done</value><comment>An install, update or removal worked.</comment></data>
-  <data name="status.restart" xml:space="preserve"><value>Done, after a restart</value></data>
-  <data name="status.cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="status.restart" xml:space="preserve"><value>Done, after a restart</value><comment>On the "Software installs" tab: a value shown for Status, marked as a warning.</comment></data>
+  <data name="status.cancelled" xml:space="preserve"><value>Cancelled</value><comment>On the "Software installs" tab: a value shown for Status, marked as a warning.</comment></data>
   <data name="step.install" xml:space="preserve"><value>Install</value><comment>What was done to a program.</comment></data>
-  <data name="step.remove" xml:space="preserve"><value>Remove</value></data>
-  <data name="step.change" xml:space="preserve"><value>Change or repair</value></data>
-  <data name="step.update" xml:space="preserve"><value>Install an update</value></data>
-  <data name="step.update.remove" xml:space="preserve"><value>Remove an update</value></data>
+  <data name="step.remove" xml:space="preserve"><value>Remove</value><comment>On the "Software installs" tab: a value shown for Step.</comment></data>
+  <data name="step.change" xml:space="preserve"><value>Change or repair</value><comment>On the "Software installs" tab: a value shown for Step.</comment></data>
+  <data name="step.update" xml:space="preserve"><value>Install an update</value><comment>On the "Software installs" tab: a value shown for Step.</comment></data>
+  <data name="step.update.remove" xml:space="preserve"><value>Remove an update</value><comment>On the "Software installs" tab: a value shown for Step.</comment></data>
   <data name="changed" xml:space="preserve"><value>Changed or repaired</value><comment>A tile: products changed, repaired or updated.</comment></data>
   <data name="section.installs" xml:space="preserve"><value>Installs</value><comment>A table of the products installed (or that failed to install).</comment></data>
   <data name="section.removals" xml:space="preserve"><value>Removals</value><comment>A table of the products removed.</comment></data>
   <data name="section.changes" xml:space="preserve"><value>Changes and repairs</value><comment>A table of the products changed, repaired or updated.</comment></data>
   <data name="col.times" xml:space="preserve"><value>Times</value><comment>How many times it was done.</comment></data>
   <data name="col.update" xml:space="preserve"><value>Update</value><comment>The name of an update (a patch) to a product.</comment></data>
-  <data name="col.product" xml:space="preserve"><value>Product</value></data>
-  <data name="col.version" xml:space="preserve"><value>Version</value></data>
-  <data name="col.last" xml:space="preserve"><value>What</value></data>
-  <data name="col.status" xml:space="preserve"><value>Result</value></data>
-  <data name="col.failures" xml:space="preserve"><value>Failures</value></data>
-  <data name="col.manufacturer" xml:space="preserve"><value>Manufacturer</value></data>
-  <data name="col.when" xml:space="preserve"><value>When</value></data>
+  <data name="col.product" xml:space="preserve"><value>Product</value><comment>Column heading on the "Software installs" tab (the definition's field Product).</comment></data>
+  <data name="col.version" xml:space="preserve"><value>Version</value><comment>Column heading on the "Software installs" tab (the definition's field LastVersion).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>What</value><comment>Column heading on the "Software installs" tab (the definition's field LastStep).</comment></data>
+  <data name="col.status" xml:space="preserve"><value>Result</value><comment>Column heading on the "Software installs" tab (the definition's field LastStatus).</comment></data>
+  <data name="col.failures" xml:space="preserve"><value>Failures</value><comment>Column heading on the "Software installs" tab (the definition's field Failures).</comment></data>
+  <data name="col.manufacturer" xml:space="preserve"><value>Manufacturer</value><comment>Column heading on the "Software installs" tab (the definition's field LastManufacturer).</comment></data>
+  <data name="col.when" xml:space="preserve"><value>When</value><comment>Column heading on the "Software installs" tab (the definition's field LastSeen).</comment></data>
 </root>

@@ -78,7 +78,9 @@ size, a real screen reader.
 `ui/Strings/en-US/Resources.resw` and use `tr!`, `trn!` (counted text: `.one`/`.other`) or
 `$(key)` in markup. Values are named (`{count}`); never join fragments into a sentence. Menu
 texts mark their access key with `&`: keep them unique within a menu. The engine's own text
-is in `core/src/text.rs` and must also be in the .resw (a test checks).
+is in `core/src/text.rs` and must also be in the .resw (a test checks). Every entry has a
+`<comment>` for the translator: where the text is shown, what its `{values}` are, and what must
+stay as written (a test checks that none is missing).
 
 **Accessibility.** Every control needs a name: visible text, or `AutomationProperties.Name`.
 Icons use the `Glyph` style, which hides them from screen readers. State shown only by
@@ -102,7 +104,7 @@ whole markup, so check the log.
 
 **Styles.** How a thing looks is said once, in `ui/src/markup/app_resources.xaml`, and named
 where it is used: `Hint` (small quiet text), `Section`, `ColumnHeading`, `Code`, `Glyph` /
-`SmallGlyph` / `RowGlyph` (icons), `DenseList` with `DenseRow` (lists), `SideButton`, `Tile`.
+`SmallGlyph` / `RowGlyph` (icons), `DenseList` with `DenseRow` (lists), `SideButton`, `Tile`, `Link` (a link flush with text).
 Before writing `FontSize`, `Foreground` or a font on an element, look for the style that has
 them; when the same attributes are wanted a third time, make one. A status's icon and colour
 come from `xaml::status`; a dialog's error line is `{ERROR_ROW}`.

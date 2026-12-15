@@ -10,34 +10,34 @@
   <data name="name" xml:space="preserve"><value>Remote Desktop</value><comment>The tab of the Remote Desktop session log: who signed in to this PC, from where, and for how long.</comment></data>
   <data name="sessions" xml:space="preserve"><value>Sessions</value><comment>Times someone signed in to this PC, from sign-in to sign-out.</comment></data>
   <data name="remote" xml:space="preserve"><value>From another PC</value><comment>A tile: sessions from another PC, not at this one.</comment></data>
-  <data name="accounts" xml:space="preserve"><value>Accounts</value></data>
+  <data name="accounts" xml:space="preserve"><value>Accounts</value><comment>A tile on the "Remote Desktop" tab: the label under its count. Also: Section heading on the "Remote Desktop" tab.</comment></data>
   <data name="addresses" xml:space="preserve"><value>Addresses</value><comment>The network addresses sessions came from, and this PC itself.</comment></data>
   <data name="address.local" xml:space="preserve"><value>This PC</value><comment>Where a session came from: someone at this PC itself, not from another one.</comment></data>
   <data name="reason.none" xml:space="preserve"><value>No reason given</value><comment>Why a Remote Desktop session was disconnected.</comment></data>
-  <data name="reason.app" xml:space="preserve"><value>By a program or an administrator</value></data>
-  <data name="reason.app.signout" xml:space="preserve"><value>Signed out by a program</value></data>
-  <data name="reason.idle" xml:space="preserve"><value>Idle too long</value></data>
-  <data name="reason.limit" xml:space="preserve"><value>Time limit reached</value></data>
-  <data name="reason.replaced" xml:space="preserve"><value>Replaced by a new connection</value></data>
-  <data name="reason.memory" xml:space="preserve"><value>Out of memory</value></data>
-  <data name="reason.denied" xml:space="preserve"><value>Refused by this PC</value></data>
-  <data name="reason.credentials" xml:space="preserve"><value>New sign-in needed</value></data>
-  <data name="reason.user" xml:space="preserve"><value>By the user</value></data>
-  <data name="reason.signout" xml:space="preserve"><value>The user signed out</value></data>
+  <data name="reason.app" xml:space="preserve"><value>By a program or an administrator</value><comment>On the "Remote Desktop" tab: a value shown for Reason.</comment></data>
+  <data name="reason.app.signout" xml:space="preserve"><value>Signed out by a program</value><comment>On the "Remote Desktop" tab: a value shown for Reason.</comment></data>
+  <data name="reason.idle" xml:space="preserve"><value>Idle too long</value><comment>On the "Remote Desktop" tab: a value shown for Reason, marked as a warning.</comment></data>
+  <data name="reason.limit" xml:space="preserve"><value>Time limit reached</value><comment>On the "Remote Desktop" tab: a value shown for Reason, marked as a warning.</comment></data>
+  <data name="reason.replaced" xml:space="preserve"><value>Replaced by a new connection</value><comment>On the "Remote Desktop" tab: a value shown for Reason.</comment></data>
+  <data name="reason.memory" xml:space="preserve"><value>Out of memory</value><comment>On the "Remote Desktop" tab: a value shown for Reason, marked as a failure.</comment></data>
+  <data name="reason.denied" xml:space="preserve"><value>Refused by this PC</value><comment>On the "Remote Desktop" tab: a value shown for Reason, marked as a failure.</comment></data>
+  <data name="reason.credentials" xml:space="preserve"><value>New sign-in needed</value><comment>On the "Remote Desktop" tab: a value shown for Reason, marked as a warning.</comment></data>
+  <data name="reason.user" xml:space="preserve"><value>By the user</value><comment>On the "Remote Desktop" tab: a value shown for Reason.</comment></data>
+  <data name="reason.signout" xml:space="preserve"><value>The user signed out</value><comment>On the "Remote Desktop" tab: a value shown for Reason.</comment></data>
   <data name="step.signin" xml:space="preserve"><value>Signed in</value><comment>What happened in a session.</comment></data>
-  <data name="step.desktop" xml:space="preserve"><value>Desktop started</value></data>
-  <data name="step.signout" xml:space="preserve"><value>Signed out</value></data>
-  <data name="step.disconnect" xml:space="preserve"><value>Disconnected</value></data>
-  <data name="step.reconnect" xml:space="preserve"><value>Reconnected</value></data>
-  <data name="step.disconnect.by" xml:space="preserve"><value>Disconnected by another session</value></data>
-  <data name="step.disconnect.why" xml:space="preserve"><value>Disconnect reason</value></data>
-  <data name="col.start" xml:space="preserve"><value>Signed in</value></data>
-  <data name="col.account" xml:space="preserve"><value>Account</value></data>
-  <data name="col.address" xml:space="preserve"><value>From</value></data>
-  <data name="col.address.last" xml:space="preserve"><value>Last from</value></data>
-  <data name="col.duration" xml:space="preserve"><value>Length</value></data>
-  <data name="col.end" xml:space="preserve"><value>Signed out</value></data>
+  <data name="step.desktop" xml:space="preserve"><value>Desktop started</value><comment>On the "Remote Desktop" tab: a value shown for Step.</comment></data>
+  <data name="step.signout" xml:space="preserve"><value>Signed out</value><comment>On the "Remote Desktop" tab: a value shown for Step.</comment></data>
+  <data name="step.disconnect" xml:space="preserve"><value>Disconnected</value><comment>On the "Remote Desktop" tab: a value shown for Step.</comment></data>
+  <data name="step.reconnect" xml:space="preserve"><value>Reconnected</value><comment>On the "Remote Desktop" tab: a value shown for Step.</comment></data>
+  <data name="step.disconnect.by" xml:space="preserve"><value>Disconnected by another session</value><comment>On the "Remote Desktop" tab: a value shown for Step.</comment></data>
+  <data name="step.disconnect.why" xml:space="preserve"><value>Disconnect reason</value><comment>On the "Remote Desktop" tab: a value shown for Step.</comment></data>
+  <data name="col.start" xml:space="preserve"><value>Signed in</value><comment>Column heading on the "Remote Desktop" tab (the definition's field Start).</comment></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value><comment>Column heading on the "Remote Desktop" tab (the definition's field Account).</comment></data>
+  <data name="col.address" xml:space="preserve"><value>From</value><comment>Column heading on the "Remote Desktop" tab (the definition's field Address).</comment></data>
+  <data name="col.address.last" xml:space="preserve"><value>Last from</value><comment>Column heading on the "Remote Desktop" tab (the definition's field LastAddress).</comment></data>
+  <data name="col.duration" xml:space="preserve"><value>Length</value><comment>Column heading on the "Remote Desktop" tab (the definition's field Duration).</comment></data>
+  <data name="col.end" xml:space="preserve"><value>Signed out</value><comment>Column heading on the "Remote Desktop" tab (the definition's field End).</comment></data>
   <data name="col.session" xml:space="preserve"><value>Session</value><comment>The session&apos;s number on this PC.</comment></data>
-  <data name="col.total" xml:space="preserve"><value>Total time</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last</value></data>
+  <data name="col.total" xml:space="preserve"><value>Total time</value><comment>Column heading on the "Remote Desktop" tab (the definition's field Total).</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last</value><comment>Column heading on the "Remote Desktop" tab (the definition's field LastSeen).</comment></data>
 </root>

@@ -621,6 +621,36 @@ mod tests {
         out
     }
 
+    /// Every string of the source text says, in a comment, where it is shown and what its
+    /// values are: a translator sees the text without the app around it.
+    #[test]
+    fn every_string_has_a_translator_comment() {
+        fn tables(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap().flatten() {
+                if entry.path().is_dir() {
+                    tables(&entry.path(), out);
+                } else if entry.path().extension().is_some_and(|e| e == "resw") {
+                    out.push(entry.path());
+                }
+            }
+        }
+        let mut files = Vec::new();
+        tables(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/Strings/", "en-US")), &mut files);
+        assert!(files.len() > 1, "the source text and the visualisations' are read");
+        let mut missing = Vec::new();
+        for file in files {
+            let text = std::fs::read_to_string(&file).unwrap();
+            for entry in text.split("<data name=\"").skip(1) {
+                let key = entry.split('"').next().unwrap_or_default();
+                let entry = entry.split("</data>").next().unwrap_or_default();
+                let comment = entry.split("<comment>").nth(1).and_then(|c| c.split("</comment>").next()).unwrap_or_default();
+                if comment.trim().is_empty() {
+                    missing.push(format!("{}: {key}", file.file_name().unwrap().to_string_lossy()));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "strings with no <comment> for the translator: {missing:?}");
+    }
     /// Every key the code names (as a string literal or `$(key)` in markup) is in the table.
     #[test]
     fn keys_in_source_exist() {
