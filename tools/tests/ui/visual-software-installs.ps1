@@ -8,7 +8,7 @@
 param([string]$Out, [switch]$Installed)
 . (Join-Path $PSScriptRoot '..\lib\visual.ps1')
 
-$sample = @{ Log = 'software-installs'; Tab = 2; Tiles = 0; Bars = 1; Counts = $true; Table = 3; Open = 0; Counted = $true; Search = 'Sample Agent'; Found = 1 }
+$sample = @{ Log = 'software-installs'; Tab = 2; Tiles = 0; Bars = 1; Counts = $true; Table = 3; Open = 0; Counted = $false; Search = 'Sample Reader'; Found = 1 }
 Test-Sample $sample
 Test-Sample $sample -Language qps-ploc
 Complete-Test

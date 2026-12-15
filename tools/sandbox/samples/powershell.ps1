@@ -3,10 +3,10 @@
     The sample of the PowerShell visualisation (powershell.xml): powershell.evtx. In Windows
     Sandbox only: sample-logs.ps1 runs it.
 .DESCRIPTION
-    Real PowerShell events. It turns script block logging on (the policy's registry value), then
-    starts PowerShell to run a made-up script file twice, a command, one that names a function
-    malware uses (which PowerShell logs as a warning even without the policy), and a command
-    that fails.
+    Real PowerShell events. It turns script block logging on, and module logging for one
+    module (the policies' registry values), then starts PowerShell to run a made-up script
+    file twice, a command, one that names a function malware uses (which PowerShell logs as a
+    warning even without the policy), and a command that fails.
 #>
 param([string]$Out = 'C:\bev\out')
 . (Join-Path $PSScriptRoot '..\sample-common.ps1')
@@ -14,6 +14,11 @@ param([string]$Out = 'C:\bev\out')
 $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging'
 New-Item $key -Force | Out-Null
 Set-ItemProperty $key EnableScriptBlockLogging 1
+# Module logging: each command of this module that runs is logged (4103).
+$modules = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ModuleLogging'
+New-Item "$modules\ModuleNames" -Force | Out-Null
+Set-ItemProperty $modules EnableModuleLogging 1
+Set-ItemProperty "$modules\ModuleNames" Microsoft.PowerShell.Management Microsoft.PowerShell.Management
 New-Item -ItemType Directory -Force C:\Sample | Out-Null
 Set-Content C:\Sample\Get-Inventory.ps1 @'
 # Lists what a help desk asks for first.
@@ -36,7 +41,7 @@ Run '-File C:\Sample\Get-Inventory.ps1'
 
 Start-Sleep -Seconds 3
 $file = "$Out\powershell.evtx"
-$ids = (4100, 4103, 4104, 40961, 40962 | ForEach-Object { "EventID=$_" }) -join ' or '
+$ids = (4100, 4103, 4104, 40961 | ForEach-Object { "EventID=$_" }) -join ' or '
 # Only what the PowerShells started here logged, not this script and the ones it loads.
 wevtutil epl Microsoft-Windows-PowerShell/Operational $file "/q:*[System[($ids) and TimeCreated[@SystemTime>='$since'] and Execution[@ProcessID!=$PID]]]" /ow:true
 Note "powershell.evtx: $LASTEXITCODE, $(Count-Events $file) events"

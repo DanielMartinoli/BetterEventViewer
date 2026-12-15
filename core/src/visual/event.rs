@@ -121,7 +121,17 @@ pub struct Event {
 impl Event {
     /// Reads an event's XML.
     pub fn parse(event_xml: &str) -> Option<Event> {
-        let root = xml::parse(event_xml)?;
+        let mut root = xml::parse(event_xml)?;
+        // An event Windows couldn't lay out by its publisher's template has no data, only
+        // the bytes as they were written: their strings are read by their place.
+        if root.child("EventData").is_none()
+            && let Some(strings) =
+                root.child("ProcessingErrorData").and_then(|p| p.child("EventPayload")).and_then(|p| payload_strings(&p.all_text()))
+        {
+            let data = |text: String| Element { name: "Data".into(), attrs: Vec::new(), children: Vec::new(), text, pos: 0 };
+            let children = strings.into_iter().map(data).collect();
+            root.children.push(Element { name: "EventData".into(), attrs: Vec::new(), children, text: String::new(), pos: 0 });
+        }
         let system = root.child("System")?;
         let text = |name: &str| system.child(name).map(|c| c.all_text().trim().to_string()).unwrap_or_default();
         let number = |name: &str| text(name).parse::<u32>().unwrap_or(0);
@@ -236,6 +246,7 @@ fn typed(kind: Kind, raw: &str) -> Cell {
             Some(t) => Cell::of(Value::Time(t)),
             None => Cell::text(raw),
         },
+        (Kind::Ipv6, _) => Cell::text(ipv6(raw).unwrap_or_else(|| raw.to_string())),
         (_, None) => Cell::text(raw),
         // As it travels, first byte lowest: 0x0102A8C0 is 192.168.2.1.
         (Kind::Ipv4, Some(n)) => Cell::text(std::net::Ipv4Addr::from((n as u32).to_le_bytes()).to_string()),
@@ -358,4 +369,38 @@ pub fn cell(def: &Definition, name: &str, event: &Event, ctx: &Context) -> Cell 
 /// One of the fields every event has, with the user as an account.
 pub fn system_cell(event: &Event, name: &str, ctx: &Context) -> Option<Cell> {
     if name == "User" { Some(ctx.sid(&event.user)) } else { event.system(name) }
+}
+
+/// "FE800000000000000000000000000001" is fe80::1: 16 bytes in hex, first byte first.
+fn ipv6(raw: &str) -> Option<String> {
+    let hex = raw.trim();
+    if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut bytes = [0u8; 16];
+    for (i, b) in bytes.iter_mut().enumerate() {
+        *b = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok()?;
+    }
+    Some(std::net::Ipv6Addr::from(bytes).to_string())
+}
+
+/// The strings of an event's raw data (`EventPayload`: bytes in hex), as a publisher that
+/// writes only strings lays them out: UTF-16, each ended by a zero. None when it isn't that.
+fn payload_strings(hex: &str) -> Option<Vec<String>> {
+    let hex = hex.trim();
+    if hex.is_empty() || !hex.len().is_multiple_of(4) || !hex.is_ascii() {
+        return None;
+    }
+    let mut units = Vec::with_capacity(hex.len() / 4);
+    for i in (0..hex.len()).step_by(4) {
+        let low = u16::from_str_radix(&hex[i..i + 2], 16).ok()?;
+        let high = u16::from_str_radix(&hex[i + 2..i + 4], 16).ok()?;
+        units.push(high << 8 | low);
+    }
+    // The last string's zero ends the data; an empty string in the middle keeps its place.
+    let mut strings: Vec<String> = units.split(|u| *u == 0).map(String::from_utf16_lossy).collect();
+    if strings.last().is_some_and(String::is_empty) {
+        strings.pop();
+    }
+    Some(strings)
 }

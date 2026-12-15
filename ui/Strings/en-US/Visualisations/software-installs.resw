@@ -8,7 +8,6 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="name" xml:space="preserve"><value>Software installs</value><comment>The tab of the Application log&apos;s Windows Installer (MSI) events: programs installed, updated, repaired and removed.</comment></data>
-  <data name="products" xml:space="preserve"><value>Products</value><comment>Programs installed with Windows Installer.</comment></data>
   <data name="installed" xml:space="preserve"><value>Installed</value></data>
   <data name="failed" xml:space="preserve"><value>Failed</value></data>
   <data name="removed" xml:space="preserve"><value>Removed</value></data>
@@ -21,10 +20,15 @@
   <data name="step.change" xml:space="preserve"><value>Change or repair</value></data>
   <data name="step.update" xml:space="preserve"><value>Install an update</value></data>
   <data name="step.update.remove" xml:space="preserve"><value>Remove an update</value></data>
-  <data name="step.restart" xml:space="preserve"><value>Restart needed</value></data>
+  <data name="changed" xml:space="preserve"><value>Changed or repaired</value><comment>A tile: products changed, repaired or updated.</comment></data>
+  <data name="section.installs" xml:space="preserve"><value>Installs</value><comment>A table of the products installed (or that failed to install).</comment></data>
+  <data name="section.removals" xml:space="preserve"><value>Removals</value><comment>A table of the products removed.</comment></data>
+  <data name="section.changes" xml:space="preserve"><value>Changes and repairs</value><comment>A table of the products changed, repaired or updated.</comment></data>
+  <data name="col.times" xml:space="preserve"><value>Times</value><comment>How many times it was done.</comment></data>
+  <data name="col.update" xml:space="preserve"><value>Update</value><comment>The name of an update (a patch) to a product.</comment></data>
   <data name="col.product" xml:space="preserve"><value>Product</value></data>
   <data name="col.version" xml:space="preserve"><value>Version</value></data>
-  <data name="col.last" xml:space="preserve"><value>Last done</value></data>
+  <data name="col.last" xml:space="preserve"><value>What</value></data>
   <data name="col.status" xml:space="preserve"><value>Result</value></data>
   <data name="col.failures" xml:space="preserve"><value>Failures</value></data>
   <data name="col.manufacturer" xml:space="preserve"><value>Manufacturer</value></data>

@@ -196,6 +196,9 @@ pub enum Kind {
     Guid,
     /// An IPv4 address held in a number, its first byte lowest; shown as the address.
     Ipv4,
+    /// An IPv6 address as its 16 bytes, written as 32 hex digits (as binary data is); shown as
+    /// the address.
+    Ipv6,
 }
 
 impl Kind {
@@ -213,6 +216,7 @@ impl Kind {
             "sid" => Kind::Sid,
             "guid" => Kind::Guid,
             "ipv4" => Kind::Ipv4,
+            "ipv6" => Kind::Ipv6,
             _ => return None,
         })
     }
@@ -230,6 +234,16 @@ pub struct Events {
     pub max: usize,
     /// The fields whose tone is an event's (the worst of them); empty for its level's.
     pub tone: Vec<String>,
+    /// `From`: providers, each with its own event IDs; empty for any.
+    pub from: Vec<Source>,
+}
+
+/// `From provider="…" ids="…"`: a provider's events with these IDs (all of them without).
+/// For logs where providers use the same IDs for different things.
+#[derive(Debug, Clone)]
+pub struct Source {
+    pub provider: String,
+    pub ids: IdSet,
 }
 
 impl Events {
@@ -242,6 +256,7 @@ impl Events {
         self.ids.matches(e.id)
             && (self.providers.is_empty() || self.providers.iter().any(|p| p.eq_ignore_ascii_case(&e.provider)))
             && (self.levels == 0 || self.levels & filter::level::bit(class) != 0)
+            && (self.from.is_empty() || self.from.iter().any(|s| s.provider.eq_ignore_ascii_case(&e.provider) && s.ids.matches(e.id)))
     }
 }
 
@@ -737,6 +752,7 @@ impl Reader<'_> {
                 last_ms: None,
                 max: super::DEFAULT_MAX_EVENTS,
                 tone: Vec::new(),
+                from: Vec::new(),
             },
             fields: Vec::new(),
             sets: Vec::new(),
@@ -790,7 +806,12 @@ impl Reader<'_> {
     }
 
     fn events(&self, e: &Element) -> Res<Events> {
-        self.check(e, &[])?;
+        self.check(e, &["From"])?;
+        let mut from = Vec::new();
+        for c in &e.children {
+            self.check(c, &[])?;
+            from.push(Source { provider: self.required(c, "provider")?.to_string(), ids: self.ids(c, "ids")?.unwrap_or_default() });
+        }
         let mut levels = 0;
         for l in Self::names(e.attr("levels").unwrap_or_default()) {
             levels |= match l.as_str() {
@@ -831,6 +852,7 @@ impl Reader<'_> {
             last_ms,
             max,
             tone: Self::names(e.attr("tone").unwrap_or_default()),
+            from,
         })
     }
 
@@ -1221,6 +1243,7 @@ pub const VOCABULARY: &[(&str, &[&str])] = &[
     ("Visualisation", &["name"]),
     ("AppliesTo", &["channel"]),
     ("Events", &["ids", "providers", "levels", "last", "max", "tone"]),
+    ("From", &["provider", "ids"]),
     ("Field", &["name", "data", "path", "of", "pick", "ids", "as"]),
     ("Value", &["is", "contains", "bits", "text", "tone"]),
     ("Otherwise", &["text", "tone"]),

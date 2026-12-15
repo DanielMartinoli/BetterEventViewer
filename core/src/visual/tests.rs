@@ -264,6 +264,86 @@ fn an_address_in_a_number_is_shown_as_the_address() {
 }
 
 #[test]
+fn an_address_in_bytes_is_shown_as_the_address() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Address" data="Address" as="ipv6" />
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    // Binary data as Windows writes it: 16 bytes in hex. Anything else stays as it is.
+    let events =
+        vec![event(51061, 2, 1, &[("Address", "FE80000000000000025A11FFFE223344")]), event(51061, 2, 2, &[("Address", "2001:db8::1")])];
+    let rows = Rows::new(&def, &events, &key);
+    assert_eq!(rows.cell("events", 0, "Address").value, Value::Text("fe80::25a:11ff:fe22:3344".into()));
+    assert_eq!(rows.cell("events", 1, "Address").value, Value::Text("2001:db8::1".into()));
+}
+
+#[test]
+fn an_event_windows_could_not_lay_out_is_read_by_place() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Field name="Service" data="param1, %1" />
+  <Field name="Now" data="param3, %3" />
+  <Field name="Key" data="param4, %4" />
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    // As Windows gives such an event: no EventData, the bytes as written. Four strings, the
+    // second one empty: "Sample Agent", "", "disabled", "SampleAgent".
+    let hex: String = "Sample Agent\0\0disabled\0SampleAgent\0".encode_utf16().map(|u| format!("{:02X}{:02X}", u & 0xFF, u >> 8)).collect();
+    let xml = format!(
+        "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Test'/>\
+         <EventID>7040</EventID><Level>4</Level><TimeCreated SystemTime='2026-01-01T00:00:01.000Z'/>\
+         <EventRecordID>1</EventRecordID><Channel>Test/Operational</Channel><Computer>pc</Computer></System>\
+         <ProcessingErrorData><ErrorCode>13</ErrorCode><DataItemName></DataItemName><EventPayload>{hex}</EventPayload></ProcessingErrorData></Event>"
+    );
+    let events = vec![Event::parse(&xml).unwrap(), event(7040, 4, 2, &[("param1", "Sample Viewer"), ("param3", "auto start")])];
+    let rows = Rows::new(&def, &events, &key);
+    assert_eq!(rows.cell("events", 0, "Service").value, Value::Text("Sample Agent".into()));
+    assert_eq!(rows.cell("events", 0, "Now").value, Value::Text("disabled".into()));
+    assert_eq!(rows.cell("events", 0, "Key").value, Value::Text("SampleAgent".into()));
+    // An event with its data is read by name, as ever.
+    assert_eq!(rows.cell("events", 1, "Service").value, Value::Text("Sample Viewer".into()));
+    // Bytes that aren't text in pairs are left alone.
+    let odd = xml.replace(&hex, "ABC");
+    assert!(Event::parse(&odd).unwrap().data("%1").is_none());
+}
+
+#[test]
+fn from_pairs_providers_with_their_own_ids() {
+    let def = Definition::parse(
+        r#"<Visualisation name="x">
+  <AppliesTo channel="Test/*" />
+  <Events levels="error, information">
+    <From provider="Crashes" ids="1000" />
+    <From provider="Runtime" ids="1023-1026" />
+    <From provider="Everything" />
+  </Events>
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page>
+</Visualisation>"#,
+    )
+    .unwrap();
+    let from = |provider: &str, id: u32, level: u8| Event { provider: provider.to_string(), ..event(id, level, 1, &[]) };
+    // Another provider's event with the same ID isn't one of them.
+    assert!(def.events.wants(&from("crashes", 1000, 2)));
+    assert!(!def.events.wants(&from("Runtime", 1000, 4)));
+    assert!(def.events.wants(&from("Runtime", 1026, 2)));
+    assert!(!def.events.wants(&from("Crashes", 1026, 2)));
+    // A provider without IDs: all of its events; and the other settings still hold.
+    assert!(def.events.wants(&from("Everything", 7, 4)));
+    assert!(!def.events.wants(&from("Everything", 7, 3)));
+    assert!(!def.events.wants(&from("Other", 1000, 2)));
+    // A From needs its provider.
+    let bad = r#"<Visualisation name="x"><AppliesTo channel="T" /><Events><From ids="1" /></Events><Page /></Visualisation>"#;
+    assert!(Definition::parse(bad).unwrap_err().to_string().contains("needs provider"));
+}
+
+#[test]
 fn pick_keeps_a_part_of_a_value() {
     let def = Definition::parse(
         r#"<Visualisation name="x">
@@ -863,6 +943,7 @@ fn nothing_about_a_log_is_in_the_engine() {
         let element = |a: &str| a.eq_ignore_ascii_case("System") || a.eq_ignore_ascii_case("Security");
         let mut words: Vec<String> = def.applies.iter().filter(|a| !element(a)).map(|a| a.trim_end_matches('*').to_lowercase()).collect();
         words.extend(def.events.providers.iter().map(|p| p.to_lowercase()));
+        words.extend(def.events.from.iter().map(|s| s.provider.to_lowercase()));
         words.push(format!("\"{name}\""));
         words.push(format!("{name}.xml"));
         for (file, text) in &sources {
