@@ -22,6 +22,9 @@
   <data name="step.no.settings" xml:space="preserve"><value>No settings given</value></data>
   <data name="step.automatic" xml:space="preserve"><value>Automatic address used</value></data>
   <data name="step.adapter" xml:space="preserve"><value>Adapter couldn&apos;t be set up</value></data>
+  <data name="protocol.v4" xml:space="preserve"><value>IPv4</value><comment>Which DHCP client logged it.</comment></data>
+  <data name="protocol.v6" xml:space="preserve"><value>IPv6</value></data>
+  <data name="col.protocol" xml:space="preserve"><value>Protocol</value><comment>IPv4 or IPv6.</comment></data>
   <data name="col.adapter" xml:space="preserve"><value>Adapter</value><comment>A network adapter, by its hardware (MAC) address.</comment></data>
   <data name="col.last" xml:space="preserve"><value>Last</value></data>
   <data name="col.address" xml:space="preserve"><value>Address</value></data>

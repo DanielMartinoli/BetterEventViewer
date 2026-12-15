@@ -7,7 +7,8 @@
     nothing catches, twice; PowerShell ending itself through FailFast; and rundll32 stopping at
     a breakpoint with no debugger to catch it. A program that stops responding is only logged
     once someone closes it, so that event (for a made-up SampleViewer.exe) is written under
-    the provider's own identity (Write-Event).
+    the provider's own identity (Write-Event). Two messages a .NET program logs under the .NET
+    Runtime's name with ID 1000, which aren't crashes, are written too.
 #>
 param([string]$Out = 'C:\bev\out')
 . (Join-Path $PSScriptRoot '..\sample-common.ps1')
@@ -43,6 +44,10 @@ Write-Event $hang 1002 @{
     TerminationTime = 30; ExeFileName = 'C:\Program Files\Sample\SampleViewer.exe'; ReportId = [guid]::NewGuid().ToString(); HangType = 'Cross-thread'
 }
 
+# What a .NET program logs through .NET's event log logger: under the .NET Runtime's name,
+# with ID 1000, and not a crash.
+Write-ClassicEvent '.NET Runtime' Application 1000 @("Category: Sample.Worker`r`nEventId: 0`r`n`r`nThe sample worker started.") Information
+Write-ClassicEvent '.NET Runtime' Application 1000 @("Category: Sample.Worker`r`nEventId: 0`r`n`r`nThe sample worker's queue is full.") Warning
 Start-Sleep -Seconds 5
 $providers = ("Application Error", "Application Hang", ".NET Runtime" | ForEach-Object { "@Name='$_'" }) -join ' or '
 $file = "$Out\app-crashes.evtx"

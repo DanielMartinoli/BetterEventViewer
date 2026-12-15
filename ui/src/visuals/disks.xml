@@ -13,8 +13,21 @@
        can't be repaired; 98 a volume's health when it is mounted, 140 data not written to the
        file system's log. WHEA-Logger: 17, 19 and 47 a corrected hardware error (PCI Express,
        processor, memory), 1, 18 and 20 a fatal one. -->
-  <Events providers="disk, Ntfs, Microsoft-Windows-Ntfs, storahci, stornvme, storvsc, iaStorA, iaStorAC, iaStorAVC, iaStorVD, Microsoft-Windows-WHEA-Logger"
-          ids="1,7,9,11,15,17-20,47,51,52,55,98,129-131,140,153,154,157" last="30d" tone="Step, Health" />
+  <!-- Each source with its own IDs: the same number is another thing from another source
+       (7 is a bad block from disk, and a torn write from Ntfs). -->
+  <Events last="30d" tone="Step, Health">
+    <From provider="disk" ids="7,11,15,51,52,153,154,157" />
+    <From provider="storahci" ids="9,11,129" />
+    <From provider="stornvme" ids="9,11,129" />
+    <From provider="storvsc" ids="9,11,129" />
+    <From provider="iaStorA" ids="9,11,129" />
+    <From provider="iaStorAC" ids="9,11,129" />
+    <From provider="iaStorAVC" ids="9,11,129" />
+    <From provider="iaStorVD" ids="9,11,129" />
+    <From provider="Ntfs" ids="55,98,130,131,140" />
+    <From provider="Microsoft-Windows-Ntfs" ids="55,98,130,131,140" />
+    <From provider="Microsoft-Windows-WHEA-Logger" ids="1,17-20,47" />
+  </Events>
 
   <!-- The disk, as Windows names it (Harddisk1), the controller (RaidPort0), or the volume
        (C:). Hardware errors name no device, only the kind of hardware (in Detail), so they

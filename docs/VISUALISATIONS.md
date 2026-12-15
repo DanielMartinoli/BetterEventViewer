@@ -11,6 +11,13 @@ the definitions themselves are the examples (`dns.xml` is the fullest).
 ## Working on a definition
 
 - **Try it:** `cargo run --example visual -- ui/src/visuals/dns.xml target/sample-logs/dns.evtx`
+- **Check it against a real log:** the same with `review` at the end, and a log's name in place
+  of the file (`… ui/src/visuals/services.xml System review`). It prints counts only, nothing
+  from the log's data: the events read, how many of them are in a table, the tiles, each
+  chart's total, and the events in no table by provider, ID and level. A chart or tile that
+  counts events no table explains, another provider's events with the same IDs, and events
+  whose fields aren't read all show up there. (The events inside a span are counted as in no
+  table unless the span's rows open to them.)
   prints what the app would show for a saved log (or a log's name).
 - **Mistakes are build errors.** An unknown element or attribute, a field or row set that
   doesn't exist, a missing string: each fails `build.ps1 -Check` with the file and line.
@@ -44,7 +51,9 @@ A definition reads top to bottom, each part building on the ones above it:
 ```
 <Visualisation name>          the tab
   <AppliesTo channel />       which log (one or more)
-  <Events ids last … />       which events are read
+  <Events ids last …>         which events are read
+    <From provider ids />       a provider's own IDs
+  </Events>
   <Field name data|path|of>   a named value of an event
     <Value is text tone />      what particular values mean
     <Otherwise text tone />
@@ -205,6 +214,7 @@ user's language and formats.
 | `sid` | A SID (`S-1-5-18`) | The account's name; the SID itself when it has no account here |
 | `guid` | Text | As it is |
 | `ipv4` | A number holding an IPv4 address, its first byte lowest (as DHCP logs one) | The address; an address written as text, as it is |
+| `ipv6` | An IPv6 address as its 16 bytes: 32 hex digits, as binary data is written | The address; anything else, as it is |
 
 A `Value` or `Otherwise` with `text` replaces what is shown (an error code other than 0 keeps
 its number beside the text); the value itself is still what
@@ -239,6 +249,25 @@ Which events are read. All attributes are optional.
   the event has none of them. Left out: its level's (an error is `bad`, a warning `warning`,
   anything else `info`). Spans and groups made of the events take their tones from these.
 
+`From` elements inside it pair providers with their own IDs.
+
+### `From`
+
+Inside `Events`: a provider and its own event IDs, for logs where two providers use the same
+ID for different things. In the Application log, Application Error's 1000 is a crash, and the
+.NET Runtime's 1000 a program's own message. With `From` elements, an event is read only
+when it is from one of them, and the `Events` attributes still hold.
+
+- `provider`: the provider's name.
+- `ids`: its event IDs, as for `Events`; all of its events when left out.
+
+```xml
+<Events last="7d">
+  <From provider="Application Error" ids="1000" />
+  <From provider=".NET Runtime" ids="1023,1025,1026" />
+</Events>
+```
+
 ### `Field`
 
 A named value of an event. `name` is what the rest of the definition calls it.
@@ -246,7 +275,10 @@ A named value of an event. `name` is what the rest of the definition calls it.
 - `data`: a field of the event's own data, by the name its publisher gives it. Several names
   (`data="QueryStatus, Status"`) mean the first of them the event has a value for. `%` and a
   number is a value by its place, as the event's message counts them (`%4`, the fourth): for
-  classic sources, whose data has no names.
+  classic sources, whose data has no names. An event Windows couldn't lay out by its
+  publisher's template has no named data either (its XML has `ProcessingErrorData`): its
+  strings are read by their place, so name both for a publisher that logs such events
+  (`data="param1, %1"`, as the Service Control Manager's are).
 - `path`: a path into the event's XML, for nested data: element names separated by `/`, `*`
   for any one element, `@name` for an attribute at the end. The first match is used. A field
   has `data` or `path`, not both.

@@ -12,11 +12,15 @@
   <data name="suspicious" xml:space="preserve"><value>Flagged as suspicious</value><comment>Script blocks PowerShell logged as warnings because they look like what malware does.</comment></data>
   <data name="errors" xml:space="preserve"><value>Errors</value></data>
   <data name="consoles" xml:space="preserve"><value>Consoles started</value></data>
-  <data name="chart" xml:space="preserve"><value>Activity over time</value></data>
+  <data name="chart" xml:space="preserve"><value>Script blocks and errors over time</value></data>
   <data name="step.block" xml:space="preserve"><value>Script block</value><comment>What PowerShell logged.</comment></data>
   <data name="step.error" xml:space="preserve"><value>Error</value></data>
   <data name="step.command" xml:space="preserve"><value>Command</value></data>
   <data name="step.console" xml:space="preserve"><value>Console started</value></data>
+  <data name="commands" xml:space="preserve"><value>Commands run</value><comment>A table of the commands PowerShell ran, logged when module logging is on.</comment></data>
+  <data name="edition.windows" xml:space="preserve"><value>Windows PowerShell</value><comment>Which PowerShell logged it: the one in Windows (5.1).</comment></data>
+  <data name="edition.core" xml:space="preserve"><value>PowerShell 7</value><comment>Which PowerShell logged it: the one installed separately.</comment></data>
+  <data name="col.edition" xml:space="preserve"><value>PowerShell</value><comment>A column: Windows PowerShell or PowerShell 7.</comment></data>
   <data name="col.when" xml:space="preserve"><value>When</value></data>
   <data name="col.script" xml:space="preserve"><value>Script</value></data>
   <data name="col.path" xml:space="preserve"><value>Script file</value></data>

@@ -11,8 +11,13 @@
        lot, 52 the time was set, 14, 15, 129-136 no time source could be found, 137 and 138 found
        again, 29 none of the sources work, 46 Windows Time stopped with an error, 158 not
        supported here. 1 here is Windows Time's provider error, or the kernel's time change
-       (Kernel-General 1): the clock set to a new time, with the old one and what set it. -->
-  <Events providers="Microsoft-Windows-Time-Service, Microsoft-Windows-Kernel-General" ids="1,14,15,24,29,34-38,46,47,50-53,129-138,158" last="30d" />
+       (Kernel-General 1): the clock set to a new time, with the old one and what set it.
+       Only that one of the kernel's: its 14, 15, 24 and 29 are about other things (registry
+       hives, the time zone refreshed). -->
+  <Events last="30d">
+    <From provider="Microsoft-Windows-Time-Service" ids="1,14,15,24,29,34-38,46,47,50-53,129-138,158" />
+    <From provider="Microsoft-Windows-Kernel-General" ids="1" />
+  </Events>
 
   <!-- The source as Windows Time names it: a server (time.windows.com,0x9 without its flags,
        ",0x9", which Type shows, and its address in brackets), a domain controller, or a clock
@@ -49,8 +54,7 @@
   <Field name="Step" data="NewTime" ids="1">
     <Otherwise text="$(step.changed)" />
   </Field>
-  <!-- Kernel-General logs 14, 15, 24 and 29 too (hives, access checks, the time zone), so
-       Windows Time's are told by data only they have. -->
+  <!-- Windows Time's 14, 15, 24 and 29, by data they have. -->
   <Field name="Step" data="RetryMinutes" ids="14">
     <Otherwise text="$(step.no.source)" tone="warning" />
   </Field>

@@ -5,11 +5,18 @@
 <Visualisation name="$(name)">
   <AppliesTo channel="Application" />
 
-  <!-- 1000 a program crashed; 1002 it stopped responding and was closed; .NET Runtime 1023
-       the runtime itself failed, 1025 the program ended itself (FailFast), 1026 an exception
-       nothing caught. Left out: Windows Error Reporting's 1001, a report of each of these
-       (and of much else) that would count every crash twice. -->
-  <Events providers="Application Error, Application Hang, .NET Runtime" ids="1000,1002,1023,1025,1026" last="7d" />
+  <!-- Application Error 1000 a program crashed; Application Hang 1002 it stopped responding and
+       was closed; .NET Runtime 1023 the runtime itself failed, 1025 the program ended itself
+       (FailFast), 1026 an exception nothing caught. Each source with its own IDs: the .NET
+       Runtime's 1000 is a program's own message, not a crash (.NET's event log logger writes
+       them under that source, as Information and Warning). Left out: Windows Error
+       Reporting's 1001, a report of each of these (and of much else) that would count every
+       crash twice. -->
+  <Events last="7d">
+    <From provider="Application Error" ids="1000" />
+    <From provider="Application Hang" ids="1002" />
+    <From provider=".NET Runtime" ids="1023,1025,1026" />
+  </Events>
 
   <!-- The program's file name. The .NET Runtime's one text starts with it:
        "Application: Sample.exe", a line break, "Framework Version: …". -->

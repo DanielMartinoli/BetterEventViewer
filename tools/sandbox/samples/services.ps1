@@ -11,6 +11,8 @@
     Sample Worker, and installs it three times: as Sample Worker, which stops with an error;
     as Sample Sync, which stops with an error of its own (a service-specific one); and as Sample
     Updater, which crashes and is disabled before Windows can restart it, so the restart fails.
+    Last, two made-up start type changes written as a classic source writes them, one without
+    its last value, which Windows can't lay out (as some builds' own are).
 #>
 param([string]$Out = 'C:\bev\out')
 . (Join-Path $PSScriptRoot '..\sample-common.ps1')
@@ -75,6 +77,11 @@ $deadline = (Get-Date).AddSeconds(60)
 while ((Get-Date) -lt $deadline -and -not (Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = 7032; StartTime = (Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue)) {
     Start-Sleep -Seconds 2
 }
+# Start type changes written as a classic source writes them, the second without its last
+# value: Windows can't lay such an event's data out, and gives its bytes only. Some Windows
+# builds' own start type changes come out like that.
+Write-ClassicEvent 'Service Control Manager' System 0x40001B80 @('Sample Reporter', 'demand start', 'auto start', 'SampleReporter')
+Write-ClassicEvent 'Service Control Manager' System 0x40001B80 @('Sample Indexer', 'auto start', 'disabled')
 Start-Sleep -Seconds 3
 $ids = (7000, 7001, 7009, 7011, 7022, 7023, 7024, 7031, 7032, 7034, 7040, 7045 | ForEach-Object { "EventID=$_" }) -join ' or '
 $file = "$Out\services.evtx"
@@ -83,3 +90,4 @@ $now = (Get-Date).ToUniversalTime().AddSeconds(1).ToString('yyyy-MM-ddTHH:mm:ss.
 wevtutil epl System $file "/q:*[System[Provider[@Name='Service Control Manager'] and ($ids) and TimeCreated[@SystemTime>='$since' and @SystemTime<='$now']]]" /ow:true
 Note "services.evtx: $LASTEXITCODE, $(Count-Events $file) events"
 Get-WinEvent -Path $file -Oldest -ErrorAction SilentlyContinue | ForEach-Object { Note "  $($_.Id) $(($_.Message -split "`r?`n")[0])" }
+Get-WinEvent -Path $file -Oldest -ErrorAction SilentlyContinue | Where-Object Id -eq 7040 | ForEach-Object { Note "  7040 as $(($_.ToXml() -replace '.*</System>', '').Substring(0, 60))" }

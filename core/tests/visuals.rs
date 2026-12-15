@@ -727,6 +727,10 @@ fn app_crashes() {
     assert_eq!(tile(&m, "[apps]"), apps.rows.len() as u64);
     assert_eq!(tile(&m, "[modules]"), modules.rows.len() as u64);
     assert_eq!(tile(&m, "[hangs]"), 1);
+    // Every crash is an app's: what a .NET program logs as the .NET Runtime's 1000 (its own
+    // messages, two in the sample) isn't counted.
+    let times: i64 = apps.rows.iter().map(|r| number(r, 1)).sum();
+    assert_eq!((tile(&m, "[crashes]") + tile(&m, "[hangs]"), times), (5, 5));
 
     // A .NET app that crashed twice: each crash once, with its exception, though .NET and
     // Windows Error Reporting both log it.
@@ -799,25 +803,31 @@ fn restarts() {
 #[test]
 fn software_installs() {
     let m = model("software-installs");
-    let products = table(&m);
-    assert_eq!(tile(&m, "[products]"), products.rows.len() as u64);
-    assert_eq!((tile(&m, "[installed]"), tile(&m, "[failed]"), tile(&m, "[removed]")), (2, 1, 1));
+    let [installs, removals, changes] = tables(&m)[..] else { panic!("a table for each operation") };
+    assert_eq!((tile(&m, "[installed]"), tile(&m, "[removed]"), tile(&m, "[changed]"), tile(&m, "[failed]")), (2, 1, 1, 1));
 
     // The install that failed comes first, with Windows Installer's error.
-    let agent = &products.rows[0];
+    let agent = &installs.rows[0];
     assert_eq!((agent.cells[0].key().as_str(), agent.tone), ("Sample Agent", Tone::Bad));
-    assert_eq!(agent.cells[3].numeric(), Some(1603));
-    // A product installed then removed, one installed then repaired: each step, newest first.
-    let steps = |name: &str| row(products, name).children.iter().map(|c| text(c, 1).to_string()).collect::<Vec<_>>();
-    assert_eq!(steps("Sample Legacy Tool"), ["[step.remove]", "[step.install]"]);
-    assert_eq!(steps("Sample Reader"), ["[step.change]", "[step.install]"]);
-    assert_eq!(row(products, "Sample Reader").cells[1].key(), "2.4.0");
+    assert_eq!((agent.cells[2].numeric(), number(agent, 4)), (Some(1603), 1));
+    assert_eq!(installs.rows.len(), 3);
+    // A product is in each table it had something done to: one installed then removed, one
+    // installed then repaired.
+    let names = |t: &TableModel| t.rows.iter().map(|r| r.cells[0].key()).collect::<Vec<_>>();
+    assert_eq!(names(removals), ["Sample Legacy Tool"]);
+    assert_eq!(names(changes), ["Sample Reader"]);
+    assert!(names(installs).contains(&"Sample Legacy Tool".to_string()) && names(installs).contains(&"Sample Reader".to_string()));
+    let reader = row(changes, "Sample Reader");
+    assert_eq!((text(reader, 1), reader.cells[3].key().as_str(), reader.tone), ("[step.change]", "2.4.0", Tone::Good));
 }
-
 #[test]
 fn powershell_scripts() {
     let m = model("powershell");
-    let [flagged, blocks, errors] = tables(&m)[..] else { panic!("three tables") };
+    let [flagged, blocks, errors, commands] = tables(&m)[..] else { panic!("four tables") };
+    // The commands module logging recorded, by name, with the PowerShell that logged them.
+    let item = row(commands, "Get-Item");
+    assert_eq!((number(item, 1), text(&item.children[0], 4)), (1, "[edition.windows]"));
+    assert!(row(commands, "Get-Service").cells[2].key().ends_with("Select-Object Name, Status"));
     assert_eq!(tile(&m, "[suspicious]"), flagged.rows.len() as u64);
     assert_eq!(tile(&m, "[errors]"), errors.rows.len() as u64);
     assert_eq!(tile(&m, "[blocks]"), blocks.rows.iter().map(|r| number(r, 2)).sum::<i64>() as u64);
@@ -836,22 +846,29 @@ fn network_addresses() {
     let m = model("dhcp");
     let [adapters, numbered] = tables(&m)[..] else { panic!("two tables") };
     assert_eq!(tile(&m, "[adapters]"), adapters.rows.len() as u64);
-    assert_eq!((tile(&m, "[no.address]"), tile(&m, "[not.renewed]"), tile(&m, "[automatic]")), (1, 1, 1));
+    assert_eq!((tile(&m, "[no.address]"), tile(&m, "[not.renewed]"), tile(&m, "[automatic]")), (1, 2, 1));
 
     // An adapter that lost its lease and fell back to an automatic address, as a warning; the
     // addresses as Windows writes them, not the numbers in the event.
-    let first = row(adapters, "025A11223344");
-    assert_eq!(first.cells[2].key(), "169.254.12.34");
-    assert!(first.children.iter().any(|c| text(c, 1) == "[step.lost]" && c.cells[2].key() == "192.168.1.23"));
-    assert_eq!(first.children.iter().find(|c| text(c, 1) == "[step.automatic]").expect("an automatic address").tone, Tone::Warning);
+    let wifi = row(adapters, "025A11223344");
+    let step = |r: &RowModel, protocol: &str, step: &str| {
+        r.children.iter().find(|c| text(c, 1) == protocol && text(c, 2) == step).unwrap_or_else(|| panic!("{protocol} {step}")).clone()
+    };
+    assert_eq!(step(wifi, "[protocol.v4]", "[step.lost]").cells[3].key(), "192.168.1.23");
+    assert_eq!(step(wifi, "[protocol.v4]", "[step.automatic]").tone, Tone::Warning);
+    // The same adapter's IPv6 problems, from the DHCPv6 client's log: its address as text.
+    assert_eq!(step(wifi, "[protocol.v6]", "[step.lost]").cells[3].key(), "2001:db8:1::23");
+    assert!(step(wifi, "[protocol.v6]", "[step.not.renewed]").cells[5].numeric() == Some(121));
     // An address a server refused, and the server.
-    let second = row(adapters, "025A55667788");
-    assert!(
-        second.children.iter().any(|c| text(c, 1) == "[step.refused]" && c.cells[2].key() == "10.0.5.40" && c.cells[3].key() == "10.0.0.2")
-    );
-    assert_eq!(numbered.rows.len(), 1);
+    let dock = step(row(adapters, "025A55667788"), "[protocol.v4]", "[step.refused]");
+    assert_eq!((dock.cells[3].key().as_str(), dock.cells[4].key().as_str()), ("10.0.5.40", "10.0.0.2"));
+    // By adapter number: IPv6's address already set, as an address, not its bytes. The routine
+    // DHCPv6 event (a router advertisement, 1006) isn't a problem: DHCPv4's 1006 is.
+    assert_eq!(numbered.rows.len(), 2);
+    let v6 = &numbered.rows[0];
+    assert_eq!((text(v6, 1), text(v6, 2), v6.cells[4].key().as_str()), ("[protocol.v6]", "[step.in.use]", "2001:db8:5::41"));
+    assert!(adapters.rows.iter().flat_map(|r| &r.children).all(|c| text(c, 2) != "[step.no.settings]"));
 }
-
 #[test]
 fn microsoft_entra() {
     let m = model("entra");
@@ -1062,5 +1079,10 @@ fn services() {
     assert!(has(updater, 1, "[step.crashed]"));
     // A service that needs one that failed; the program an installed service runs.
     assert!(has(row(services, "Sample Client"), 1, "[step.needs]"));
+    // Start type changes Windows couldn't lay out (no named data, only the bytes): read by
+    // place, one of them with a value missing.
+    let indexer = row(services, "Sample Indexer");
+    assert_eq!((text(indexer, 2), indexer.cells[4].key().as_str()), ("[step.starttype]", "disabled"));
+    assert_eq!(row(services, "Sample Reporter").cells[4].key(), "auto start");
     assert!(installed.rows.iter().any(|r| r.cells[1].key() == "Sample Updater" && r.cells[2].key().ends_with("SampleWorker.exe crash")));
 }

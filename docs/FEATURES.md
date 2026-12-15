@@ -113,8 +113,9 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     with the error and what Windows did about it; and the services installed, with their program and account.
   - **App crashes** (Application): every app that crashed or stopped responding, with the module it crashed in,
     the exception code and, for .NET apps, the exception; and the modules apps crash in.
-  - **Software installs** (Application): every Windows Installer product installed, changed, repaired or removed,
-    with its version, maker and result, the ones that failed or need a restart first.
+  - **Software installs** (Application): Windows Installer's products in a table for each operation: installs,
+    removals, and changes, repairs and updates; each with its version, maker and result, the ones that failed or
+    need a restart first.
   - **Restarts** (System): each time Windows ran, how long for and how it ended; the start-ups after an unexpected
     shutdown, with the bug check; and who or what asked for each shutdown, and why.
   - **Disks and hardware** (System): every disk, volume and controller with problems (retried and failed reads,
@@ -125,8 +126,9 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     and why it was disconnected; and each account's sessions.
   - **Firewall**: every rule added, changed or deleted, with what it allows or blocks and the program that changed
     it; and the profile settings changed, such as the firewall turned off.
-  - **PowerShell**: the script blocks PowerShell flagged as suspicious, every script run with its parts, errors,
-    and each PowerShell started (script block logging must be turned on to see scripts).
+  - **PowerShell** (Windows PowerShell's log and PowerShell 7's): the script blocks PowerShell flagged as
+    suspicious, every script run with its parts, errors, the commands run (with module logging on), and each
+    PowerShell started (script block logging must be turned on to see scripts).
   - **Security changes** (the Security log, which needs administrator rights): the log cleared, audit policy
     changed (less auditing marked), services and scheduled tasks added, user rights given, by who made them.
   - **Devices** (Plug and Play): every device with a problem starting, with Device Manager's problem code, the
@@ -139,8 +141,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     saved; and automatic encryption that failed, and why. Made from the log's documented events.
   - **Microsoft Entra**: sign-in and token errors, grouped by error, with Entra ID's own code (AADSTS…) and
     message. Made from the log's documented events; not yet tried on a joined PC.
-  - **Network addresses** (the DHCP client): every network adapter that couldn't get or keep an address, with why.
-    Made from the log's documented events.
+  - **Network addresses** (the DHCP clients, IPv4 and IPv6): every network adapter that couldn't get or keep an
+    address, with why; on either client's log, or a view of both. Made from the logs' documented events.
   - **File shares** (the SMB client's logs): every file server with names that didn't resolve, connections and
     shares that dropped, requests with no answer, and sign-ins refused.
   - **Time sync** (System): every time source with whether Windows could reach it, Windows Time's problems, and

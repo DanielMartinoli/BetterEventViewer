@@ -1,17 +1,23 @@
 <!-- PowerShell: what PowerShell ran on this PC. Windows logs a script block (a script, or a
      command typed) when script block logging is turned on by policy, and, even when it isn't,
      any script block that looks like what malware does, as a warning: those are worth reading
-     first. Errors are logged too, with the command and the host that ran it. See
-     docs/VISUALISATIONS.md for the format. -->
+     first. Errors are logged too, with the command and the host that ran it. Windows
+     PowerShell and PowerShell 7 each have a log, with the same events; the tab is on either,
+     and on a view of both. See docs/VISUALISATIONS.md for the format. -->
 <Visualisation name="$(name)">
   <AppliesTo channel="Microsoft-Windows-PowerShell/Operational" />
+  <AppliesTo channel="PowerShellCore/Operational" />
 
   <!-- 4104 a script block was compiled (a long one in several parts), 4100 an error, 4103 a
-       command ran (with module logging on); 40961 and 40962 a console started. Left out: 4105
-       and 4106 (each block started and finished, with only its ID) and 53504 (PowerShell's
-       own inner workings). -->
-  <Events ids="4100,4103,4104,40961,40962" last="7d" />
+       command ran (with module logging on); 40961 a console started. Left out: 40962 (the
+       same start, said again), 4105 and 4106 (each block started and finished, with only its
+       ID) and 53504 (PowerShell's own inner workings). -->
+  <Events ids="4100,4103,4104,40961" last="7d" />
 
+  <Field name="Edition" of="Provider">
+    <Value contains="Core" text="$(edition.core)" />
+    <Otherwise text="$(edition.windows)" />
+  </Field>
   <Field name="Script" data="ScriptBlockText" ids="4104" />
   <!-- The script file the block came from; nothing for a command typed. -->
   <Field name="Path" data="Path" ids="4104" />
@@ -28,7 +34,7 @@
     <Value is="4104" text="$(step.block)" />
     <Value is="4100" text="$(step.error)" />
     <Value is="4103" text="$(step.command)" />
-    <Value is="40961, 40962" text="$(step.console)" />
+    <Value is="40961" text="$(step.console)" />
   </Field>
 
   <!-- The same script run again is one row. -->
@@ -36,6 +42,13 @@
     <Count name="Count" />
     <Last name="LastPath" field="Path" />
     <Distinct name="Accounts" field="User" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+  <!-- With module logging on: every command run, by its name. -->
+  <Groups name="Commands" of="events" by="Command" where="EventID = 4103">
+    <Count name="Count" />
+    <Last name="LastHost" field="Host" />
+    <Distinct name="Accounts" field="Account" />
     <Last name="LastSeen" field="Time" />
   </Groups>
 
@@ -46,7 +59,9 @@
       <Tile label="$(errors)" icon="bad" count="events" where="EventID = 4100" />
       <Tile label="$(consoles)" icon="play" count="events" where="EventID = 40961" />
     </Tiles>
-    <Chart of="events" title="$(chart)" />
+    <!-- Script blocks and errors: the commands (thousands, with module logging on) and the
+         consoles started would hide them. -->
+    <Chart of="events" where="EventID != 4103 and EventID &lt;= 4104" title="$(chart)" />
     <!-- What PowerShell flagged as looking like malware: often an administrator's script, but
          worth a look. -->
     <Section label="$(suspicious)" />
@@ -56,6 +71,7 @@
       <Column field="Path" label="$(col.path)" />
       <Column field="Part" label="$(col.part)" />
       <Column field="User" label="$(col.account)" />
+      <Column field="Edition" label="$(col.edition)" />
     </Table>
     <Section label="$(blocks)" />
     <Table of="Blocks" sort="LastSeen desc">
@@ -69,6 +85,7 @@
         <Column field="Level" />
         <Column field="User" />
         <Column field="BlockId" />
+        <Column field="Edition" />
       </Row>
     </Table>
     <Section label="$(errors)" />
@@ -79,6 +96,22 @@
       <Column field="ScriptName" label="$(col.path)" />
       <Column field="Host" label="$(col.host)" />
       <Column field="Account" label="$(col.account)" />
+      <Column field="Edition" label="$(col.edition)" />
+    </Table>
+    <Section label="$(commands)" />
+    <Table of="Commands" sort="Count desc, LastSeen desc">
+      <Column field="Command" label="$(col.command)" />
+      <Column field="Count" label="$(col.count)" />
+      <Column field="LastHost" label="$(col.host)" />
+      <Column field="Accounts" label="$(col.accounts)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="ScriptName" />
+        <Column field="Host" />
+        <Column field="Account" />
+        <Column field="Edition" />
+      </Row>
     </Table>
   </Page>
 </Visualisation>

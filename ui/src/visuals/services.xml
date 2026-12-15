@@ -14,28 +14,31 @@
   <Events providers="Service Control Manager" ids="7000,7001,7009,7011,7022-7024,7031,7032,7034,7040,7045" last="7d" />
 
   <!-- The service's display name. Most events have it first; 7009 and 7011 second (after
-       the time waited), 7032 third. -->
-  <Field name="Service" data="param1" ids="7000,7001,7022-7024,7031,7034,7040" />
-  <Field name="Service" data="param2" ids="7009,7011" />
-  <Field name="Service" data="param3" ids="7032" />
-  <Field name="Service" data="ServiceName" ids="7045" />
+       the time waited), 7032 third.
+       Each value is named twice: by its name, and by its place (%1). Some Windows builds
+       write these events so that Windows can't lay their data out (most start type changes,
+       some installs): then only the places are there. -->
+  <Field name="Service" data="param1, %1" ids="7000,7001,7022-7024,7031,7034,7040" />
+  <Field name="Service" data="param2, %2" ids="7009,7011" />
+  <Field name="Service" data="param3, %3" ids="7032" />
+  <Field name="Service" data="ServiceName, %1" ids="7045" />
   <!-- The error, as Windows writes it for its own message table: "%%1053". 7024's is the
        service's own code, which only the service knows the meaning of. -->
-  <Field name="Error" data="param2" ids="7000,7023" pick="%%{}, {}" as="win32" />
-  <Field name="Error" data="param3" ids="7001" pick="%%{}, {}" as="win32" />
-  <Field name="Error" data="param4" ids="7032" pick="%%{}, {}" as="win32" />
-  <Field name="Error" data="param2" ids="7024" pick="%%{}, {}" as="number" />
-  <Field name="Needs" data="param2" ids="7001" />
-  <Field name="Times" data="param2" ids="7031,7034" as="number" />
+  <Field name="Error" data="param2, %2" ids="7000,7023" pick="%%{}, {}" as="win32" />
+  <Field name="Error" data="param3, %3" ids="7001" pick="%%{}, {}" as="win32" />
+  <Field name="Error" data="param4, %4" ids="7032" pick="%%{}, {}" as="win32" />
+  <Field name="Error" data="param2, %2" ids="7024" pick="%%{}, {}" as="number" />
+  <Field name="Needs" data="param2, %2" ids="7001" />
+  <Field name="Times" data="param2, %2" ids="7031,7034" as="number" />
   <!-- What Windows does after a crash ("Restart the service"), or tried to and couldn't. -->
-  <Field name="Then" data="param5" ids="7031" />
-  <Field name="Then" data="param2" ids="7032" />
+  <Field name="Then" data="param5, %5" ids="7031" />
+  <Field name="Then" data="param2, %2" ids="7032" />
   <!-- Start types, as Windows words them: "auto start", "demand start", "disabled". -->
-  <Field name="From" data="param2" ids="7040" />
-  <Field name="StartType" data="param3" ids="7040" />
-  <Field name="StartType" data="StartType" ids="7045" />
-  <Field name="Image" data="ImagePath" ids="7045" />
-  <Field name="Account" data="AccountName" ids="7045" />
+  <Field name="From" data="param2, %2" ids="7040" />
+  <Field name="StartType" data="param3, %3" ids="7040" />
+  <Field name="StartType" data="StartType, %4" ids="7045" />
+  <Field name="Image" data="ImagePath, %2" ids="7045" />
+  <Field name="Account" data="AccountName, %5" ids="7045" />
   <Field name="Step" of="EventID">
     <Value is="7000" text="$(step.failed)" tone="bad" />
     <Value is="7001" text="$(step.needs)" tone="bad" />

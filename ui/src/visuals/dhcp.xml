@@ -1,31 +1,47 @@
-<!-- Network addresses: the DHCP client's problems getting or keeping an IP address, by network
-     adapter. An adapter that got no address, or a lease that wasn't renewed, is why a PC has
-     no network or a 169.254 address. See docs/VISUALISATIONS.md for the format. -->
+<!-- Network addresses: the DHCP clients' problems getting or keeping an IP address, IPv4 and
+     IPv6, by network adapter. An adapter that got no address, or a lease that wasn't renewed,
+     is why a PC has no network or a 169.254 address. Each client has its own log; the tab is
+     on either, and on a view of both. See docs/VISUALISATIONS.md for the format. -->
 <Visualisation name="$(name)">
   <AppliesTo channel="Microsoft-Windows-Dhcp-Client/Admin" />
+  <AppliesTo channel="Microsoft-Windows-Dhcpv6-Client/Admin" />
 
-  <!-- 1000 a lease lost, 1001 no address given, 1002 a lease refused by the server, 1003 not
-       renewed, 1005 the address already in use on the network, 1006 no settings at all, 1007
-       an address made up (169.254), 1008 an adapter couldn't be set up, 50015 the server said
-       no, 50034 an adapter couldn't be set up, 50068 the address already set. -->
-  <Events ids="1000-1003,1005-1008,50015,50034,50068" last="30d" tone="Step" />
+  <!-- IPv4: 1000 a lease lost, 1001 no address given, 1002 a lease refused by the server, 1003
+       not renewed, 1005 the address already in use on the network, 1006 no settings at all,
+       1007 an address made up (169.254), 1008 an adapter couldn't be set up, 50015 the server
+       said no, 50034 an adapter couldn't be set up, 50068 the address already set.
+       IPv6 uses some of the same IDs for the same things: 1000, 1003, 1005, 1008; and 51044 an
+       adapter couldn't be set up, 51061 the address already set. Its 1006 is something else,
+       routine: a router's advertisement changed the adapter's settings. So is 1009, a new
+       DHCP unique identifier (DUID). -->
+  <Events last="30d" tone="Step">
+    <From provider="Microsoft-Windows-Dhcp-Client" ids="1000-1003,1005-1008,50015,50034,50068" />
+    <From provider="Microsoft-Windows-DHCPv6-Client" ids="1000,1003,1005,1008,51044,51061" />
+  </Events>
 
-  <!-- The adapter's hardware (MAC) address, as its digits. -->
+  <Field name="Protocol" of="Provider">
+    <Value contains="v6" text="$(protocol.v6)" />
+    <Otherwise text="$(protocol.v4)" />
+  </Field>
+  <!-- The adapter's hardware (MAC) address, as its digits: an adapter's IPv4 and IPv6
+       problems are together. -->
   <Field name="Adapter" data="HWAddress" ids="1000-1003,1005-1007" />
-  <Field name="Address" data="Address" ids="1000,1005,1007,50068" as="ipv4" />
+  <!-- IPv6's 1000 and 1005 name the address InterfaceGUID, but hold the address, as text. -->
+  <Field name="Address" data="Address, InterfaceGUID" ids="1000,1005,1007,50068" as="ipv4" />
   <Field name="Address" data="Address1" ids="1002" as="ipv4" />
+  <Field name="Address" data="Address" ids="51061" as="ipv6" />
   <Field name="Server" data="Address2" ids="1002" as="ipv4" />
-  <Field name="Interface" data="InterfaceId" ids="50015,50034,50068" as="number" />
-  <Field name="Error" data="StatusCode" ids="1001,1003,1006,1008,50034" as="win32" />
+  <Field name="Interface" data="InterfaceId" ids="50015,50034,50068,51044,51061" as="number" />
+  <Field name="Error" data="StatusCode" ids="1001,1003,1006,1008,50034,51044" as="win32" />
   <Field name="Step" of="EventID">
     <Value is="1000" text="$(step.lost)" tone="warning" />
     <Value is="1001" text="$(step.none)" tone="bad" />
     <Value is="1002, 50015" text="$(step.refused)" tone="bad" />
     <Value is="1003" text="$(step.not.renewed)" tone="warning" />
-    <Value is="1005, 50068" text="$(step.in.use)" tone="bad" />
+    <Value is="1005, 50068, 51061" text="$(step.in.use)" tone="bad" />
     <Value is="1006" text="$(step.no.settings)" tone="bad" />
     <Value is="1007" text="$(step.automatic)" tone="warning" />
-    <Value is="1008, 50034" text="$(step.adapter)" tone="bad" />
+    <Value is="1008, 50034, 51044" text="$(step.adapter)" tone="bad" />
   </Field>
 
   <Groups name="Adapters" of="events" by="Adapter" where="Adapter >= 0">
@@ -54,6 +70,7 @@
       <Column field="LastSeen" label="$(col.when)" />
       <Row sort="Time desc">
         <Column field="Time" />
+        <Column field="Protocol" />
         <Column field="Step" />
         <Column field="Address" />
         <Column field="Server" />
@@ -64,6 +81,7 @@
     <Section label="$(section.interfaces)" />
     <Table of="events" where="Interface >= 0" sort="Time desc">
       <Column field="Time" label="$(col.when)" />
+      <Column field="Protocol" label="$(col.protocol)" />
       <Column field="Step" label="$(col.what)" />
       <Column field="Interface" label="$(col.interface)" />
       <Column field="Address" label="$(col.address)" />
