@@ -315,6 +315,27 @@ fn an_event_windows_could_not_lay_out_is_read_by_place() {
 }
 
 #[test]
+fn a_definition_gives_windows_a_query_for_its_events() {
+    let query = |events: &str, since: u64| {
+        let xml = format!(
+            r#"<Visualisation name="x"><AppliesTo channel="Test/*" />{events}
+  <Page><Table of="events"><Column field="Time" label="t" /></Table></Page></Visualisation>"#
+        );
+        Definition::parse(&xml).unwrap().events.xpath(since)
+    };
+    // IDs that touch are one range; a time is the oldest wanted.
+    assert_eq!(query(r#"<Events ids="7,3-5,6,20" />"#, 0).as_deref(), Some("*[System[((EventID>=3 and EventID<=7) or EventID=20)]]"));
+    let since = crate::time::parse_iso8601("2026-01-02T03:04:05Z").unwrap();
+    assert_eq!(query("", since).as_deref(), Some("*[System[TimeCreated[@SystemTime>='2026-01-02T03:04:05.0000000Z']]]"));
+    // Every source's IDs, unless one takes all of its provider's events.
+    let sources = |second: &str| format!(r#"<Events><From provider="A" ids="1,2" /><From provider="B" {second}/></Events>"#);
+    assert_eq!(query(&sources(r#"ids="2-3" "#), 0).as_deref(), Some("*[System[((EventID>=1 and EventID<=3))]]"));
+    assert_eq!(query(&sources(""), 0), None);
+    // Nothing to narrow by.
+    assert_eq!(query("", 0), None);
+}
+
+#[test]
 fn from_pairs_providers_with_their_own_ids() {
     let def = Definition::parse(
         r#"<Visualisation name="x">

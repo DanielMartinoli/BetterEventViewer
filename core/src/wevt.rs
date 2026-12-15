@@ -53,7 +53,7 @@ pub fn system_message(code: u32) -> String {
 /// The system's text for a Win32 error code (or an HRESULT), when it has some. Some codes'
 /// text is in the module that uses them, not the system's table:
 /// - WinINet's errors (12000 to 12199: a server that can't be reached, a name that doesn't
-///   resolve) are Win32 codes, with their text in wininet.dll.
+///   resolve) are Win32 codes, with their text in wininet.dll. Any log can hold them.
 /// - BITS's own HRESULTs (facility 0x20: 0x8020002E, the connection closed too soon) and the
 ///   HTTP statuses it reports as HRESULTs (facility 0x19: 0x80190194, a 404) have theirs in
 ///   qmgr.dll, the BITS service. Device management's app downloads use BITS too.
@@ -61,9 +61,15 @@ pub fn system_text(code: u32) -> Option<String> {
     static WININET: OnceLock<usize> = OnceLock::new();
     static QMGR: OnceLock<usize> = OnceLock::new();
     let from = |cell: &'static OnceLock<usize>, name: &str| messages(cell, name).and_then(|m| format_message(code, Some(m)));
+    use windows_sys::Win32::Networking::WinInet::{INTERNET_ERROR_BASE, INTERNET_ERROR_LAST};
+    use windows_sys::Win32::System::Diagnostics::Debug::{FACILITY_BACKGROUNDCOPY, FACILITY_HTTP};
+    // An HRESULT's facility: 13 bits over its 16-bit code.
+    const FACILITY_SHIFT: u32 = 16;
+    const FACILITY_MASK: u32 = 0x1FFF;
+    let facility = (code >> FACILITY_SHIFT) & FACILITY_MASK;
     format_message(code, None)
-        .or_else(|| (12000..12200).contains(&code).then(|| from(&WININET, "wininet.dll")).flatten())
-        .or_else(|| matches!((code >> 16) & 0x1FFF, 0x19 | 0x20).then(|| from(&QMGR, "qmgr.dll")).flatten())
+        .or_else(|| (INTERNET_ERROR_BASE..=INTERNET_ERROR_LAST).contains(&code).then(|| from(&WININET, "wininet.dll")).flatten())
+        .or_else(|| matches!(facility, FACILITY_HTTP | FACILITY_BACKGROUNDCOPY).then(|| from(&QMGR, "qmgr.dll")).flatten())
 }
 
 /// A system module with messages, loaded once to read them (as resources only: no code of it

@@ -24,6 +24,41 @@ fn model(name: &str) -> Model {
     visual::build(&def, &events, capped, &key)
 }
 
+/// Windows narrows what is read to the definition's event IDs and time (a query of its own).
+/// That must never lose an event: for every definition with a sample, on its own and in a
+/// view of several logs, with and without a time, the events are the ones found by looking
+/// at every event of the log.
+#[test]
+fn windows_narrows_the_reading_without_losing_events() {
+    let session = Session::local();
+    let mut narrowed = 0;
+    for entry in std::fs::read_dir(repo().join("ui/src/visuals")).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_stem().unwrap().to_string_lossy().to_string();
+        let log = repo().join(format!("core/tests/samples/{name}.evtx"));
+        if path.extension().is_none_or(|e| e != "xml") || !log.exists() {
+            continue;
+        }
+        let def = Definition::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let file = log.to_string_lossy().to_string();
+        let list = Target::List(format!("<QueryList><Query Id=\"0\"><Select Path=\"file://{file}\">*</Select></Query></QueryList>"));
+        let records = |target: &Target, since: u64, narrow: bool| -> Vec<u64> {
+            let (events, _) = visual::read_as(&session, target, &def, since, narrow).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            events.iter().map(|e| e.record_id).collect()
+        };
+        let all = records(&Target::file(&file), 0, false);
+        assert_eq!(records(&Target::file(&file), 0, true), all, "{name}: the events of the file");
+        assert_eq!(records(&list, 0, true), all, "{name}: the events of a view");
+        // From the middle event on, whatever order the file stores them in.
+        let (events, _) = visual::read_as(&session, &Target::file(&file), &def, 0, false).unwrap();
+        let since = events[events.len() / 2].time;
+        let newer: Vec<u64> = events.iter().filter(|e| e.time >= since).map(|e| e.record_id).collect();
+        assert_eq!(records(&Target::file(&file), since, true), newer, "{name}: since a time");
+        narrowed += usize::from(def.events.xpath(0).is_some());
+    }
+    assert!(narrowed > 20, "most definitions name their event IDs ({narrowed} do)");
+}
+
 fn tiles(m: &Model) -> &[TileModel] {
     m.items.iter().find_map(|i| if let Item::Tiles(t) = i { Some(t.as_slice()) } else { None }).expect("tiles")
 }

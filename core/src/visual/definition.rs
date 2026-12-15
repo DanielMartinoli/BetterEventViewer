@@ -67,10 +67,13 @@ impl Tone {
     }
     /// The tone of an event's level.
     pub fn of_level(level: u8) -> Tone {
-        match level {
-            1 => Tone::Critical,
-            2 => Tone::Bad,
-            3 => Tone::Warning,
+        use windows_sys::Win32::System::Diagnostics::TraceLogging::{
+            WINEVENT_LEVEL_CRITICAL, WINEVENT_LEVEL_ERROR, WINEVENT_LEVEL_WARNING,
+        };
+        match i32::from(level) {
+            WINEVENT_LEVEL_CRITICAL => Tone::Critical,
+            WINEVENT_LEVEL_ERROR => Tone::Bad,
+            WINEVENT_LEVEL_WARNING => Tone::Warning,
             _ => Tone::Info,
         }
     }
@@ -248,15 +251,46 @@ pub struct Source {
 
 impl Events {
     pub fn wants(&self, e: &Event) -> bool {
-        let class = match e.level {
-            0 | 4 => 4,
-            l @ 1..=5 => l,
-            _ => 5,
-        };
+        let class = crate::query::level_class(e.level);
         self.ids.matches(e.id)
             && (self.providers.is_empty() || self.providers.iter().any(|p| p.eq_ignore_ascii_case(&e.provider)))
             && (self.levels == 0 || self.levels & filter::level::bit(class) != 0)
             && (self.from.is_empty() || self.from.iter().any(|s| s.provider.eq_ignore_ascii_case(&e.provider) && s.ids.matches(e.id)))
+    }
+
+    /// A query Windows runs for these events (an XPath over `System`), so that it reads only
+    /// the IDs wanted, back to `since` (a file time; 0 for everything). It may let more
+    /// through than `wants`, never less: `wants` still decides. None when there is nothing
+    /// to narrow by.
+    pub fn xpath(&self, since: u64) -> Option<String> {
+        // The IDs: the definition's own, else every source's (unless one takes all of its
+        // provider's events).
+        let mut ranges: Vec<(u32, u32)> = if !self.ids.include.is_empty() {
+            self.ids.include.clone()
+        } else if !self.from.is_empty() && self.from.iter().all(|s| !s.ids.include.is_empty()) {
+            self.from.iter().flat_map(|s| s.ids.include.iter().copied()).collect()
+        } else {
+            Vec::new()
+        };
+        // Ranges that touch are one range: a shorter query.
+        ranges.sort_unstable();
+        let mut merged: Vec<(u32, u32)> = Vec::new();
+        for (a, b) in ranges {
+            match merged.last_mut() {
+                Some(last) if a <= last.1.saturating_add(1) => last.1 = last.1.max(b),
+                _ => merged.push((a, b)),
+            }
+        }
+        let ids: Vec<String> =
+            merged.iter().map(|&(a, b)| if a == b { format!("EventID={a}") } else { format!("(EventID>={a} and EventID<={b})") }).collect();
+        let mut terms = Vec::new();
+        if !ids.is_empty() {
+            terms.push(format!("({})", ids.join(" or ")));
+        }
+        if since > 0 {
+            terms.push(format!("TimeCreated[@SystemTime>='{}']", crate::time::iso8601(since)));
+        }
+        (!terms.is_empty()).then(|| format!("*[System[{}]]", terms.join(" and ")))
     }
 }
 
@@ -414,6 +448,16 @@ pub struct Cond {
     pub field: String,
     pub op: Compare,
     pub value: String,
+    /// The value in lower case, and as a number when it is one: read once, compared with
+    /// every row.
+    pub lower: String,
+    pub number: Option<i64>,
+}
+
+impl Cond {
+    pub fn new(field: String, op: Compare, value: String) -> Cond {
+        Cond { field, op, lower: value.to_lowercase(), number: super::event::parse_number(&value, false), value }
+    }
 }
 
 /// Which events between a span's start and end are its detail rows.
@@ -827,9 +871,9 @@ impl Reader<'_> {
             None => None,
             Some(text) => {
                 let unit = match text.chars().last() {
-                    Some('m') => 60_000,
-                    Some('h') => 3_600_000,
-                    Some('d') => 86_400_000,
+                    Some('m') => crate::time::MS_PER_MINUTE,
+                    Some('h') => crate::time::MS_PER_HOUR,
+                    Some('d') => crate::time::MS_PER_DAY,
                     _ => 0,
                 };
                 match text[..text.len().saturating_sub(1)].parse::<u64>() {
@@ -1015,7 +1059,7 @@ impl Reader<'_> {
             }
             let field = words[0].to_string();
             self.known(e, def, set, std::slice::from_ref(&field), "where")?;
-            out.push(Cond { field, op, value: words[2..].join(" ") });
+            out.push(Cond::new(field, op, words[2..].join(" ")));
         }
         Ok(out)
     }
