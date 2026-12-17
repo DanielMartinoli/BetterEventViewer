@@ -124,6 +124,8 @@ Computer (object picker). Find is the search box in the title bar rather than a 
     protection was turned off or a setting changed. Made from the log's documented events.
   - **Remote Desktop** (Local Session Manager): every session on a timeline by account, with where from, how long
     and why it was disconnected; and each account's sessions.
+  - **Remote Desktop connections** (Remote Connection Manager): who connected to this PC and from where, by address
+    and by account, also when no session followed.
   - **Firewall**: every rule added, changed or deleted, with what it allows or blocks and the program that changed
     it; and the profile settings changed, such as the firewall turned off.
   - **PowerShell** (Windows PowerShell's log and PowerShell 7's): the script blocks PowerShell flagged as

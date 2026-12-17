@@ -1,0 +1,68 @@
+<!-- Remote Desktop connections: the Remote Connection Manager's log of who connected to this PC
+     over Remote Desktop, and from where. A connection is logged when an account was named
+     and accepted over the network, before a session starts, and also when none follows: so
+     an address nobody expects shows here first. The sessions themselves are in the Local
+     Session Manager's log (the Remote Desktop tab). See docs/VISUALISATIONS.md for the
+     format. -->
+<Visualisation name="$(name)">
+  <AppliesTo channel="Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational" />
+
+  <!-- 1149 a connection, with the account, its domain and the address it came from. The log's
+       other events (a listener got a connection, the service started) name nobody. -->
+  <Events ids="1149" last="7d" />
+
+  <!-- The log's data is under UserData. The account is empty when the connection didn't
+       name one first (Network Level Authentication is off). -->
+  <Field name="Account" path="UserData/*/Param1" />
+  <Field name="Domain" path="UserData/*/Param2" />
+  <Field name="Address" path="UserData/*/Param3" />
+
+  <Groups name="Addresses" of="events" by="Address">
+    <Count name="Count" />
+    <Distinct name="Accounts" field="Account" />
+    <Last name="LastAccount" field="Account" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+  <Groups name="Accounts" of="events" by="Account">
+    <Count name="Count" />
+    <Distinct name="Addresses" field="Address" />
+    <Last name="LastAddress" field="Address" />
+    <Last name="LastSeen" field="Time" />
+  </Groups>
+
+  <Page>
+    <Tiles>
+      <Tile label="$(connections)" icon="remote" count="events" />
+      <Tile label="$(addresses)" icon="globe" count="Addresses" />
+      <Tile label="$(accounts)" icon="person" count="Accounts" />
+    </Tiles>
+    <Chart of="events" title="$(chart)" />
+    <Section label="$(addresses)" />
+    <!-- Where connections came from, the newest first: an address opens to its connections. -->
+    <Table of="Addresses" sort="LastSeen desc">
+      <Column field="Address" label="$(col.address)" />
+      <Column field="Count" label="$(connections)" />
+      <Column field="Accounts" label="$(accounts)" />
+      <Column field="LastAccount" label="$(col.account.last)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Account" />
+        <Column field="Domain" />
+      </Row>
+    </Table>
+    <Section label="$(accounts)" />
+    <Table of="Accounts" sort="LastSeen desc">
+      <Column field="Account" label="$(col.account)" />
+      <Column field="Count" label="$(connections)" />
+      <Column field="Addresses" label="$(addresses)" />
+      <Column field="LastAddress" label="$(col.address.last)" />
+      <Column field="LastSeen" label="$(col.last)" />
+      <Row sort="Time desc">
+        <Column field="Time" />
+        <Column field="Address" />
+        <Column field="Domain" />
+      </Row>
+    </Table>
+  </Page>
+</Visualisation>
