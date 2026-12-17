@@ -129,6 +129,12 @@ sbx run <bundle> --cert <file.cer> --network off
 The bundle needs a signature the sandbox trusts: sign a copy with a throwaway self-signed
 certificate whose subject is the package's publisher, and pass its `.cer`.
 
+`sandbox\upgrade-test.ps1 -From <bundle> -To <bundle>` tests updating the app, as the Store does
+it: in one sandbox it installs the earlier version, uses it (`upgrade\before.ps1`: a first run,
+changed settings, a saved log open, a custom view), installs the new version over it, and checks
+that all of that is still there and used (`upgrade\after.ps1`), then runs a few of the UI tests
+on the updated app. Results: `target\test-out\upgrade`.
+
 `sandbox\sandbox-common.ps1` holds what the scripts that use a sandbox share: finding `sbx`,
 signing a copy of a bundle that way (`New-SignedBundle`), and running a command there while
 showing what it writes as it comes (`Invoke-SbxWatched`: `sbx exec` prints a command's output
