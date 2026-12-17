@@ -42,7 +42,10 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
    bundle stays unsigned: Partner Center takes it as it is, and the Store signs it when it
    publishes it.
 5. **Publish the privacy policy.** The website in `site/` publishes it at `privacy.html`, rendered
-   from `PRIVACY.md` (`.github/workflows/pages.yml`, on every push to main that changes them).
+   from `PRIVACY.md` (`.github/workflows/pages.yml`). The workflow runs only when started by hand
+   (Actions > Website > Run workflow, or `gh workflow run Website`): the website describes the
+   version in the Store, so start it once that version is live there, and after a change to
+   `PRIVACY.md`.
    Pages is on (Settings > Pages > Source: GitHub Actions). The addresses are https://danielmartinoli.github.io/BetterEventViewer/privacy.html (the privacy
    policy URL) and https://danielmartinoli.github.io/BetterEventViewer/ (the website).
 6. **Fill in the submission** (below), upload the bundle under Packages, and submit.
