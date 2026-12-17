@@ -27,7 +27,7 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
    `Package/Properties/PublisherDisplayName` into `ui/packaging/store-identity.json`.
 3. **Choose the version.** A Store package's version can't start with 0 and must end in `.0`
    (the last number is the Store's own). It comes from `version` in `Cargo.toml` (1.0.0 for
-   the first Store release), so the app, its About dialog, the exe and the package agree.
+   the first Store release, 1.1.0 for the second), so the app, its About dialog, the exe and the package agree.
    Every later submission needs a higher version.
 4. **Build the Store bundle.**
 
@@ -42,7 +42,10 @@ own checklist: [Microsoft Store readiness checklist for MSIX apps](https://learn
    bundle stays unsigned: Partner Center takes it as it is, and the Store signs it when it
    publishes it.
 5. **Publish the privacy policy.** The website in `site/` publishes it at `privacy.html`, rendered
-   from `PRIVACY.md` (`.github/workflows/pages.yml`, on every push to main that changes them).
+   from `PRIVACY.md` (`.github/workflows/pages.yml`). The workflow runs only when started by hand
+   (Actions > Website > Run workflow, or `gh workflow run Website`): the website describes the
+   version in the Store, so start it once that version is live there, and after a change to
+   `PRIVACY.md`.
    Pages is on (Settings > Pages > Source: GitHub Actions). The addresses are https://danielmartinoli.github.io/BetterEventViewer/privacy.html (the privacy
    policy URL) and https://danielmartinoli.github.io/BetterEventViewer/ (the website).
 6. **Fill in the submission** (below), upload the bundle under Packages, and submit.
@@ -86,6 +89,7 @@ purchases, no location, no objectionable content), which gives the lowest rating
   > .evtx files and other computers) and reads them in moments.
   >
   > - An overview of the last week's problems, restarts, shutdowns and app crashes
+  > - Visualisations: tabs that show what a log is about, for more than 30 kinds of log
   > - Search as you type, with filters by level, ID, source, keywords and time
   > - Event details with readable XML, and a preview pane beside or below the list
   > - Custom views, shared with Event Viewer
@@ -95,13 +99,35 @@ purchases, no location, no objectionable content), which gives the lowest rating
   > A native app written in Rust. Free and open source (MIT License).
 
 - Features (up to 20, one line each): reuse the bullets above.
+- What's new in this version (1.1.0):
+
+  > Visualisations: more than 30 kinds of log now have tabs beside their events that show what
+  > the log is about, in counts, charts and tables that lead back to the events. Among them:
+  > Windows Update, services, restarts, sign-ins, Remote Desktop, Wi-Fi, printing, Group Policy,
+  > device management, AppLocker, Defender and DNS lookups.
+  >
+  > Also new: a log's tabs sit in the toolbar's row, with the number of events on the Events
+  > tab; typing in the log tree goes to its Find a log box; and many fixes to accessibility and
+  > keyboard use.
 - Keywords (up to 7): event viewer, event log, evtx, windows logs, troubleshooting, sysadmin, diagnostics.
-- Screenshots: at least one, 1366 × 768 or larger. `site/assets/events.jpg` and `overview.jpg`
-  (1962 × 1251) were taken in a clean Windows Sandbox, so they show no one's own events, names or
-  paths; take new ones the same way (`sbx run <bundle> --args /c:System`). At the sandbox's
-  screen size the preview pane only fits beside the list at its narrowest, so for `events.jpg`
-  end the app, add `PreviewWidth=340` to `settings.ini` in its package's LocalState folder and
-  start it again with `BetterEventViewer.exe /c:System`.
+- Screenshots: at least one, 1366 × 768 or larger. `site/assets/events.jpg`, `overview.jpg` and
+  `visualisation.jpg` (1962 × 1251) were taken in a clean Windows Sandbox, of a month of made-up
+  history, so they show no one's own events, names or paths. A fresh sandbox's own logs hold a
+  few minutes of its start-up, and the tests' samples a few events from one minute; both make a
+  poor picture. Take new ones the same way, in a sandbox with the app installed and the
+  repository's `tools/sandbox` folder copied in:
+  - `showcase/system.ps1` clears the sandbox's System and Application logs and writes the
+    month: updates, a restart for them, a power loss, a blue screen, applications that crash,
+    and the warnings that keep coming back. It saves the System log without the events its
+    own clock changes logged as `System.evtx`.
+  - `overview.jpg` is the app as it starts, after that.
+  - `events.jpg` is that `System.evtx`, opened with `/l:` and its path. Select the Date and
+    Time header until the list is sorted newest first (the events were not written in order).
+    At the sandbox's screen size the preview pane only fits beside the list at its narrowest:
+    end the app, add `PreviewWidth=340` and `TreeWidth=270` to `settings.ini` in its package's
+    LocalState folder and start it again.
+  - `visualisation.jpg` is the Windows Update tab of the log `showcase/windows-update.ps1`
+    saves, opened with `/l:` and its path, and `PreviewPane=0` so the page has the room.
 - Copyright and trademark info: "By Daniel Martinoli, assisted by Claude".
 - Developed by: Daniel Martinoli.
 

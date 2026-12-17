@@ -1,5 +1,5 @@
-//! Help: one dialog with three tabs, Search and Shortcuts (the search syntax and the keyboard
-//! shortcuts), Command Line and About; and Licenses, which About leads to.
+//! Help: one dialog with three tabs, Search and Shortcuts (the search syntax, the keyboard
+//! shortcuts and what a visualisation tab is), Command Line and About; and Licenses, which About leads to.
 
 use super::Dialogs;
 use crate::rt::{self, Local};
@@ -124,12 +124,17 @@ fn search_help() -> String {
     ];
     let rows: Vec<(&str, &str)> = rows.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     let keys = table(&rows, KEY);
+    let (enter, arrows) = (k("Enter"), format!("{}, {}", k("Right"), k("Left")));
+    let visuals = table(&[(&enter, tr!("help.visuals.enter")), (&arrows, tr!("help.visuals.open"))], KEY);
     format!(
         r#"<TextBlock Text="$(help.intro)" TextWrapping="Wrap" />
                 <TextBlock Text="$(help.syntax)" Style="{{StaticResource Section}}" Margin="0,8,0,0" />
                 {syntax}
                 <TextBlock Text="$(help.keys)" Style="{{StaticResource Section}}" Margin="0,8,0,0" />
-                {keys}"#
+                {keys}
+                <TextBlock Text="$(help.visuals)" Style="{{StaticResource Section}}" Margin="0,8,0,0" />
+                <TextBlock Text="$(help.visuals.intro)" TextWrapping="Wrap" />
+                {visuals}"#
     )
 }
 

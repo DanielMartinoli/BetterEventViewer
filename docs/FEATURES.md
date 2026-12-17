@@ -170,7 +170,7 @@ Computer (object picker). Find is the search box in the title bar rather than a 
   the "…" menu the rest (Copy As other formats, Save Selected Events, Attach Task), along with the buttons a narrow
   pane has no room for. Every context menu (log, event, column header) still has its commands, for the keyboard too.
 - **Settings** (the gear): theme, which panes and the status bar show, analytic and debug logs, hiding empty logs,
-  milliseconds and UTC. Each applies at once. **Help** (F1) has Search and Shortcuts, Command Line and About.
+  milliseconds and UTC. Each applies at once. **Help** (F1) has Search and Shortcuts (with what visualisations are and their keys), Command Line and About.
 - Show milliseconds, show times in UTC, relative times in the preview; light/dark/system theme on Mica; compact
   desktop density; keyboard first (F5, Ctrl+F, F3, Ctrl+L, Ctrl+B, Ctrl+Shift+F, Ctrl+S, Ctrl+O, Enter, Ctrl+C).
 
