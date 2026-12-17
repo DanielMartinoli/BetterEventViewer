@@ -5,6 +5,7 @@
 #>
 param([string]$Out, [switch]$Installed)
 . (Join-Path $PSScriptRoot '..\lib\admin.ps1')
+. (Join-Path $PSScriptRoot '..\lib\audit.ps1')
 
 # What wecutil says about the test's subscription, and its exit code in $LASTEXITCODE.
 function Get-Subscription { & { $ErrorActionPreference = 'Continue'; (wecutil gs BevTest 2>&1) -join "`n" } }
@@ -20,7 +21,9 @@ Invoke-Run 'subscriptions' {
         Check ($s.Status -eq 'Running') "Set up starts the Windows Event Collector service ($($s.Status), $($s.StartType))"
     }
     Shot 'subscriptions page'
+    Check-Surface 'the Subscriptions page' (Root)
     Invoke-UiElement -Id Create; Start-Sleep 2
+    Check-Surface 'the Create Subscription form' (Root)
     Set-UiValue -Id Name -Value 'BevTest'
     Set-UiValue -Id Description -Value 'Sandbox test'
     Select-Id 'Source'
@@ -28,6 +31,7 @@ Invoke-Run 'subscriptions' {
     Set-UiValue -Id Logs -Value 'Application'
     Set-UiValue -Id Ids -Value '101'
     Shot 'subscription filter'
+    Check-Surface 'the subscription''s Select Events dialog' (Dialog)
     Close-AppDialog -Button Primary; Start-Sleep 2
     Shot 'subscription dialog'
     Close-AppDialog -Button Primary; Start-Sleep 4
