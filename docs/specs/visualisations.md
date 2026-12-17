@@ -660,14 +660,11 @@ Not done, and not planned for 1.1: zooming a timeline.
 
 ## Future goals
 
-- **The Overview on this engine.** Its tiles and "most frequent problems" are counts over the
-  administrative logs for three windows: `Events` over several logs, `Groups` with counts per
-  window, `Tiles` and a `Table`, plus a row action that opens a log with a search. Restarts,
-  shutdowns and app crashes are pieced together by code (`evtcore::history`), which a
-  definition can't express and shouldn't; a definition would name them as a row set the engine
-  provides. That removes `render_overview` and the history sections' markup (roughly 350 lines
-  of `format!`), not `evtcore::history`. It must look and behave as it does now, so it is a
-  change of its own with screenshots compared at each width.
+- **The Overview's history on this engine.** Its "Restarts and shutdowns" and "App crashes"
+  sections, drawn from the Restarts and App crashes definitions in place of code of their own
+  (`evtcore::history`). The summary (the tiles and "Most frequent problems") stays as it is: it
+  counts across every administrative log, which is not what the engine is for. The spec is
+  [overview.md](overview.md).
 - **The level chips** filtering a visualisation, if a use for it turns up.
 
 ## Step 0 results
