@@ -140,5 +140,10 @@ purchases, no location, no objectionable content), which gives the lowest rating
   the Store `Publisher`, installs it in a sandbox with no network and runs the tests there. That
   tests the package for the PC's own architecture: on an x64 PC, the x64 one; try the arm64 one on
   an Arm PC when you can (the same test-signed bundle installs there).
+- Updating from the version in the Store keeps a person's settings: `tools\sandbox\upgrade-test.ps1
+  -From dist\store\<the published bundle> -To dist\store\<the new bundle>` installs the published
+  version in a sandbox, uses it (settings, a saved log, a custom view), installs the new one over
+  it, and checks that all of that is still there and that the new version works with it. Keep each
+  published bundle in `dist\store` for the next one's test.
 - Optional: run the Windows App Certification Kit (part of the Windows SDK) on the bundle.
   Partner Center runs the same tests when you submit.
