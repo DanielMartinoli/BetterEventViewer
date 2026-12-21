@@ -73,5 +73,15 @@
       <Column field="Update" label="$(col.update)" />
       <Column field="Error" label="$(col.error)" />
     </Table>
+    <Section label="$(section.all)" />
+    <!-- Every check, download and installation, newest first: a check that found updates and
+         the downloads are only here. -->
+    <Table of="events" sort="Time desc">
+      <Column field="Time" label="$(col.time)" />
+      <Column field="Step" label="$(col.what)" />
+      <Column field="Update" label="$(col.update)" />
+      <Column field="Found" label="$(col.found)" />
+      <Column field="Error" label="$(col.error)" />
+    </Table>
   </Page>
 </Visualisation>

@@ -21,6 +21,8 @@
   <data name="col.error" xml:space="preserve"><value>Error</value><comment>Column heading on the "Windows Update" tab (the definition's field LastError). Also: Column heading on the "Windows Update" tab (the definition's field Error).</comment></data>
   <data name="col.what" xml:space="preserve"><value>What happened</value><comment>Column heading on the "Windows Update" tab (the definition's field Step).</comment></data>
   <data name="section.problems" xml:space="preserve"><value>What went wrong</value><comment>Section heading on the "Windows Update" tab.</comment></data>
+  <data name="section.all" xml:space="preserve"><value>Everything Windows Update did</value><comment>Section heading on the "Windows Update" tab, above a list of every check, download and installation.</comment></data>
+  <data name="col.found" xml:space="preserve"><value>Updates found</value><comment>Column heading on the "Windows Update" tab: how many updates a check found (the definition's field Found).</comment></data>
   <data name="step.checked" xml:space="preserve"><value>Checked for updates</value><comment>On the "Windows Update" tab: a value shown for Step.</comment></data>
   <data name="step.check.failed" xml:space="preserve"><value>Check failed</value><comment>On the "Windows Update" tab: a value shown for Step, marked as a failure.</comment></data>
   <data name="step.download.started" xml:space="preserve"><value>Download started</value><comment>On the "Windows Update" tab: a value shown for Step.</comment></data>

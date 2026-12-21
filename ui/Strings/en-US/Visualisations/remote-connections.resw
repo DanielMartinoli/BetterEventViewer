@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The text of the "Remote Desktop connections" visualisation (ui/src/visuals/remote-connections.xml), in English. To translate, copy
+  it to Strings\<language>\Visualisations\remote-connections.resw and translate each <value>. A key that is
+  not here is looked up in Resources.resw.
+-->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="name" xml:space="preserve"><value>Remote Desktop connections</value><comment>The tab of the Remote Desktop connection log: who connected to this PC over Remote Desktop, and from where.</comment></data>
+  <data name="connections" xml:space="preserve"><value>Connections</value><comment>A tile on the "Remote Desktop connections" tab: the label under its count. Also a column heading: how many connections an address or an account made.</comment></data>
+  <data name="addresses" xml:space="preserve"><value>Addresses</value><comment>A tile on the "Remote Desktop connections" tab: how many network addresses connections came from. Also a section heading, and a column heading: how many addresses an account connected from.</comment></data>
+  <data name="accounts" xml:space="preserve"><value>Accounts</value><comment>A tile on the "Remote Desktop connections" tab: how many user accounts connected. Also a section heading, and a column heading: how many accounts connected from an address.</comment></data>
+  <data name="chart" xml:space="preserve"><value>Connections over time</value><comment>Title of a chart on the "Remote Desktop connections" tab.</comment></data>
+  <data name="col.address" xml:space="preserve"><value>Address</value><comment>Column heading on the "Remote Desktop connections" tab: the network address a connection came from.</comment></data>
+  <data name="col.account" xml:space="preserve"><value>Account</value><comment>Column heading on the "Remote Desktop connections" tab: the user account that connected.</comment></data>
+  <data name="col.account.last" xml:space="preserve"><value>Last account</value><comment>Column heading on the "Remote Desktop connections" tab: the account that connected from this address most recently.</comment></data>
+  <data name="col.address.last" xml:space="preserve"><value>Last address</value><comment>Column heading on the "Remote Desktop connections" tab: the address this account connected from most recently.</comment></data>
+  <data name="col.last" xml:space="preserve"><value>Last connection</value><comment>Column heading on the "Remote Desktop connections" tab: when the most recent connection was.</comment></data>
+</root>

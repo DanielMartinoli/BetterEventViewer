@@ -7,7 +7,7 @@ members = ["core", "ui"]
 exclude = ["tools/uia-listen"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 authors = ["Daniel Martinoli"]
 license = "MIT"

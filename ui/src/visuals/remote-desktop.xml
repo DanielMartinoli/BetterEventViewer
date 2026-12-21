@@ -1,7 +1,8 @@
 <!-- Remote Desktop: the Local Session Manager's log of sessions on this PC: who signed in,
      from where, when they disconnected and came back, and when they signed out. Sessions at
-     the PC itself are here too, from the address LOCAL (shown as This PC). See docs/VISUALISATIONS.md for the
-     format. -->
+     the PC itself are here too, from the address LOCAL (shown as This PC). Connections that
+     never became a session are in the Remote Connection Manager's log
+     (remote-connections.xml). See docs/VISUALISATIONS.md for the format. -->
 <Visualisation name="$(name)">
   <AppliesTo channel="Microsoft-Windows-TerminalServices-LocalSessionManager/Operational" />
 

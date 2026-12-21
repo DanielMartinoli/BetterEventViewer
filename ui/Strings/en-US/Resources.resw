@@ -698,6 +698,10 @@ Change its settings in Properties, then use Retry.</value><comment>Text of that 
   <data name="help.key.menu" xml:space="preserve"><value>Open the context menu of the selected log, event or column</value><comment>Help, shortcuts table.</comment></data>
   <data name="help.key.column" xml:space="preserve"><value>Make the focused column narrower or wider</value><comment>Help, shortcuts table.</comment></data>
   <data name="help.key.files" xml:space="preserve"><value>Save Events As / Open Saved Log</value><comment>Help, shortcuts table: two commands with two shortcuts; match the menu's wording.</comment></data>
+  <data name="help.visuals" xml:space="preserve"><value>Visualisations</value><comment>Help: heading of the part about a log's visualisation tabs.</comment></data>
+  <data name="help.visuals.intro" xml:space="preserve"><value>Some logs have tabs beside Events, such as Services in the System log. Each shows what the log is about, in counts, charts and tables, and leads back to the events. Select a row or bar to see its event in the preview. The search box narrows the tab to what matches.</value><comment>Help: what a visualisation tab is. Events and Services are tab names as the app shows them.</comment></data>
+  <data name="help.visuals.enter" xml:space="preserve"><value>Go to the selected row's event in the list</value><comment>Help, visualisation keys table: what Enter does on a row.</comment></data>
+  <data name="help.visuals.open" xml:space="preserve"><value>Open or close a row that has more under it</value><comment>Help, visualisation keys table: what the Right and Left arrow keys do on a row.</comment></data>
 
   <!-- About -->
   <data name="about.title" xml:space="preserve"><value>About</value><comment>Name of Help's About tab.</comment></data>

@@ -17,6 +17,9 @@ never had:
   to exclude), plus level chips with live counts and quick filters from any event.
 - **An overview** of the last week's problems, and of the last month's restarts, shutdowns and
   app crashes, each linked to its event.
+- **Visualisations**: more than 30 kinds of log have tabs that show what the log is about, such
+  as Windows Update's installations, a service's failures or who signed in, in counts, charts
+  and tables that lead back to the events.
 - **Readable details**: a preview pane beside or below the list, and highlighted XML.
 - **Event Viewer's tools**: Filter Current Log, custom views (shared with Event Viewer), saving
   as `.evtx`, `.xml`, `.csv`, `.txt` or `.json`, log properties, subscriptions and Attach a Task.

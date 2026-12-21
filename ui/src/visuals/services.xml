@@ -23,10 +23,17 @@
   <Field name="Service" data="param3, %3" ids="7032" />
   <Field name="Service" data="ServiceName, %1" ids="7045" />
   <!-- The error, as Windows writes it for its own message table: "%%1053". 7024's is the
-       service's own code, which only the service knows the meaning of. -->
-  <Field name="Error" data="param2, %2" ids="7000,7023" pick="%%{}, {}" as="win32" />
-  <Field name="Error" data="param3, %3" ids="7001" pick="%%{}, {}" as="win32" />
-  <Field name="Error" data="param4, %4" ids="7032" pick="%%{}, {}" as="win32" />
+       service's own code, which only the service knows the meaning of. Some Windows builds
+       write "%%0" for a start that failed: no error is known, so none is shown. -->
+  <Field name="Error" data="param2, %2" ids="7000,7023" pick="%%{}, {}" as="win32">
+    <Value is="0" text="" />
+  </Field>
+  <Field name="Error" data="param3, %3" ids="7001" pick="%%{}, {}" as="win32">
+    <Value is="0" text="" />
+  </Field>
+  <Field name="Error" data="param4, %4" ids="7032" pick="%%{}, {}" as="win32">
+    <Value is="0" text="" />
+  </Field>
   <Field name="Error" data="param2, %2" ids="7024" pick="%%{}, {}" as="number" />
   <Field name="Needs" data="param2, %2" ids="7001" />
   <Field name="Times" data="param2, %2" ids="7031,7034" as="number" />

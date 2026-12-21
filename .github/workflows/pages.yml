@@ -1,11 +1,12 @@
 # Publishes the website (site/) to GitHub Pages: the home page and the privacy policy, rendered
 # from PRIVACY.md. Turn it on once in the repository's Settings > Pages > Source: GitHub Actions.
+#
+# It runs only when started by hand (Actions > Website > Run workflow, or
+# `gh workflow run Website`), not on a push: the website describes the version in the Store,
+# so publish it once that version is live there.
 name: Website
 
 on:
-  push:
-    branches: [main]
-    paths: [site/**, PRIVACY.md, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:

@@ -129,6 +129,12 @@ sbx run <bundle> --cert <file.cer> --network off
 The bundle needs a signature the sandbox trusts: sign a copy with a throwaway self-signed
 certificate whose subject is the package's publisher, and pass its `.cer`.
 
+`sandbox\upgrade-test.ps1 -From <bundle> -To <bundle>` tests updating the app, as the Store does
+it: in one sandbox it installs the earlier version, uses it (`upgrade\before.ps1`: a first run,
+changed settings, a saved log open, a custom view), installs the new version over it, and checks
+that all of that is still there and used (`upgrade\after.ps1`), then runs a few of the UI tests
+on the updated app. Results: `target\test-out\upgrade`.
+
 `sandbox\sandbox-common.ps1` holds what the scripts that use a sandbox share: finding `sbx`,
 signing a copy of a bundle that way (`New-SignedBundle`), and running a command there while
 showing what it writes as it comes (`Invoke-SbxWatched`: `sbx exec` prints a command's output
@@ -166,6 +172,7 @@ Policy samples; `-Only wlan, wired` makes just those.
 | `disks` | A sandbox's disks are virtual and don't fail, so this writes the disk, storage, NTFS and WHEA events under each source's identity: retried and failed reads, bad blocks, a disk predicting it will fail, one removed, a controller reset, a corrupt volume repaired, and corrected and fatal hardware errors. |
 | `defender` | Microsoft Defender doesn't run in a sandbox, so this writes its events under its identity: the EICAR test file and an unwanted app found and quarantined, a threat it couldn't remove, three scans, updates (one failed), a setting changed, protection turned off and a change Tamper Protection stopped. |
 | `remote-desktop` | Writes Local Session Manager events under its identity: three made-up accounts from documentation addresses signing in, one disconnecting and coming back, one left idle, one taken over by another session. The sandbox's own session is in it too. |
+| `remote-connections` | Writes Remote Connection Manager connections (1149) under its identity: three made-up accounts from documentation addresses, and an unknown address trying the administrator's account three times. Only what the script writes is saved; the sandbox's own connection is left out. |
 | `firewall` | Real firewall changes: adds four rules, changes two and deletes one, then turns the Public profile's notifications off, logs dropped packets and turns the firewall off and on. |
 | `powershell` | Real PowerShell events: turns script block logging on and runs a made-up script twice, a command, one that names a function malware uses (which PowerShell flags as suspicious), and a command that fails. Only the PowerShells it starts are kept. |
 | `security-changes` | Real Security events: clears the log, turns auditing up for five subcategories and down for one, installs a service, creates, changes, disables, enables and deletes a scheduled task, and gives a new account two rights, then takes one away. |

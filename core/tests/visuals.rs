@@ -527,6 +527,16 @@ fn windows_update() {
     // What went wrong, newest first: the check, the download and both installations.
     let wrong: Vec<&str> = tables(&m)[1].rows.iter().map(|r| text(r, 1)).collect();
     assert_eq!(wrong, ["[step.check.failed]", "[step.download.failed]", "[step.install.failed]", "[step.install.failed]"]);
+
+    // Everything it did: the check that found updates and the downloads are only here.
+    let all = &tables(&m)[2];
+    let steps: Vec<&str> = all.rows.iter().map(|r| text(r, 1)).collect();
+    assert_eq!(steps.iter().filter(|s| **s == "[step.download.started]").count(), 4);
+    assert_eq!(steps.iter().filter(|s| **s == "[step.downloaded]").count(), 3);
+    // The oldest is the check, with how many updates it found.
+    let check = all.rows.last().unwrap();
+    assert_eq!((text(check, 1), number(check, 3)), ("[step.checked]", 3));
+    assert!(check.cells[2].is_empty());
 }
 
 #[test]
@@ -729,6 +739,26 @@ fn firewall_changes() {
             ("[setting.notify]", "Yes".into())
         ]
     );
+}
+
+#[test]
+fn remote_desktop_connections() {
+    let m = model("remote-connections");
+    let [addresses, accounts] = tables(&m)[..] else { panic!("two tables") };
+    assert_eq!(tile(&m, "[connections]"), 7);
+    assert_eq!(tile(&m, "[addresses]"), addresses.rows.len() as u64);
+    assert_eq!(tile(&m, "[accounts]"), accounts.rows.len() as u64);
+    assert_eq!((addresses.rows.len(), accounts.rows.len()), (4, 4));
+
+    // An address that tried one account three times: it opens to each connection.
+    let unknown = row(addresses, "203.0.113.99");
+    assert_eq!((number(unknown, 1), number(unknown, 2), unknown.cells[3].key().as_str()), (3, 1, "administrator"));
+    assert_eq!(unknown.children.len(), 3);
+    assert!(unknown.children.iter().all(|c| c.cells[1].key() == "administrator" && c.cells[2].key() == "SAMPLE"));
+    // The newest connection comes first; its account connected twice, from one address.
+    assert_eq!(addresses.rows[0].cells[0].key(), "192.0.2.15");
+    let avery = row(accounts, "avery");
+    assert_eq!((number(avery, 1), number(avery, 2), avery.cells[3].key().as_str()), (2, 1, "192.0.2.15"));
 }
 
 #[test]
@@ -1108,6 +1138,10 @@ fn services() {
     let worker = row(services, "Sample Worker");
     assert!(worker.children.iter().any(|c| text(c, 1) == "[step.stopped]" && c.cells[2].numeric() == Some(5)));
     assert_eq!(number(row(services, "Sample Sync"), 3), 42);
+    // A start that failed with no error given ("%%0"): no error is shown, not a zero.
+    let slow = row(services, "Sample Slow");
+    assert_eq!(text(slow, 3), "");
+    assert!(slow.children.iter().any(|c| text(c, 1) == "[step.failed]" && text(c, 2).is_empty()));
     // A crash, then a restart that failed: the service was disabled first.
     let updater = row(services, "Sample Updater");
     assert_eq!((text(updater, 2), updater.cells[3].numeric()), ("[step.recovery]", Some(1058)));

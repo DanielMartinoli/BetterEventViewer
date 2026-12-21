@@ -5,6 +5,7 @@
 #>
 param([string]$Out, [switch]$Installed)
 . (Join-Path $PSScriptRoot '..\lib\admin.ps1')
+. (Join-Path $PSScriptRoot '..\lib\audit.ps1')
 
 Invoke-Run 'task' {
     New-Item -ItemType Directory -Force $Pictures | Out-Null
@@ -13,6 +14,7 @@ Invoke-Run 'task' {
     Start-App '/c:Application' 'Admin'
     $name = Invoke-UiMenuItem -Id MoreButton -NameStartsWith 'Attach a Task'
     Shot 'task dialog'
+    Check-Surface 'the Attach a Task dialog' (Dialog)
     $taskName = Get-UiValue -Id Name
     Set-UiValue -Id Program -Value 'C:\Windows\System32\cmd.exe'
     Set-UiValue -Id Arguments -Value "/c echo ran > $flag"
