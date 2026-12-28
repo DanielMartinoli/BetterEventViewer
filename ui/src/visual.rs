@@ -742,7 +742,7 @@ impl Main {
         *v.page.borrow_mut() = None;
         *v.model.borrow_mut() = None;
         let markup = format!(
-            r#"<TextBlock {{NS}} Text="{}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,24,{right},24" TextWrapping="Wrap"
+            r#"<TextBlock {{NS}} x:Name="VMessage" Text="{}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,24,{right},24" TextWrapping="Wrap"
                          TextAlignment="Center" Foreground="{{ThemeResource TextFillColorSecondaryBrush}}" />"#,
             esc(text),
             // (In the middle of the page, whose gutter is at its right.)
@@ -1079,11 +1079,13 @@ impl Main {
         if model.wanted == Some(0) {
             return self.show_visual_message(tr!("visual.nomatch"));
         }
-        // Events, but none that make a row: a filter (the view's, or one on the log) may have
-        // left out the events that start one, such as a lookup's first.
+        // Events, but none that make a row. A search or a filter (the log's, or a custom view's
+        // query) may have left out the events that start one, such as a lookup's first: the
+        // message says so only when there is one.
         let tables = model.items.iter().filter_map(|i| if let Item::Table(t) = i { Some(t) } else { None }).collect::<Vec<_>>();
         if !tables.is_empty() && tables.iter().all(|t| t.rows.is_empty()) {
-            return self.show_visual_message(tr!("visual.norows"));
+            let filtered = model.wanted.is_some() || self.current().is_some_and(|c| c.leaves_out_events());
+            return self.show_visual_message(if filtered { tr!("visual.norows") } else { tr!("visual.norows.unfiltered") });
         }
         // What is selected in each table, by identity, read from the model being replaced.
         let selected: Vec<(usize, Vec<String>)> = v
