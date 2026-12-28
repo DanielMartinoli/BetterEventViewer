@@ -232,6 +232,20 @@ The root. `name` is the tab's name, a string key. It holds, in any order: `Appli
 `Events`, `Field`, `Spans`, `Groups` and one `Page`. A `Field`, `Spans` or `Groups` can only
 name what is defined above it.
 
+`about` (a string key, optional) says in a sentence or two what the log records and what is
+worth noticing in it: "Each crash of a program, with the module it failed in. One module that
+many programs crash in points to a driver, an add-in or a security product." It is not shown.
+It is given to Windows' on-device language model with the page, when a person asks for a
+summary (AI insights), as the knowledge of the log the model lacks. Write it for someone who
+doesn't know the log, and say nothing in it the page can't back up. The translator comment
+says it is given to the model.
+
+When the model is given a page, it is written as text from the page's model
+(`core/src/visual/digest.rs`): the tiles, each table's first rows (marked rows first) with
+their columns' headings, a chart's tallest bars and a timeline's lanes. A row's value is given
+with its column's heading, so a column of the rows inside a table that needs a heading to be
+understood ("from", "to") should have one, even though the page shows no headings there.
+
 ### `AppliesTo`
 
 `channel`: the log this is for. Several `AppliesTo` are allowed, and a name may end in `*`.

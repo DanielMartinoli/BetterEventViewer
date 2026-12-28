@@ -1,0 +1,37 @@
+kind: page
+group: page
+source: ui/src/visuals/laps.xml over core/tests/samples/laps.evtx
+
+Page: Windows LAPS
+Log: laps.evtx
+Time range: Any time
+Events read: 20
+Policy runs: 3
+Failed runs: 1 (problem)
+Passwords changed: 1
+Changes blocked: 1 (warning)
+Chart "Activity over time": 20 in all, counted over time. Its tallest bars:
+- 14/12/2026 2:08:00 AM to 14/12/2026 2:09:00 AM: 20 (problem)
+
+Section: Policy runs
+Table:
+- (problem) When: 14/12/2026 2:08:44.243 AM; Why: Asked by an administrator; Result: Failed; Account: SampleAdmin; Saved to: Microsoft Entra ID; Error: The server name or address could not be resolved (0x80072EE7); Took: 1277.1 ms
+  - 14/12/2026 2:08:44.450 AM; Asked to run; Asked by an administrator
+  - 14/12/2026 2:08:44.693 AM; Policy read; SampleAdmin
+  - 14/12/2026 2:08:44.897 AM; Password needs changing; An administrator asked for a new password.
+  (2 more rows not shown)
+- (good) When: 14/12/2026 2:08:40.356 AM; Why: On schedule; Result: Succeeded; Account: SampleAdmin; Saved to: Microsoft Entra ID; Took: 859.4 ms
+  - 14/12/2026 2:08:40.562 AM; Asked to run; On schedule
+  - 14/12/2026 2:08:40.804 AM; Policy read; SampleAdmin
+  - 14/12/2026 2:08:41.007 AM; Password doesn't need changing yet
+- (good) When: 14/12/2026 2:08:37.515 AM; Why: On schedule; Result: Succeeded; Account: SampleAdmin; Saved to: Microsoft Entra ID; Took: 1327.2 ms
+  - 14/12/2026 2:08:37.713 AM; Asked to run; On schedule
+  - 14/12/2026 2:08:38.012 AM; Policy read; SampleAdmin
+  - 14/12/2026 2:08:38.223 AM; Password needs changing; The password has expired.
+  (2 more rows not shown)
+
+Section: Passwords
+Table:
+- (problem) When: 14/12/2026 2:08:45.311 AM; What: Couldn't save to Microsoft Entra ID; Error: The server name or address could not be resolved (0x80072EE7)
+- When: 14/12/2026 2:08:38.638 AM; What: Saved to Microsoft Entra ID
+- When: 14/12/2026 2:08:38.435 AM; What: Account's password changed; Account: SampleAdmin

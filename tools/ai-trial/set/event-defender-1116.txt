@@ -1,0 +1,50 @@
+kind: event
+group: ordinary
+source: core/tests/samples/defender.evtx, record 1 (Microsoft-Windows-Windows Defender 1116)
+
+Log: Microsoft-Windows-Windows Defender/Operational
+Source: Microsoft-Windows-Windows Defender
+Event ID: 1116
+Level: Warning
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 12:56:41 AM
+Message:
+Microsoft Defender Antivirus has detected malware or other potentially unwanted software.
+For more information please see the following:
+https://go.microsoft.com/fwlink/?linkid=37020
+Name: Virus:DOS/EICAR_Test_File
+ID: 2147519003
+Severity: Severe
+Category: Virus
+Path: file:_C:\Users\avery\Downloads\eicar.com.txt
+Detection Origin: Internet
+Detection Type: Concrete
+Detection Source: Downloads and attachments
+User: SAMPLE\avery
+Process Name: C:\Windows\explorer.exe
+Security intelligence Version: AV: 1.421.1203.0, AS: 1.421.1203.0, NIS: 1.421.1203.0
+Engine Version: AM: 1.1.24090.11, NIS: 1.1.24090.11
+Event data:
+- Product Name: Microsoft Defender Antivirus
+- Product Version: 4.18.24090.11
+- Detection ID: {8B3E2F1A-6C4D-4E5F-9A0B-1C2D3E4F5061}
+- Detection Time: 2026-12-13T13:56:41.4531239Z
+- Threat ID: 2147519003
+- Threat Name: Virus:DOS/EICAR_Test_File
+- Severity Name: Severe
+- Category Name: Virus
+- FWLink: https://go.microsoft.com/fwlink/?linkid=37020
+- Source Name: Downloads and attachments
+- Process Name: C:\Windows\explorer.exe
+- Detection User: SAMPLE\avery
+- Path: file:_C:\Users\avery\Downloads\eicar.com.txt
+- Origin Name: Internet
+- Type Name: Concrete
+- Action Name: Not Applicable
+- Error Code: 0x00000000
+- Error Description: The operation completed successfully.
+- Security intelligence Version: AV: 1.421.1203.0, AS: 1.421.1203.0, NIS: 1.421.1203.0
+- Engine Version: AM: 1.1.24090.11, NIS: 1.1.24090.11
+What the visualisation "Microsoft Defender" makes of it:
+- What: Found

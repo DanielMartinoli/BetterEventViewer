@@ -1,0 +1,22 @@
+kind: event
+group: well-known
+source: core/tests/samples/services.evtx, record 417 (Service Control Manager 7031)
+
+Log: System
+Source: Service Control Manager
+Event ID: 7031
+Level: Error
+Task category: None
+Opcode: Info
+Keywords: Classic
+Logged: 15/12/2026 5:43:57 PM
+Message:
+The Print Spooler service terminated unexpectedly. It has done this 1 time(s). The following corrective action will be taken in 5000 milliseconds: Restart the service.
+Event data:
+- param1: Print Spooler
+- param2: 1
+- param3: 5000
+- param4: 1
+- param5: Restart the service
+What the visualisation "Services" makes of it:
+- Step: Crashed

@@ -1,0 +1,21 @@
+kind: event
+group: ordinary
+source: core/tests/samples/remote-desktop.evtx, record 38 (Microsoft-Windows-TerminalServices-LocalSessionManager 21)
+
+Log: Microsoft-Windows-TerminalServices-LocalSessionManager/Operational
+Source: Microsoft-Windows-TerminalServices-LocalSessionManager
+Event ID: 21
+Level: Information
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 12:56:24 AM
+Message:
+Remote Desktop Services: Session logon succeeded:
+User: B4925D1E-D4A4-4\WDAGUtilityAccount
+Session ID: 1
+Source Network Address:
+Event data:
+- User: B4925D1E-D4A4-4\WDAGUtilityAccount
+- SessionID: 1
+What the visualisation "Remote Desktop" makes of it:
+- Step: Signed in

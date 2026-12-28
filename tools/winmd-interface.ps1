@@ -14,15 +14,25 @@
     (%USERPROFILE%\.nuget\packages\microsoft.windowsappsdk.winui\<version>\metadata).
     Needs PowerShell 7 (System.Reflection.Metadata).
 
+    The language model of AI insights (ui/src/ai.rs) is in the Microsoft.WindowsAppSDK.AI
+    package's metadata: pass that winmd with -Winmd. Its test runs this with -Parameters.
+
 .EXAMPLE
     .\tools\winmd-interface.ps1 IAutomationPropertiesStatics, IAutomationPeer
+
+.EXAMPLE
+    .\tools\winmd-interface.ps1 ILanguageModel2 -Parameters -Winmd "$env:USERPROFILE\.nuget\packages\microsoft.windowsappsdk.ai\2.7.2\metadata\Microsoft.Windows.AI.Text.winmd"
 #>
 param(
     [Parameter(Mandatory)][string[]]$Names,
-    [string]$Winmd
+    [string]$Winmd,
+    # Lists each method's parameters too, which tells overloads apart.
+    [switch]$Parameters
 )
 
 $ErrorActionPreference = 'Stop'
+# (pwsh -File passes a list as one string.)
+$Names = $Names -split ','
 if (-not $Winmd) {
     $root = Join-Path $env:USERPROFILE '.nuget\packages\microsoft.windowsappsdk.winui'
     $Winmd = Get-ChildItem $root -Directory | Sort-Object { [version]($_.Name -replace '[^0-9.].*$', '') } -Descending |
@@ -52,7 +62,15 @@ try {
         "$($md.GetString($type.Namespace)).$name  $guid"
         $slot = 6
         foreach ($mh in $type.GetMethods()) {
-            "   [$slot] $($md.GetString($md.GetMethodDefinition($mh).Name))"
+            $method = $md.GetMethodDefinition($mh)
+            $line = "   [$slot] $($md.GetString($method.Name))"
+            if ($Parameters) {
+                # (The return value is a parameter without a name.)
+                $named = @($method.GetParameters() | ForEach-Object { $md.GetString($md.GetParameter($_).Name) } | Where-Object { $_ })
+                $named = @($named | Where-Object { $_ -notin 'result', 'operation' })
+                $line += "($($named -join ', '))"
+            }
+            $line
             $slot++
         }
     }

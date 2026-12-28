@@ -1,0 +1,42 @@
+kind: event
+group: obscure
+source: core/tests/samples/laps.evtx, record 3 (Microsoft-Windows-LAPS 10022)
+
+Log: Microsoft-Windows-LAPS/Operational
+Source: Microsoft-Windows-LAPS
+Event ID: 10022
+Level: Information
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 2:08:38 AM
+Message:
+The current LAPS policy is configured as follows:
+Policy source: CSP
+Backup directory: Azure AD
+Local administrator account name: SampleAdmin
+Password age in days: 30
+Password complexity: 4
+Password length: 14
+Post authentication grace period (hours): 24
+Post authentication actions: 0x3
+Automatic account management enabled: 0
+Automatic account management: Target:
+Automatic account management: Name or name prefix:
+Automatic account management: Account enabled: 0
+Automatic account management: Randomize name: 0
+See https://go.microsoft.com/fwlink/?linkid=2220550 for more information.
+Event data:
+- PolicySource: CSP
+- BackupDirectory: Azure AD
+- AdminAccountName: SampleAdmin
+- PasswordAgeDays: 30
+- PasswordComplexity: 4
+- PasswordLength: 14
+- PostAuthResetDelay: 24
+- PostAuthActions: 0x3
+- AutomaticAccountManagementEnabled: 0
+- AutomaticAccountManagementEnableAccount: 0
+- AutomaticAccountManagementRandomizeName: 0
+What the visualisation "Windows LAPS" makes of it:
+- Saved to: Microsoft Entra ID
+- Result: Policy read

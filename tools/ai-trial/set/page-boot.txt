@@ -1,0 +1,40 @@
+kind: page
+group: page
+source: ui/src/visuals/boot.xml over core/tests/samples/boot.evtx
+
+Page: Start-up and shutdown
+Log: boot.evtx
+Time range: Any time
+Events read: 12
+Start-ups: 4
+Shutdowns: 3
+Things that slowed them: 5
+Chart "How long each start-up took". Its tallest bars:
+- 7/12/2026 11:11:31 PM: 44256.0 ms (warning)
+- 7/12/2026 11:13:25 PM: 21648.0 ms (warning)
+- 7/12/2026 11:15:26 PM: 21480.0 ms (warning)
+- 7/12/2026 11:17:26 PM: 21938.0 ms (warning)
+Chart "How long each shutdown took". Its tallest bars:
+- 7/12/2026 11:13:25 PM: 162233558.0 ms (critical problem)
+- 7/12/2026 11:15:26 PM: 3964.0 ms (warning)
+- 7/12/2026 11:17:26 PM: 4157.0 ms (warning)
+
+Section: Start-ups
+Table:
+- (warning) When: 7/12/2026 11:17:26.647 PM; Windows rated it: Warning; Until ready for use: 21938.0 ms; Until the desktop: 11738.0 ms; Settling down after: 10200.0 ms
+- (warning) When: 7/12/2026 11:15:26.831 PM; Windows rated it: Warning; Until ready for use: 21480.0 ms; Until the desktop: 11280.0 ms; Settling down after: 10200.0 ms
+- (warning) When: 7/12/2026 11:13:25.764 PM; Windows rated it: Warning; Until ready for use: 21648.0 ms; Until the desktop: 11348.0 ms; Settling down after: 10300.0 ms
+- (warning) When: 7/12/2026 11:11:31.872 PM; Windows rated it: Warning; Until ready for use: 44256.0 ms; Until the desktop: 32056.0 ms; Settling down after: 12200.0 ms
+
+Section: What slowed start-ups and shutdowns down
+Table:
+- (problem) What: SMSSInit; Times: 1; Time it cost: 16607.0 ms; Worst: 16607.0 ms; Last: 7/12/2026 11:11:31.872 PM
+  - (problem) 7/12/2026 11:11:31.872 PM; Slowed start-up down; 16607.0 ms; 26607.0 ms
+- (warning) What: powershell.exe; Times: 1; Time it cost: 4711.0 ms; Worst: 4711.0 ms; Last: 7/12/2026 11:11:31.872 PM
+  - (warning) 7/12/2026 11:11:31.872 PM; App was slow to start; 4711.0 ms; 9711.0 ms
+- (warning) What: svchost.exe; Times: 1; Time it cost: 743.0 ms; Worst: 743.0 ms; Last: 7/12/2026 11:11:31.872 PM
+  - (warning) 7/12/2026 11:11:31.872 PM; App was slow to start; 743.0 ms; 3243.0 ms
+- (warning) What: explorer.exe; Times: 1; Time it cost: 186.0 ms; Worst: 186.0 ms; Last: 7/12/2026 11:11:31.872 PM
+  - (warning) 7/12/2026 11:11:31.872 PM; App was slow to start; 186.0 ms; 2686.0 ms
+- (warning) What: spoolsv.exe; Times: 1; Time it cost: 126.0 ms; Worst: 126.0 ms; Last: 7/12/2026 11:11:31.872 PM
+  - (warning) 7/12/2026 11:11:31.872 PM; App was slow to start; 126.0 ms; 2626.0 ms

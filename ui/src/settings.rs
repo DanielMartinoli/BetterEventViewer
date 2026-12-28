@@ -66,6 +66,8 @@ pub mod key {
     pub const SEARCH_WHOLE_WORD: &str = "SearchWholeWord";
     /// The tab of the event details that was open last (0 General, 1 Details, 2 XML).
     pub const DETAILS_TAB: &str = "DetailsTab";
+    /// Whether AI insights (Summarise, Explain) are offered where Windows has the model.
+    pub const AI_INSIGHTS: &str = "AiInsights";
 }
 
 /// The settings file: `settings.ini` in the app's data folder, or `settings-<name>.ini` when

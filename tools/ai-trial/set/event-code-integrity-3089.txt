@@ -1,0 +1,36 @@
+kind: event
+group: obscure
+source: core/tests/samples/code-integrity.evtx, record 52 (Microsoft-Windows-CodeIntegrity 3089)
+
+Log: Microsoft-Windows-CodeIntegrity/Operational
+Source: Microsoft-Windows-CodeIntegrity
+Event ID: 3089
+Level: Information
+Task category: (1)
+Opcode: (130)
+Logged: 10/12/2026 10:55:16 PM
+Message:
+Signature information for another event. Match using the Correlation Id.
+Event data:
+- TotalSignatureCount: 1
+- Signature: 0
+- CacheState: 0
+- Hash Size: 32
+- Hash: 0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20
+- PageHash: false
+- SignatureType: 1
+- ValidatedSigningLevel: 4
+- VerificationError: 0
+- Flags: 0
+- PolicyBits: 0
+- NotValidBefore: 2026-01-01T00:00:00.0000000Z
+- NotValidAfter: 2027-01-01T00:00:00.0000000Z
+- PublisherNameLength: 17
+- PublisherName: Example Tools Ltd
+- IssuerNameLength: 18
+- IssuerName: Example Issuing CA
+- PublisherTBSHashSize: 0
+- IssuerTBSHashSize: 0
+- OPUSInfoLength: 0
+- EKUsSize: 0
+- KnownRoot: 0

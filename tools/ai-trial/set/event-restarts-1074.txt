@@ -1,0 +1,26 @@
+kind: event
+group: well-known
+source: core/tests/samples/restarts.evtx, record 455 (User32 1074)
+
+Log: System
+Source: User32
+Event ID: 1074
+Level: Information
+Task category: None
+Opcode: Info
+Keywords: Classic
+Logged: 14/12/2026 1:20:09 AM
+Message:
+The process C:\WINDOWS\system32\shutdown.exe (B4925D1E-D4A4-4) has initiated the restart of computer B4925D1E-D4A4-4 on behalf of user B4925D1E-D4A4-4\WDAGUtilityAccount for the following reason: Application: Installation (Planned)
+Reason Code: 0x80040002
+Shut-down Type: restart
+Comment:
+Event data:
+- param1: C:\WINDOWS\system32\shutdown.exe (B4925D1E-D4A4-4)
+- param2: B4925D1E-D4A4-4
+- param3: Application: Installation (Planned)
+- param4: 0x80040002
+- param5: restart
+- param7: B4925D1E-D4A4-4\WDAGUtilityAccount
+What the visualisation "Restarts" makes of it:
+- Step: Shutdown asked for

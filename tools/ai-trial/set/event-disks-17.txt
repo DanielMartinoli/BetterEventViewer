@@ -1,0 +1,31 @@
+kind: event
+group: obscure
+source: core/tests/samples/disks.evtx, record 414 (Microsoft-Windows-WHEA-Logger 17)
+
+Log: System
+Source: Microsoft-Windows-WHEA-Logger
+Event ID: 17
+Level: Warning
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 12:56:57 AM
+Message:
+A corrected hardware error has occurred.
+Component: %5
+Error Source: %1
+Bus:Device:Function: %9:%10:%11
+Vendor ID:Device ID: %15:%16
+Class Code: %17
+The details view of this entry contains further information.
+Event data:
+- %1: 
+- %14: 
+- %23: 
+- %24: 
+- %31: 肆
+- %32: ꄐ
+- %33: Ѐ
+What the visualisation "Disks and hardware" makes of it:
+- Device: Hardware
+- Detail: PCI Express device
+- Step: Corrected hardware error

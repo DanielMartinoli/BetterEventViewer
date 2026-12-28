@@ -1,0 +1,38 @@
+kind: page
+group: page
+source: ui/src/visuals/app-crashes.xml over core/tests/samples/app-crashes.evtx
+
+Page: App crashes
+Log: app-crashes.evtx
+Time range: Any time
+Events read: 8
+Crashes: 4
+Stopped responding: 1
+Apps: 4
+Modules crashed in: 2
+Chart "Crashes over time": 5 in all, counted over time. Its tallest bars:
+- 15/12/2026 1:32:00 PM to 15/12/2026 1:33:00 PM: 5 (problem)
+
+Section: Apps
+Table:
+- (problem) App: SampleTool.exe; Times: 2; Version: 0.0.0.0; Module: KERNELBASE.dll; Exception: 0xE0434352; .NET exception: System.InvalidOperationException; Last: 15/12/2026 1:32:28.250 PM
+  - (problem) 15/12/2026 1:32:28.250 PM; Crashed; 0.0.0.0; KERNELBASE.dll; 0xE0434352; C:\Sample\SampleTool.exe
+  - (problem) 15/12/2026 1:32:27.989 PM; Unhandled .NET exception; System.InvalidOperationException
+  - (problem) 15/12/2026 1:32:20.348 PM; Crashed; 0.0.0.0; KERNELBASE.dll; 0xE0434352; C:\Sample\SampleTool.exe
+  (1 more rows not shown)
+- (problem) App: SampleViewer.exe; Times: 1; Version: 2.1.0.0; Last: 15/12/2026 1:32:54.301 PM
+  - (problem) 15/12/2026 1:32:54.301 PM; Stopped responding; 2.1.0.0; Cross-thread; C:\Program Files\Sample\SampleViewer.exe
+- (problem) App: rundll32.exe_kernel32.dll; Times: 1; Version: 10.0.29716.1001; Module: KERNELBASE.dll; Exception: Breakpoint (0x80000003); Last: 15/12/2026 1:32:45.757 PM
+  - (problem) 15/12/2026 1:32:45.757 PM; Crashed; 10.0.29716.1001; KERNELBASE.dll; Breakpoint (0x80000003); C:\WINDOWS\system32\rundll32.exe
+- (problem) App: powershell.exe; Times: 1; Version: 10.0.29716.1001; Module: unknown; Exception: 0x80131623; Last: 15/12/2026 1:32:38.284 PM
+  - (problem) 15/12/2026 1:32:38.284 PM; Crashed; 10.0.29716.1001; unknown; 0x80131623; C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+  - (problem) 15/12/2026 1:32:38.151 PM; Ended itself; The sample stopped on purpose.
+
+Section: Modules
+Table:
+- (problem) Module: KERNELBASE.dll; Apps: 2; Crashes: 3; Version: 10.0.29716.1013; Last: 15/12/2026 1:32:45.757 PM
+  - (problem) 15/12/2026 1:32:45.757 PM; rundll32.exe_kernel32.dll; 10.0.29716.1001; Breakpoint (0x80000003); 0000000000118e42
+  - (problem) 15/12/2026 1:32:28.250 PM; SampleTool.exe; 0.0.0.0; 0xE0434352; 00000000000d54db
+  - (problem) 15/12/2026 1:32:20.348 PM; SampleTool.exe; 0.0.0.0; 0xE0434352; 00000000000d54db
+- (problem) Module: unknown; Apps: 1; Crashes: 1; Version: 0.0.0.0; Last: 15/12/2026 1:32:38.284 PM
+  - (problem) 15/12/2026 1:32:38.284 PM; powershell.exe; 10.0.29716.1001; 0x80131623; 00007ffd2125069f

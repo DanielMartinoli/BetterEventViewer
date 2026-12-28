@@ -1,0 +1,41 @@
+kind: page
+group: page
+source: ui/src/visuals/remote-connections.xml over core/tests/samples/remote-connections.evtx
+
+Page: Remote Desktop connections
+Log: remote-connections.evtx
+Time range: Any time
+Events read: 7
+Connections: 7
+Addresses: 4
+Accounts: 4
+Chart "Connections over time": 7 in all, counted over time. Its tallest bars:
+- 17/12/2026 8:41:00 PM to 17/12/2026 8:42:00 PM: 7
+
+Section: Addresses
+Table:
+- Address: 192.0.2.15; Connections: 2; Accounts: 1; Last account: avery; Last connection: 17/12/2026 8:41:32.577 PM
+  - 17/12/2026 8:41:32.577 PM; avery; SAMPLE
+  - 17/12/2026 8:41:30.091 PM; avery; SAMPLE
+- Address: 203.0.113.99; Connections: 3; Accounts: 1; Last account: administrator; Last connection: 17/12/2026 8:41:32.165 PM
+  - 17/12/2026 8:41:32.165 PM; administrator; SAMPLE
+  - 17/12/2026 8:41:31.752 PM; administrator; SAMPLE
+  - 17/12/2026 8:41:31.335 PM; administrator; SAMPLE
+- Address: 192.0.2.40; Connections: 1; Accounts: 1; Last account: jordan; Last connection: 17/12/2026 8:41:30.918 PM
+  - 17/12/2026 8:41:30.918 PM; jordan; SAMPLE
+- Address: 198.51.100.7; Connections: 1; Accounts: 1; Last account: sam.admin; Last connection: 17/12/2026 8:41:30.503 PM
+  - 17/12/2026 8:41:30.503 PM; sam.admin; SAMPLE
+
+Section: Accounts
+Table:
+- Account: avery; Connections: 2; Addresses: 1; Last address: 192.0.2.15; Last connection: 17/12/2026 8:41:32.577 PM
+  - 17/12/2026 8:41:32.577 PM; 192.0.2.15; SAMPLE
+  - 17/12/2026 8:41:30.091 PM; 192.0.2.15; SAMPLE
+- Account: administrator; Connections: 3; Addresses: 1; Last address: 203.0.113.99; Last connection: 17/12/2026 8:41:32.165 PM
+  - 17/12/2026 8:41:32.165 PM; 203.0.113.99; SAMPLE
+  - 17/12/2026 8:41:31.752 PM; 203.0.113.99; SAMPLE
+  - 17/12/2026 8:41:31.335 PM; 203.0.113.99; SAMPLE
+- Account: jordan; Connections: 1; Addresses: 1; Last address: 192.0.2.40; Last connection: 17/12/2026 8:41:30.918 PM
+  - 17/12/2026 8:41:30.918 PM; 192.0.2.40; SAMPLE
+- Account: sam.admin; Connections: 1; Addresses: 1; Last address: 198.51.100.7; Last connection: 17/12/2026 8:41:30.503 PM
+  - 17/12/2026 8:41:30.503 PM; 198.51.100.7; SAMPLE

@@ -1,0 +1,46 @@
+kind: page
+group: page
+source: ui/src/visuals/remote-desktop.xml over core/tests/samples/remote-desktop.evtx
+
+Page: Remote Desktop
+Log: remote-desktop.evtx
+Time range: Any time
+Events read: 18
+Sessions: 4
+From another PC: 3
+Accounts: 4
+Addresses: 3
+Timeline, from 14/12/2026 12:56:24 AM to 14/12/2026 12:57:43 AM:
+- B4925D1E-D4A4-4\WDAGUtilityAccount: 1
+- SAMPLE\avery: 1
+- SAMPLE\sam.admin: 1, of which 1 marked warning
+- SAMPLE\jordan: 1
+
+Section: Sessions
+Table:
+- (warning) Signed in: 14/12/2026 12:57:39.194 AM; Account: SAMPLE\sam.admin; From: 198.51.100.7; Session: 4
+  - 14/12/2026 12:57:39.611 AM; Desktop started; 198.51.100.7
+  - 14/12/2026 12:57:44.180 AM; Disconnected; 198.51.100.7
+  - 14/12/2026 12:57:44.595 AM; Disconnect reason; Idle too long
+- Signed in: 14/12/2026 12:57:41.274 AM; Account: SAMPLE\jordan; From: 192.0.2.40; Length: 1666.0 ms; Signed out: 14/12/2026 12:57:42.940 AM; Session: 5
+  - 14/12/2026 12:57:41.693 AM; Desktop started; 192.0.2.40
+  - 14/12/2026 12:57:42.111 AM; Disconnected by another session; 4
+  - 14/12/2026 12:57:42.531 AM; Disconnect reason; By a program or an administrator
+- Signed in: 14/12/2026 12:57:38.357 AM; Account: SAMPLE\avery; From: 192.0.2.15; Length: 4995.0 ms; Signed out: 14/12/2026 12:57:43.352 AM; Session: 3
+  - 14/12/2026 12:57:38.763 AM; Desktop started; 192.0.2.15
+  - 14/12/2026 12:57:40.023 AM; Disconnected; 192.0.2.15
+  - 14/12/2026 12:57:40.436 AM; Disconnect reason; By the user
+  (1 more rows not shown)
+- Signed in: 14/12/2026 12:56:24.186 AM; Account: B4925D1E-D4A4-4\WDAGUtilityAccount; Session: 1
+  - 14/12/2026 12:56:24.382 AM; Desktop started
+
+Section: Accounts
+Table:
+- (warning) Account: SAMPLE\sam.admin; Sessions: 1; Addresses: 1; Last from: 198.51.100.7; Last: 14/12/2026 12:57:39.194 AM
+  - (warning) 14/12/2026 12:57:39.194 AM; 198.51.100.7
+- Account: SAMPLE\jordan; Sessions: 1; Addresses: 1; Last from: 192.0.2.40; Total time: 1666.0 ms; Last: 14/12/2026 12:57:41.274 AM
+  - 14/12/2026 12:57:41.274 AM; 192.0.2.40; 1666.0 ms
+- Account: SAMPLE\avery; Sessions: 1; Addresses: 1; Last from: 192.0.2.15; Total time: 4995.0 ms; Last: 14/12/2026 12:57:38.357 AM
+  - 14/12/2026 12:57:38.357 AM; 192.0.2.15; 4995.0 ms
+- Account: B4925D1E-D4A4-4\WDAGUtilityAccount; Sessions: 1; Addresses: 0; Last: 14/12/2026 12:56:24.186 AM
+  - 14/12/2026 12:56:24.186 AM

@@ -42,6 +42,9 @@ pub struct RowModel {
 pub struct TableModel {
     /// The headings of the table's own columns.
     pub columns: Vec<String>,
+    /// The headings of the columns of the rows inside, level by level (the rows a row opens
+    /// to, then the rows those open to). A heading the definition doesn't give is empty.
+    pub inner: Vec<Vec<String>>,
     pub rows: Vec<RowModel>,
     /// Whether rows were left out because the table hit `MAX_ROWS`.
     pub truncated: bool,
@@ -115,11 +118,11 @@ pub fn build_with(def: &Definition, events: &[Event], capped: bool, ctx: &Contex
                 let top: Vec<usize> = (0..rows.len(&t.of)).filter(|&i| rows.passes(&t.of, i, &t.filter)).collect();
                 let mut budget = MAX_ROWS;
                 let made = level_rows(&rows, &t.of, &top, &t.level, &mut budget);
-                Item::Table(TableModel {
-                    columns: t.level.columns.iter().map(|c| c.label.as_ref().map(|l| l.text(translate)).unwrap_or_default()).collect(),
-                    rows: made,
-                    truncated: budget == 0,
-                })
+                let headings = |level: &Level| -> Vec<String> {
+                    level.columns.iter().map(|c| c.label.as_ref().map(|l| l.text(translate)).unwrap_or_default()).collect()
+                };
+                let inner = std::iter::successors(t.level.row.as_deref(), |l| l.row.as_deref()).map(headings).collect();
+                Item::Table(TableModel { columns: headings(&t.level), inner, rows: made, truncated: budget == 0 })
             }
         })
         .collect();

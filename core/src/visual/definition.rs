@@ -607,6 +607,9 @@ pub enum Show {
 #[derive(Debug, Clone)]
 pub struct Definition {
     pub name: Label,
+    /// `about`: what the log records and what is worth noticing in it, in a sentence or two.
+    /// Not shown: it is given to Windows' language model with the page (see `digest`).
+    pub about: Option<Label>,
     /// Log names; one may end in `*`.
     pub applies: Vec<String>,
     pub events: Events,
@@ -683,6 +686,7 @@ impl Definition {
         }
         let mut out = Vec::new();
         add(&mut out, Some(&self.name));
+        add(&mut out, self.about.as_ref());
         for f in &self.fields {
             f.values.iter().chain(&f.otherwise).for_each(|v| add(&mut out, v.text.as_ref()));
         }
@@ -788,6 +792,11 @@ impl Reader<'_> {
         self.check(root, &["AppliesTo", "Events", "Field", "Spans", "Groups", "Page"])?;
         let mut def = Definition {
             name: Label::read(self.required(root, "name")?),
+            about: match root.attr("about").map(str::trim) {
+                None => None,
+                Some("") => return self.err(root, "about=\"\" is empty: leave it out, or say what the log is for"),
+                Some(a) => Some(Label::read(a)),
+            },
             applies: Vec::new(),
             events: Events {
                 ids: IdSet::default(),
@@ -1284,7 +1293,7 @@ impl Reader<'_> {
 /// Every element of the format with its attributes. The reader checks attributes against it,
 /// and a test checks that the reference page (`docs/VISUALISATIONS.md`) lists them all.
 pub const VOCABULARY: &[(&str, &[&str])] = &[
-    ("Visualisation", &["name"]),
+    ("Visualisation", &["name", "about"]),
     ("AppliesTo", &["channel"]),
     ("Events", &["ids", "providers", "levels", "last", "max", "tone"]),
     ("From", &["provider", "ids"]),

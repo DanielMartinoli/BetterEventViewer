@@ -1,0 +1,32 @@
+kind: page
+group: page
+source: ui/src/visuals/bitlocker.xml over core/tests/samples/bitlocker.evtx
+
+Page: BitLocker
+Log: bitlocker.evtx
+Time range: Any time
+Events read: 13
+Drives: 2
+Suspended: 1 (warning)
+Recovery keys saved: 2
+Failures: 2 (problem)
+Chart "Activity over time": 13 in all, counted over time. Its tallest bars:
+- 14/12/2026 1:31:00 AM to 14/12/2026 1:32:00 AM: 13 (problem)
+
+Section: Drives
+Table:
+- (problem) Drive: D:; Last: Recovery key not saved to Microsoft Entra ID; Encryption: XTS-AES 128; Recovery key: Recovery key not saved to Microsoft Entra ID; Problems: 1; When: 14/12/2026 1:31:18.859 AM
+  - (problem) 14/12/2026 1:31:18.859 AM; Recovery key not saved to Microsoft Entra ID; The server name or address could not be resolved (0x80072EE7)
+  - 14/12/2026 1:31:18.538 AM; Encryption started; XTS-AES 128
+  - 14/12/2026 1:31:18.238 AM; Key protector added; {1a2b3c4d-0000-4000-8000-00000000d001}
+- (warning) Drive: C:; Last: Resumed; Encryption: XTS-AES 128; Recovery key: Recovery key saved to Microsoft Entra ID; Problems: 1; When: 14/12/2026 1:31:19.480 AM
+  - (good) 14/12/2026 1:31:19.480 AM; Resumed
+  - (warning) 14/12/2026 1:31:19.161 AM; Suspended
+  - (good) 14/12/2026 1:31:17.917 AM; Recovery key saved to Microsoft Entra ID; {1a2b3c4d-0000-4000-8000-00000000c001}
+  (4 more rows not shown)
+
+Section: Automatic encryption and key rotation
+Table:
+- (problem) When: 14/12/2026 1:31:16.299 AM; What: Automatic encryption failed; Why: Windows Recovery Environment not set up; Error: This PC cannot support device encryption because WinRE is not properly configured. (0x803100C7)
+- (good) When: 14/12/2026 1:31:20.100 AM; What: Recovery password rotated
+- When: 14/12/2026 1:31:19.783 AM; What: Recovery password rotation started

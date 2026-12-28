@@ -1,0 +1,34 @@
+kind: page
+group: page
+source: ui/src/visuals/group-policy.xml over core/tests/samples/group-policy.evtx
+
+Page: Group Policy
+Log: group-policy.evtx
+Time range: Any time
+Events read: 40
+Times applied: 12
+Failed: 1 (problem)
+Timeline, from 7/12/2026 11:09:57 PM to 7/12/2026 11:15:54 PM:
+- Computer policy: 7, of which 1 marked problem, 6 marked good
+- User policy: 5, of which 5 marked good
+Table:
+- (problem) Started: 7/12/2026 11:11:19.566 PM; Why: Asked for (gpupdate); For: WORKGROUP\10E04C35-377E-4$; Took: 8.8 ms; Ended: Done; Problem: An extension failed
+  - 7/12/2026 11:11:19.570 PM; Extension started; Registry
+  - (problem) 7/12/2026 11:11:19.572 PM; Extension failed; Registry; 0.0 ms; Unspecified error (0x80004005)
+- (good) Started: 7/12/2026 11:15:54.400 PM; Why: Sign-in; For: 7B43EDFF-D787-4\WDAGUtilityAccount; Took: 6.9 ms; Ended: Done
+- (good) Started: 7/12/2026 11:15:53.437 PM; Why: Computer start; For: WORKGROUP\7B43EDFF-D787-4$; Took: 10.2 ms; Ended: Done
+- (good) Started: 7/12/2026 11:13:54.582 PM; Why: Sign-in; For: 190922A1-951B-4\WDAGUtilityAccount; Took: 8.0 ms; Ended: Done
+- (good) Started: 7/12/2026 11:13:53.617 PM; Why: Computer start; For: WORKGROUP\190922A1-951B-4$; Took: 9.9 ms; Ended: Done
+- (good) Started: 7/12/2026 11:11:53.386 PM; Why: Sign-in; For: D9AA3CAA-32A6-4\WDAGUtilityAccount; Took: 8.9 ms; Ended: Done
+- (good) Started: 7/12/2026 11:11:52.416 PM; Why: Computer start; For: WORKGROUP\D9AA3CAA-32A6-4$; Took: 9.7 ms; Ended: Done
+- (good) Started: 7/12/2026 11:11:27.634 PM; Why: Asked for (gpupdate); For: WORKGROUP\10E04C35-377E-4$; Took: 11.4 ms; Ended: Done
+  - 7/12/2026 11:11:27.637 PM; Extension started; Registry
+  - 7/12/2026 11:11:27.641 PM; Extension finished; Registry; 15.0 ms
+  - (problem) 7/12/2026 11:11:27.645 PM; Error; The system cannot find the file specified. (0x2)
+- (good) Started: 7/12/2026 11:11:06.505 PM; Why: Asked for (gpupdate); For: 10E04C35-377E-4\WDAGUtilityAccount; Took: 7.2 ms; Ended: Done
+- (good) Started: 7/12/2026 11:11:06.482 PM; Why: Asked for (gpupdate); For: WORKGROUP\10E04C35-377E-4$; Took: 18.0 ms; Ended: Done
+  - 7/12/2026 11:11:06.491 PM; Extension started; Registry
+  - 7/12/2026 11:11:06.498 PM; Extension finished; Registry; 16.0 ms
+  - (problem) 7/12/2026 11:11:06.499 PM; Error; The system cannot find the file specified. (0x2)
+- (good) Started: 7/12/2026 11:09:59.274 PM; Why: Sign-in; For: 10E04C35-377E-4\WDAGUtilityAccount; Took: 9.2 ms; Ended: Done
+- (good) Started: 7/12/2026 11:09:57.766 PM; Why: Computer start; For: WORKGROUP\10E04C35-377E-4$; Took: 14.0 ms; Ended: Done

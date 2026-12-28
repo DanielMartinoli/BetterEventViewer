@@ -1,0 +1,27 @@
+kind: event
+group: well-known
+source: core/tests/samples/services.evtx, record 405 (Service Control Manager 7045)
+
+Log: System
+Source: Service Control Manager
+Event ID: 7045
+Level: Information
+Task category: None
+Opcode: Info
+Keywords: Classic
+Logged: 15/12/2026 5:43:27 PM
+Message:
+A service was installed in the system.
+Service Name:  Sample Missing
+Service File Name:  C:\Sample\missing.exe
+Service Type:  user mode service
+Service Start Type:  demand start
+Service Account:  LocalSystem
+Event data:
+- ServiceName: Sample Missing
+- ImagePath: C:\Sample\missing.exe
+- ServiceType: user mode service
+- StartType: demand start
+- AccountName: LocalSystem
+What the visualisation "Services" makes of it:
+- Step: Installed

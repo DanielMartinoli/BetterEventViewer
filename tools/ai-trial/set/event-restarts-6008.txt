@@ -1,0 +1,20 @@
+kind: event
+group: well-known
+source: core/tests/samples/restarts.evtx, record 561 (EventLog 6008)
+
+Log: System
+Source: EventLog
+Event ID: 6008
+Level: Error
+Task category: None
+Opcode: Info
+Keywords: Classic
+Logged: 14/12/2026 1:20:24 AM
+Message:
+The previous system shutdown at 1:19:15 AM on 12/14/2026 was unexpected.
+Event data:
+- %1: 1:19:15 AM
+- %2: 12/14/2026
+What the visualisation "Restarts" makes of it:
+- Started after: An unexpected shutdown
+- Step: When it stopped

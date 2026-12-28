@@ -1,0 +1,46 @@
+kind: page
+group: page
+source: ui/src/visuals/windows-update.xml over core/tests/samples/windows-update.evtx
+
+Page: Windows Update
+Log: windows-update.evtx
+Time range: Any time
+Events read: 17
+Installed: 1
+Failed installations: 2 (problem)
+Failed downloads: 1 (problem)
+Failed checks: 1 (problem)
+Chart "Installations": 4 in all, counted over time. Its tallest bars:
+- 10/12/2026 10:54:00 PM to 10/12/2026 10:55:00 PM: 3 (problem)
+- 10/12/2026 10:55:00 PM to 10/12/2026 10:56:00 PM: 1
+Table:
+- (problem) Update: Sample Driver Update (KB5000002); Installations: 2; Failed: 2; Last attempt: 10/12/2026 10:54:59.850 PM; Error: Fatal error during installation. (0x80070643)
+  - (problem) 10/12/2026 10:54:59.850 PM; Installation failed; 896.5 ms; Fatal error during installation. (0x80070643)
+  - (problem) 10/12/2026 10:54:58.322 PM; Installation failed; 913.8 ms; Fatal error during installation. (0x80070643)
+- Update: Sample Feature Update (KB5000003); Installations: 1; Failed: 0; Last attempt: 10/12/2026 10:55:03.410 PM
+  - 10/12/2026 10:55:03.410 PM; Installation started
+- (good) Update: Sample Security Update (KB5000001); Installations: 1; Failed: 0; Last attempt: 10/12/2026 10:54:55.777 PM
+  - (good) 10/12/2026 10:54:55.777 PM; Installed; 1408.8 ms
+
+Section: What went wrong
+Table:
+- (problem) Date and Time: 10/12/2026 10:55:02.285 PM; What happened: Check failed; Error: 0x8024402C
+- (problem) Date and Time: 10/12/2026 10:55:01.870 PM; What happened: Download failed; Update: Sample Feature Update (KB5000003); Error: 0x80246007
+- (problem) Date and Time: 10/12/2026 10:55:00.746 PM; What happened: Installation failed; Update: Sample Driver Update (KB5000002); Error: Fatal error during installation. (0x80070643)
+- (problem) Date and Time: 10/12/2026 10:54:59.236 PM; What happened: Installation failed; Update: Sample Driver Update (KB5000002); Error: Fatal error during installation. (0x80070643)
+
+Section: Everything Windows Update did
+Table:
+- (problem) Date and Time: 10/12/2026 10:55:02.285 PM; What happened: Check failed; Error: 0x8024402C
+- (problem) Date and Time: 10/12/2026 10:55:01.870 PM; What happened: Download failed; Update: Sample Feature Update (KB5000003); Error: 0x80246007
+- (problem) Date and Time: 10/12/2026 10:55:00.746 PM; What happened: Installation failed; Update: Sample Driver Update (KB5000002); Error: Fatal error during installation. (0x80070643)
+- (problem) Date and Time: 10/12/2026 10:54:59.236 PM; What happened: Installation failed; Update: Sample Driver Update (KB5000002); Error: Fatal error during installation. (0x80070643)
+- Date and Time: 10/12/2026 10:55:03.410 PM; What happened: Installation started; Update: Sample Feature Update (KB5000003)
+- Date and Time: 10/12/2026 10:55:03.197 PM; What happened: Downloaded; Update: Sample Feature Update (KB5000003)
+- Date and Time: 10/12/2026 10:55:02.696 PM; What happened: Download started; Update: Sample Feature Update (KB5000003)
+- Date and Time: 10/12/2026 10:55:01.371 PM; What happened: Download started; Update: Sample Feature Update (KB5000003)
+- Date and Time: 10/12/2026 10:54:59.850 PM; What happened: Installation started; Update: Sample Driver Update (KB5000002)
+- Date and Time: 10/12/2026 10:54:58.322 PM; What happened: Installation started; Update: Sample Driver Update (KB5000002)
+- Date and Time: 10/12/2026 10:54:58.106 PM; What happened: Downloaded; Update: Sample Driver Update (KB5000002)
+- Date and Time: 10/12/2026 10:54:57.704 PM; What happened: Download started; Update: Sample Driver Update (KB5000002)
+(5 more rows not shown)

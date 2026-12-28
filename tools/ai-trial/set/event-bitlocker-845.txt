@@ -1,0 +1,23 @@
+kind: event
+group: obscure
+source: core/tests/samples/bitlocker.evtx, record 6 (Microsoft-Windows-BitLocker-API 845)
+
+Log: Microsoft-Windows-BitLocker/BitLocker Management
+Source: Microsoft-Windows-BitLocker-API
+Event ID: 845
+Level: Information
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 1:31:17 AM
+Message:
+BitLocker Drive Encryption recovery information for volume C: was backed up successfully to your Entra ID.
+Protector GUID: {1a2b3c4d-0000-4000-8000-00000000c001}.
+TraceId: {0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9}
+Event data:
+- VolumeMountPoint: C:
+- ProtectorGUID: {1a2b3c4d-0000-4000-8000-00000000c001}
+- TraceGUID: {0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9}
+- ProcessDetail: ProcessId: 4120, ProcessName: C:\Windows\System32\svchost.exe
+What the visualisation "BitLocker" makes of it:
+- Saved: Recovery key saved to Microsoft Entra ID
+- What: Recovery key saved to Microsoft Entra ID

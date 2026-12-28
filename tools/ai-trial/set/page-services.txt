@@ -1,0 +1,59 @@
+kind: page
+group: page
+source: ui/src/visuals/services.xml over core/tests/samples/services.evtx
+
+Page: Services
+Log: services.evtx
+Time range: Any time
+Events read: 22
+Services with problems: 8 (problem)
+Crashes: 3
+Failed to start: 5
+Services installed: 6
+Chart "Problems over time": 11 in all, counted over time. Its tallest bars:
+- 15/12/2026 5:43:00 PM to 15/12/2026 5:44:00 PM: 6 (problem)
+- 15/12/2026 5:44:00 PM to 15/12/2026 5:45:00 PM: 5 (problem)
+
+Section: Services
+Table:
+- (problem) Service: Sample Updater; Problems: 2; Last event: Couldn't recover from a crash; Error: The service cannot be started, either because it is disabled or because it has no enabled devices associated with it. (0x422); Start type: disabled; When: 15/12/2026 5:44:18.586 PM
+  - (problem) 15/12/2026 5:44:18.586 PM; Couldn't recover from a crash; The service cannot be started, either because it is disabled or because it has no enabled devices associated with it. (0x422); Restart the service
+  - (problem) 15/12/2026 5:44:13.570 PM; Crashed; 1; Restart the service
+  - 15/12/2026 5:44:10.309 PM; Start type changed; demand start; disabled
+  (1 more rows not shown)
+- (problem) Service: Sample Slow; Problems: 2; Last event: Start type changed; Start type: disabled; When: 15/12/2026 5:43:57.301 PM
+  - 15/12/2026 5:43:57.301 PM; Start type changed; demand start; disabled
+  - (problem) 15/12/2026 5:43:57.251 PM; Didn't respond in time
+  - (problem) 15/12/2026 5:43:57.251 PM; Failed to start
+  (1 more rows not shown)
+- (problem) Service: Sample Missing; Problems: 2; Last event: Start type changed; Start type: auto start; When: 15/12/2026 5:43:57.282 PM
+  - 15/12/2026 5:43:57.282 PM; Start type changed; demand start; auto start
+  - (problem) 15/12/2026 5:43:27.215 PM; Failed to start
+  - (problem) 15/12/2026 5:43:27.192 PM; Failed to start
+  (1 more rows not shown)
+- (problem) Service: Sample Sync; Problems: 1; Last event: Stopped with an error; Error: 42; Start type: demand start; When: 15/12/2026 5:44:08.759 PM
+  - (problem) 15/12/2026 5:44:08.759 PM; Stopped with an error; 42
+  - 15/12/2026 5:44:06.932 PM; Installed; demand start
+- (problem) Service: Sample Worker; Problems: 1; Last event: Stopped with an error; Error: Access is denied. (0x5); Start type: auto start; When: 15/12/2026 5:44:08.648 PM
+  - (problem) 15/12/2026 5:44:08.648 PM; Stopped with an error; Access is denied. (0x5)
+  - 15/12/2026 5:43:27.160 PM; Installed; auto start
+- (problem) Service: Windows Installer; Problems: 1; Last event: Crashed; When: 15/12/2026 5:44:04.744 PM
+  - (problem) 15/12/2026 5:44:04.744 PM; Crashed; 1; Restart the service
+- (problem) Service: Print Spooler; Problems: 1; Last event: Crashed; When: 15/12/2026 5:43:57.336 PM
+  - (problem) 15/12/2026 5:43:57.336 PM; Crashed; 1; Restart the service
+- (problem) Service: Sample Client; Problems: 1; Last event: A service it needs failed to start; Error: The system cannot find the file specified. (0x2); Start type: demand start; When: 15/12/2026 5:43:27.215 PM
+  - (problem) 15/12/2026 5:43:27.215 PM; A service it needs failed to start; The system cannot find the file specified. (0x2); Sample Missing
+  - 15/12/2026 5:43:27.128 PM; Installed; demand start
+- Service: Sample Indexer; Problems: 0; Last event: Start type changed; Start type: disabled; When: 15/12/2026 5:44:20.167 PM
+  - 15/12/2026 5:44:20.167 PM; Start type changed; auto start; disabled
+- Service: Sample Reporter; Problems: 0; Last event: Start type changed; Start type: auto start; When: 15/12/2026 5:44:20.166 PM
+  - 15/12/2026 5:44:20.166 PM; Start type changed; demand start; auto start
+
+Section: Installed services
+Table:
+- When: 15/12/2026 5:44:06.932 PM; Service: Sample Sync; Runs: C:\Sample\SampleWorker.exe specific; Start type: demand start; As: LocalSystem; Installed by: S-1-5-21-117078022-2534759041-130217358-504
+- When: 15/12/2026 5:44:06.932 PM; Service: Sample Updater; Runs: C:\Sample\SampleWorker.exe crash; Start type: demand start; As: LocalSystem; Installed by: S-1-5-21-117078022-2534759041-130217358-504
+- When: 15/12/2026 5:43:27.160 PM; Service: Sample Worker; Runs: C:\Sample\SampleWorker.exe error; Start type: auto start; As: NT AUTHORITY\LocalService; Installed by: S-1-5-21-117078022-2534759041-130217358-504
+- When: 15/12/2026 5:43:27.144 PM; Service: Sample Slow; Runs: C:\Windows\System32\cmd.exe /c ping -n 40 127.0.0.1; Start type: demand start; As: LocalSystem; Installed by: S-1-5-21-117078022-2534759041-130217358-504
+- When: 15/12/2026 5:43:27.128 PM; Service: Sample Client; Runs: C:\Sample\client.exe; Start type: demand start; As: LocalSystem; Installed by: S-1-5-21-117078022-2534759041-130217358-504
+- When: 15/12/2026 5:43:27.033 PM; Service: Sample Missing; Runs: C:\Sample\missing.exe; Start type: demand start; As: LocalSystem; Installed by: S-1-5-21-117078022-2534759041-130217358-504

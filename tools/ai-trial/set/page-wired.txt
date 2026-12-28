@@ -1,0 +1,25 @@
+kind: page
+group: page
+source: ui/src/visuals/wired.xml over core/tests/samples/wired.evtx
+
+Page: Wired network sign-ins
+Log: wired.evtx
+Time range: Any time
+Events read: 10
+Adapters: 1
+Sign-ins: 3
+Failed: 1 (problem)
+Cable unplugged: 1
+Chart "Sign-ins": 3 in all, counted over time. Its tallest bars:
+- 10/12/2026 10:54:00 PM to 10/12/2026 10:55:00 PM: 3 (problem)
+Table:
+- (problem) Adapter: Sample Ethernet Adapter; Sign-ins: 3; Failed: 1; Slowest: 1834.6 ms; Last attempt: 10/12/2026 10:54:50.467 PM
+  - (warning) 10/12/2026 10:54:50.467 PM; Sign-in started
+  - (problem) 10/12/2026 10:54:47.010 PM; Sign-in failed; 1834.6 ms; sample.alice@example.com; 02-00-00-00-00-AA; The network authentication server rejected the credentials.; 0x80420406
+  - (good) 10/12/2026 10:54:43.544 PM; Signed in; 934.9 ms; sample.alice@example.com; 02-00-00-00-00-AA; The operation was successful; 0x0
+
+Section: Cable
+Table:
+- Date and Time: 10/12/2026 10:54:46.800 PM; What happened: Cable connected; Adapter: Sample Ethernet Adapter
+- Date and Time: 10/12/2026 10:54:45.984 PM; What happened: Cable unplugged; Adapter: Sample Ethernet Adapter
+- Date and Time: 10/12/2026 10:54:43.337 PM; What happened: Cable connected; Adapter: Sample Ethernet Adapter

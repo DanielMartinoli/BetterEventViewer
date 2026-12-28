@@ -1,0 +1,24 @@
+kind: event
+group: ordinary
+source: core/tests/samples/app-crashes.evtx, record 53 (Application Hang 1002)
+
+Log: Application
+Source: Application Hang
+Event ID: 1002
+Level: Error
+Task category: Hanging Events
+Opcode: Info
+Logged: 15/12/2026 1:32:54 PM
+Message:
+The program SampleViewer.exe version 2.1.0.0 stopped interacting with Windows and was closed. To see if more information about the problem is available, check the problem history in the Security and Maintenance control panel.
+Event data:
+- AppName: SampleViewer.exe
+- AppVersion: 2.1.0.0
+- ProcessId: 0x10e1
+- StartTime: 0x1dd8c3be386a1fc
+- TerminationTime: 30
+- ExeFileName: C:\Program Files\Sample\SampleViewer.exe
+- ReportId: dc726d02-5fab-44b0-9570-5d755ea519cc
+- HangType: Cross-thread
+What the visualisation "App crashes" makes of it:
+- Step: Stopped responding

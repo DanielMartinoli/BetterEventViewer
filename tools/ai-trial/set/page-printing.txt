@@ -1,0 +1,41 @@
+kind: page
+group: page
+source: ui/src/visuals/printing.xml over core/tests/samples/printing.evtx
+
+Page: Printing
+Log: printing.evtx
+Time range: Any time
+Events read: 12
+Printers: 3
+Documents printed: 2
+Failures: 5 (problem)
+Drivers added: 1
+Chart "Printing over time": 12 in all, counted over time. Its tallest bars:
+- 14/12/2026 1:31:00 AM to 14/12/2026 1:32:00 AM: 1
+- 14/12/2026 1:32:00 AM to 14/12/2026 1:33:00 AM: 11 (problem)
+
+Section: Printers
+Table:
+- (problem) Printer: \\print01.sample.test\Floor 3 Colour; Failures: 2; People: 2; Last: Failed to print; When: 14/12/2026 1:32:11.758 AM
+  - (problem) 14/12/2026 1:32:11.758 AM; Failed to print; Invoice 2201.pdf; jordan; The RPC server is unavailable. (0x6BA)
+  - (problem) 14/12/2026 1:32:11.306 AM; Failed to print; Board pack.pdf; avery; The RPC server is unavailable. (0x6BA)
+- (problem) Printer: Reception Label Printer; Failures: 1; People: 0; Last: Couldn't be shared; When: 14/12/2026 1:32:12.164 AM
+  - (problem) 14/12/2026 1:32:12.164 AM; Couldn't be shared; You were not connected because a duplicate name exists on the network. If joining a domain, go to System in Control Panel to change the computer name and try a…
+- Printer: Sample Office Printer; Failures: 0; Pages: 4; People: 1; Last: Printer deleted; When: 14/12/2026 1:32:10.909 AM
+  - 14/12/2026 1:32:10.909 AM; Printer deleted
+  - 14/12/2026 1:32:10.610 AM; Document deleted; Draft letter.txt; avery
+  - 14/12/2026 1:32:10.280 AM; Printed; Visitor list.txt; avery; 1
+  (3 more rows not shown)
+
+Section: What failed
+Table:
+- (problem) When: 14/12/2026 1:32:12.998 AM; What: Plug-in couldn't load; Plug-in: C:\Program Files\Sample Print\SampleSpoolerPlugin.dll; Error: The specified module could not be found. (0x7E)
+- (problem) When: 14/12/2026 1:32:12.582 AM; What: Driver couldn't be installed; Driver: Sample Colour Laser PCL6; Error: The hash for the file is not present in the specified catalog file. The file is likely corrupt or the victim of tampering. (0x800F024B)
+- (problem) When: 14/12/2026 1:32:12.164 AM; What: Couldn't be shared; Printer: Reception Label Printer; Error: You were not connected because a duplicate name exists on the network. If joining a domain, go to System in Control Panel to change the computer name and try a…
+- (problem) When: 14/12/2026 1:32:11.758 AM; What: Failed to print; Printer: \\print01.sample.test\Floor 3 Colour; Document: Invoice 2201.pdf; Error: The RPC server is unavailable. (0x6BA)
+- (problem) When: 14/12/2026 1:32:11.306 AM; What: Failed to print; Printer: \\print01.sample.test\Floor 3 Colour; Document: Board pack.pdf; Error: The RPC server is unavailable. (0x6BA)
+
+Section: Documents printed
+Table:
+- When: 14/12/2026 1:32:10.280 AM; Document: Visitor list.txt; By: avery; Printer: Sample Office Printer; Pages: 1; Size: 190 bytes; From: \\SAMPLE-PC
+- When: 14/12/2026 1:32:09.938 AM; Document: Quarterly figures.txt; By: avery; Printer: Sample Office Printer; Pages: 3; Size: 738 bytes; From: \\SAMPLE-PC

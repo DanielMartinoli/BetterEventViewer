@@ -1155,3 +1155,38 @@ fn services() {
     assert_eq!(row(services, "Sample Reporter").cells[4].key(), "auto start");
     assert!(installed.rows.iter().any(|r| r.cells[1].key() == "Sample Updater" && r.cells[2].key().ends_with("SampleWorker.exe crash")));
 }
+
+/// About what Windows' language model can be given for a page, in characters: the model reads
+/// about 3,500 tokens, which its question and its answer share. The app asks the model how much
+/// fits (`GetUsablePromptLength`); this is the length the pages are held to here.
+const DIGEST_CHARS: usize = 6000;
+
+/// Every definition's page over its sample, written as text for the language model, fits the
+/// model whole (rows may be left out) and keeps every tile.
+#[test]
+fn every_page_as_text_fits_the_language_model() {
+    let resw = std::fs::read_to_string(repo().join("ui/Strings/en-US/Resources.resw")).unwrap();
+    let root = evtcore::xml::parse(resw.trim_start_matches('\u{FEFF}')).unwrap();
+    let app: std::collections::HashMap<String, String> =
+        root.children_named("data").filter_map(|d| Some((d.attr("name")?.to_string(), d.child("value")?.all_text()))).collect();
+    let translate = |k: &str| app.get(k).cloned().unwrap_or_else(|| format!("[{k}]"));
+    let cell = |c: &visual::Cell| c.text.clone().unwrap_or_else(|| c.key());
+    let words = visual::digest::Words { translate: &translate, cell: &cell, number: &|n| n.to_string(), time: &|t| t.to_string() };
+    let mut pages = 0;
+    for entry in std::fs::read_dir(repo().join("ui/src/visuals")).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_stem().unwrap().to_string_lossy().to_string();
+        if path.extension().is_none_or(|e| e != "xml") || !repo().join(format!("core/tests/samples/{name}.evtx")).exists() {
+            continue;
+        }
+        let m = model(&name);
+        let page = visual::digest::Page { model: &m, log: "Log", range: "Any time", search: None, about: None };
+        let d = visual::digest::page(&page, &words, DIGEST_CHARS);
+        assert!(d.whole, "{name}: the page doesn't fit in {DIGEST_CHARS} characters even with no rows");
+        for tile in m.items.iter().filter_map(|i| if let Item::Tiles(t) = i { Some(t) } else { None }).flatten() {
+            assert!(d.text.contains(&format!("{}: {}", tile.label, tile.value)), "{name}: the tile {} is in the text", tile.label);
+        }
+        pages += 1;
+    }
+    assert!(pages > 30, "every sample's page is written ({pages})");
+}

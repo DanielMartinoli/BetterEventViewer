@@ -1,0 +1,39 @@
+kind: event
+group: well-known
+source: core/tests/samples/app-crashes.evtx, record 41 (Application Error 1000)
+
+Log: Application
+Source: Application Error
+Event ID: 1000
+Level: Error
+Task category: Application Crashing Events
+Opcode: Info
+Logged: 15/12/2026 1:32:20 PM
+Message:
+Faulting application name: SampleTool.exe, version: 0.0.0.0, time stamp: 0x6b20a6b3
+Faulting module name: KERNELBASE.dll, version: 10.0.29716.1013, time stamp: 0xd9ac44e3
+Exception code: 0xe0434352
+Fault offset: 0x00000000000d54db
+Faulting process id: 0xAB8
+Faulting application start time: 0x1DD8C3C82042908
+Faulting application path: C:\Sample\SampleTool.exe
+Faulting module path: C:\WINDOWS\System32\KERNELBASE.dll
+Report Id: a7a0b2b3-59c1-4f2c-91a8-66d934c54e1f
+Faulting package full name:
+Faulting package-relative application ID:
+Event data:
+- AppName: SampleTool.exe
+- AppVersion: 0.0.0.0
+- AppTimeStamp: 6b20a6b3
+- ModuleName: KERNELBASE.dll
+- ModuleVersion: 10.0.29716.1013
+- ModuleTimeStamp: d9ac44e3
+- ExceptionCode: e0434352
+- FaultingOffset: 00000000000d54db
+- ProcessId: 0xab8
+- ProcessCreationTime: 0x1dd8c3c82042908
+- AppPath: C:\Sample\SampleTool.exe
+- ModulePath: C:\WINDOWS\System32\KERNELBASE.dll
+- IntegratorReportId: a7a0b2b3-59c1-4f2c-91a8-66d934c54e1f
+What the visualisation "App crashes" makes of it:
+- Step: Crashed

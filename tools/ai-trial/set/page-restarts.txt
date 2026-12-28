@@ -1,0 +1,30 @@
+kind: page
+group: page
+source: ui/src/visuals/restarts.xml over core/tests/samples/restarts.evtx
+
+Page: Restarts
+Log: restarts.evtx
+Time range: Any time
+Events read: 9
+Start-ups: 2
+After an unexpected shutdown: 1
+Bug checks: 1
+Shutdowns asked for: 2
+Chart "How long Windows ran". Its tallest bars:
+- 14/12/2026 1:20:15.632 AM: 38907.7 ms (critical problem)
+
+Section: Each time Windows ran
+Table:
+- (critical problem) Started: 14/12/2026 1:20:15.632 AM; Ran for: 38907.7 ms; Shut down: 14/12/2026 1:20:54.539 AM; Started after: A bug check; Bug check: 0x9F; Asked for by: C:\WINDOWS\system32\shutdown.exe; Reason: Operating System: Hot fix (Planned)
+  - (problem) 14/12/2026 1:20:24.925 AM; When it stopped
+  - (critical problem) 14/12/2026 1:20:26.733 AM; Didn't shut down cleanly before; 0x9F
+  - (problem) 14/12/2026 1:20:27.113 AM; Bug check; 0x9F; C:\Windows\MEMORY.DMP
+  (1 more rows not shown)
+- Started: 14/12/2026 1:20:56.636 AM
+
+Section: Reasons given
+Table:
+- Reason: Application: Installation (Planned); Times: 1; Asked for by: C:\WINDOWS\system32\shutdown.exe; Last: 14/12/2026 1:20:09.287 AM
+  - 14/12/2026 1:20:09.287 AM; C:\WINDOWS\system32\shutdown.exe; B4925D1E-D4A4-4\WDAGUtilityAccount; restart
+- Reason: Operating System: Hot fix (Planned); Times: 1; Asked for by: C:\WINDOWS\system32\shutdown.exe; Last: 14/12/2026 1:20:47.432 AM
+  - 14/12/2026 1:20:47.432 AM; C:\WINDOWS\system32\shutdown.exe; NT AUTHORITY\SYSTEM; restart; Sample: a planned restart

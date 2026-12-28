@@ -449,7 +449,7 @@ impl Renderer {
             return s.trim_end().to_string();
         }
         let values = self.user_values(event);
-        let mut s = crate::text::tf("message.notfound", &[("id", &event_id.to_string()), ("source", provider)]);
+        let mut s = no_description(provider, event_id);
         if !values.is_empty() {
             s.push_str("\r\n\r\n");
             s.push_str(crate::text::t("message.included"));
@@ -466,6 +466,12 @@ impl Renderer {
             Err(_) => Vec::new(),
         }
     }
+}
+
+/// What an event's message says when its publisher's own is unavailable (Event Viewer's words;
+/// the event's values follow it).
+pub fn no_description(provider: &str, event_id: u16) -> String {
+    crate::text::tf("message.notfound", &[("id", &event_id.to_string()), ("source", provider)])
 }
 
 /// The XML of an event handle.

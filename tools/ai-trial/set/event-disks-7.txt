@@ -1,0 +1,18 @@
+kind: event
+group: ordinary
+source: core/tests/samples/disks.evtx, record 407 (disk 7)
+
+Log: System
+Source: disk
+Event ID: 7
+Level: Error
+Task category: None
+Opcode: Info
+Keywords: Classic
+Logged: 14/12/2026 12:56:54 AM
+Message:
+The device, \Device\Harddisk1\DR1, has a bad block.
+Event data:
+- %1: \Device\Harddisk1\DR1
+What the visualisation "Disks and hardware" makes of it:
+- Step: Bad block

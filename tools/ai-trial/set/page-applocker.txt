@@ -1,0 +1,29 @@
+kind: page
+group: page
+source: ui/src/visuals/applocker.xml over core/tests/samples/applocker.evtx
+
+Page: AppLocker blocks
+Log: applocker.evtx
+Time range: Any time
+Events read: 8
+Files: 7
+Blocked: 5 (problem)
+Audited: 3
+Chart "Blocked and audited": 8 in all, counted over time. Its tallest bars:
+- 10/12/2026 10:55:00 PM to 10/12/2026 10:56:00 PM: 8 (problem)
+Table:
+- (problem) File or package: C:\Users\Sample\Downloads\game.exe; Blocked: 2; Events: 2; Accounts: 1; Last seen: 10/12/2026 10:55:08.006 PM
+  - (problem) 10/12/2026 10:55:08.006 PM; Blocked; EXE; -; S-1-5-21-1111111111-2222222222-3333333333-1001; -
+  - (problem) 10/12/2026 10:55:07.578 PM; Blocked; EXE; -; S-1-5-21-1111111111-2222222222-3333333333-1001; -
+- (problem) File or package: C:\Users\Sample\AppData\Local\Temp\helper.dll; Blocked: 1; Events: 1; Accounts: 1; Last seen: 10/12/2026 10:55:08.415 PM
+  - (problem) 10/12/2026 10:55:08.415 PM; Blocked; DLL; -; S-1-5-21-1111111111-2222222222-3333333333-1001; -
+- (problem) File or package: C:\Users\Sample\Desktop\install.ps1; Blocked: 1; Events: 1; Accounts: 1; Last seen: 10/12/2026 10:55:09.256 PM
+  - (problem) 10/12/2026 10:55:09.256 PM; Blocked; SCRIPT; -; S-1-5-21-1111111111-2222222222-3333333333-1001; -
+- (problem) File or package: Example.SampleApp_1.0.0.0_x64__abcdefghjkmnp; Blocked: 1; Events: 1; Accounts: 1; Last seen: 10/12/2026 10:55:10.110 PM
+  - (problem) 10/12/2026 10:55:10.110 PM; Blocked; APPX; -; S-1-5-21-1111111111-2222222222-3333333333-1001; CN=EXAMPLE PUBLISHER\EXAMPLE.SAMPLEAPP\APPX\1.0.0.0
+- (warning) File or package: C:\Tools\portable.exe; Blocked: 0; Events: 1; Accounts: 1; Last seen: 10/12/2026 10:55:08.840 PM
+  - (warning) 10/12/2026 10:55:08.840 PM; Audited: would be blocked; EXE; -; S-1-5-21-1111111111-2222222222-3333333333-1001; O=EXAMPLE CORP\SAMPLE TOOLS\PORTABLE.EXE\1.2.0.0
+- (warning) File or package: C:\Users\Sample\Downloads\setup.msi; Blocked: 0; Events: 1; Accounts: 1; Last seen: 10/12/2026 10:55:09.679 PM
+  - (warning) 10/12/2026 10:55:09.679 PM; Audited: would be blocked; MSI; -; S-1-5-21-1111111111-2222222222-3333333333-1001; -
+- (warning) File or package: Example.OtherApp_2.0.0.0_x64__abcdefghjkmnp; Blocked: 0; Events: 1; Accounts: 1; Last seen: 10/12/2026 10:55:10.522 PM
+  - (warning) 10/12/2026 10:55:10.522 PM; Audited: would be blocked; APPX; -; S-1-5-21-1111111111-2222222222-3333333333-1001; CN=EXAMPLE PUBLISHER\EXAMPLE.SAMPLEAPP\APPX\1.0.0.0

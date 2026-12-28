@@ -22,7 +22,7 @@
 
       1. Builds the release executable.
       2. Lays out each architecture's package: the app, its logos, and the Windows App SDK
-         runtime it uses (WinUI 3, Foundation, InteractiveExperiences, DWriteCore). The runtime
+         runtime it uses (WinUI 3, Foundation, InteractiveExperiences, DWriteCore, and AI for the on-device language model). The runtime
          is part of the package, so installing it needs nothing else.
       3. Writes the package manifest (with the runtime's activatable classes) and resources.pri
          (the logos, the manifest's texts, and the runtime's XAML resources).
@@ -117,12 +117,14 @@ if (-not [Environment]::Is64BitProcess -and [Environment]::Is64BitOperatingSyste
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # The Windows App SDK components the app uses, at the versions of Windows App SDK 2.7.2
-# (the Microsoft.WindowsAppSDK package's dependencies). AI, ML, Search and Widgets are not used.
+# (the Microsoft.WindowsAppSDK package's dependencies). The AI component is for the on-device
+# language model of AI insights (ui/src/ai.rs). ML, Search and Widgets are not used.
 $WindowsAppSdk = [ordered]@{
     'Microsoft.WindowsAppSDK.Foundation'             = '2.7.2'
     'Microsoft.WindowsAppSDK.WinUI'                  = '2.7.2'
     'Microsoft.WindowsAppSDK.InteractiveExperiences' = '2.7.2'
     'Microsoft.WindowsAppSDK.DWrite'                 = '2.7.2'
+    'Microsoft.WindowsAppSDK.AI'                     = '2.7.2'
 }
 # makeappx and makepri.
 $BuildTools = @{ Id = 'Microsoft.Windows.SDK.BuildTools'; Version = '10.0.28000.3231' }

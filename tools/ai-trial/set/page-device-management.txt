@@ -1,0 +1,65 @@
+kind: page
+group: page
+source: ui/src/visuals/device-management.xml over core/tests/samples/device-management.evtx
+
+Page: Device management
+Log: device-management.evtx
+Time range: Any time
+Events read: 60
+Policies: 4
+Policies with failures: 1 (problem)
+Apps: 5
+Apps with failures: 3 (problem)
+Failed commands: 2
+Chart "Changes over time": 60 in all, counted over time. Its tallest bars:
+- 14/12/2026 8:07:00 PM to 14/12/2026 8:08:00 PM: 23 (problem)
+- 14/12/2026 8:08:00 PM to 14/12/2026 8:09:00 PM: 13 (problem)
+- 14/12/2026 8:09:00 PM to 14/12/2026 8:10:00 PM: 10 (problem)
+- 14/12/2026 8:10:00 PM to 14/12/2026 8:11:00 PM: 12 (problem)
+- 14/12/2026 8:11:00 PM to 14/12/2026 8:12:00 PM: 2
+
+Section: Policies
+Table:
+- (problem) Policy: AllowCamera; Area: Camera; Value: 1; Last change: Couldn't be set; When: 14/12/2026 8:07:05.987 PM; Failures: 1; For: This device
+  - (problem) 14/12/2026 8:07:05.987 PM; Couldn't be set; 7; 0x86000011; 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+  - 14/12/2026 8:07:03.929 PM; Set; 1; 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+  - 14/12/2026 8:07:01.631 PM; Set; 0; 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+- Policy: AllowClipboardHistory; Area: Experience; Value: 0; Last change: Set; When: 14/12/2026 8:07:10.407 PM; Failures: 0; For: This device
+  - 14/12/2026 8:07:10.407 PM; Set; 0; 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+- Policy: AllowCortana; Area: Experience; Value: Not set; Last change: Removed; When: 14/12/2026 8:07:12.483 PM; Failures: 0; For: This device
+  - 14/12/2026 8:07:12.483 PM; Removed; 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+  - 14/12/2026 8:07:10.411 PM; Set; 0; 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+- Policy: ConfigureTimeZone; Area: TimeLanguageSettings; Value: Pacific Standard Time; Last change: Set; When: 14/12/2026 8:07:08.376 PM; Failures: 0; For: This device
+  - 14/12/2026 8:07:08.376 PM; Set; Pacific Standard Time; 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+
+Section: Apps
+Table:
+- (problem) App: {C3D4E5F6-0718-4293-A4B5-C6D7E8F90A1B}; Type: MSI; Last change: Download failed; When: 14/12/2026 8:10:00.728 PM; Failures: 10; For: This device
+  - (problem) 14/12/2026 8:10:00.728 PM; Download failed; Not found (404). (0x80190194)
+  - 14/12/2026 8:09:52.590 PM; Download started
+  - (problem) 14/12/2026 8:09:49.454 PM; Download failed; Not found (404). (0x80190194)
+  (18 more rows not shown)
+- (problem) App: {2B7C9D1E-3F4A-4B5C-8D6E-7F8091A2B3C4}; Type: MSI; Last change: Install failed; When: 14/12/2026 8:07:59.544 PM; Failures: 1; For: This device
+  - (problem) 14/12/2026 8:07:59.544 PM; Install failed; Fatal error during installation. (0x643); "C:\WINDOWS\system32\msiexec.exe" /l*v "C:\WINDOWS\system32\config\systemprofile\AppData\Local\mdm\{2B7C9D1E-3F4A-4B5C-8D6E-7F8091A2B3C4}.log" /qn /i "C:\Progr…; C:\WINDOWS\system32\config\systemprofile\AppData\Local\mdm\{2B7C9D1E-3F4A-4B5C-8D6E-7F8091A2B3C4}.log
+  - 14/12/2026 8:07:59.293 PM; Install started
+  - 14/12/2026 8:07:58.281 PM; Downloaded
+  (2 more rows not shown)
+- (problem) App: Sample.NotValid_8wekyb3d8bbwe; Type: MSIX; Last change: Command failed; When: 14/12/2026 8:07:14.674 PM; Failures: 1
+  - (problem) 14/12/2026 8:07:14.674 PM; Command failed; The parameter is incorrect. (0x80070057)
+- App: {D4E5F607-1829-43A4-B5C6-D7E8F90A1B2C}; Type: MSI; Last change: Uninstalled; When: 14/12/2026 8:11:20.300 PM; Failures: 0; For: This device
+  - 14/12/2026 8:11:20.300 PM; Uninstalled; OK
+  - 14/12/2026 8:11:19.902 PM; Uninstall started
+  - 14/12/2026 8:10:18.310 PM; Installed; OK
+  (4 more rows not shown)
+- App: {6A1F3C2E-1B4D-4E7A-9C0B-1D2E3F405161}; Type: MSI; Last change: Installed; When: 14/12/2026 8:07:40.391 PM; Failures: 0; For: This device
+  - 14/12/2026 8:07:40.391 PM; Installed; OK
+  - 14/12/2026 8:07:39.695 PM; Install started
+  - 14/12/2026 8:07:38.654 PM; Downloaded
+  (2 more rows not shown)
+
+Section: Failed commands
+Table:
+- (problem) Configuration service provider: EnterpriseModernAppManagement; Failures: 1; Last failure: 14/12/2026 8:07:14.674 PM
+  - (problem) 14/12/2026 8:07:14.674 PM; ./Device/Vendor/MSFT/EnterpriseModernAppManagement/AppInstallation/Sample.NotValid_8wekyb3d8bbwe/HostedInstall; The parameter is incorrect. (0x80070057); WMIBridge
+- (problem) Configuration service provider: Policy; Failures: 1; Last failure: 14/12/2026 8:07:05.988 PM
+  - (problem) 14/12/2026 8:07:05.988 PM; ./Device/Vendor/MSFT/Policy/Config/Camera/AllowCamera; 0x86000011; WMIBridge

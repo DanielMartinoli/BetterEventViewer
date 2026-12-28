@@ -1,0 +1,34 @@
+kind: event
+group: ordinary
+source: core/tests/samples/wlan.evtx, record 11 (Microsoft-Windows-WLAN-AutoConfig 8002)
+
+Log: Microsoft-Windows-WLAN-AutoConfig/Operational
+Source: Microsoft-Windows-WLAN-AutoConfig
+Event ID: 8002
+Level: Error
+Task category: AcmConnection
+Opcode: Failure
+Logged: 10/12/2026 10:54:32 PM
+Message:
+WLAN AutoConfig service failed to connect to a wireless network.
+Network Adapter: Sample Wi-Fi Adapter
+Interface GUID: {11111111-aaaa-4bbb-8ccc-000000000001}
+Connection Mode: Automatic connection with a profile
+Profile Name: Example Guest
+SSID: Example Guest
+BSS Type: Infrastructure
+Failure Reason:The specific network is not available.
+RSSI: 255
+Event data:
+- InterfaceGuid: {11111111-aaaa-4bbb-8ccc-000000000001}
+- InterfaceDescription: Sample Wi-Fi Adapter
+- ConnectionMode: Automatic connection with a profile
+- ProfileName: Example Guest
+- SSID: Example Guest
+- BSSType: Infrastructure
+- FailureReason: The specific network is not available.
+- ReasonCode: 229396
+- ConnectionId: 0x2
+- RSSI: 255
+What the visualisation "Wi-Fi connections" makes of it:
+- Step: Failed to connect

@@ -1,0 +1,24 @@
+kind: event
+group: obscure
+source: core/tests/samples/device-management.evtx, record 127 (Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider 813)
+
+Log: Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider/Admin
+Source: Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider
+Event ID: 813
+Level: Information
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 8:07:01 PM
+Message:
+MDM PolicyManager: Set policy int, Policy: (AllowCamera), Area: (Camera), EnrollmentID requesting merge: (9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8), Current User: (Device), Int: (0x0), Enrollment Type: (0xC), Scope: (0x0).
+Event data:
+- Message1: AllowCamera
+- Message2: Camera
+- Message3: 9A5C18EF-0CEE-4DFD-8CE9-FE64418637B8
+- Message4: Device
+- HexInt1: 0x0
+- HexInt2: 0xc
+- HexInt3: 0x0
+What the visualisation "Device management" makes of it:
+- For: This device
+- Step: Set

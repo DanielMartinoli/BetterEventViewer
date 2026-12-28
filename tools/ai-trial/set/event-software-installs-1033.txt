@@ -1,0 +1,24 @@
+kind: event
+group: ordinary
+source: core/tests/samples/software-installs.evtx, record 42 (MsiInstaller 1033)
+
+Log: Application
+Source: MsiInstaller
+Event ID: 1033
+Level: Information
+Task category: None
+Opcode: Info
+Keywords: Classic
+Logged: 14/12/2026 1:19:36 AM
+Message:
+Windows Installer installed the product. Product Name: Sample Reader. Product Version: 2.4.0. Product Language: 1033. Manufacturer: Sample Software. Installation success or error status: 0.
+Event data:
+- %1: Sample Reader
+- %2: 2.4.0
+- %3: 1033
+- %4: 0
+- %5: Sample Software
+- %6: (NULL)
+What the visualisation "Software installs" makes of it:
+- Status: Done
+- Step: Install

@@ -1,0 +1,31 @@
+kind: page
+group: page
+source: ui/src/visuals/dhcp.xml over core/tests/samples/dhcp.evtx
+
+Page: Network addresses
+Log: dhcp.evtx
+Time range: Any time
+Events read: 10
+Network adapters: 2
+No address given: 1
+Not renewed: 2
+Automatic addresses: 1 (warning)
+Chart "Problems over time": 10 in all, counted over time. Its tallest bars:
+- 15/12/2026 1:32:00 PM to 15/12/2026 1:33:00 PM: 1 (warning)
+- 15/12/2026 1:33:00 PM to 15/12/2026 1:34:00 PM: 9 (problem)
+
+Section: Network adapters
+Table:
+- (problem) Adapter: 025A11223344; Last: Lease lost; Address: 2001:db8:1::23; Error: The semaphore timeout period has expired. (0x79); Problems: 6; When: 15/12/2026 1:33:03.155 PM
+  - (warning) 15/12/2026 1:33:03.155 PM; IPv6; Lease lost; 2001:db8:1::23
+  - (warning) 15/12/2026 1:33:02.740 PM; IPv6; Lease not renewed; The semaphore timeout period has expired. (0x79)
+  - (warning) 15/12/2026 1:33:00.959 PM; IPv4; Automatic address used; 169.254.12.34
+  (3 more rows not shown)
+- (problem) Adapter: 025A55667788; Last: Address already in use; Address: 10.0.5.41; Problems: 2; When: 15/12/2026 1:33:01.789 PM
+  - (problem) 15/12/2026 1:33:01.789 PM; IPv4; Address already in use; 10.0.5.41
+  - (problem) 15/12/2026 1:33:01.376 PM; IPv4; Refused by the server; 10.0.5.40; 10.0.0.2
+
+Section: By adapter number
+Table:
+- (problem) When: 15/12/2026 1:33:04.005 PM; Protocol: IPv6; What: Address already in use; Adapter number: 14; Address: 2001:db8:5::41
+- (problem) When: 15/12/2026 1:33:02.202 PM; Protocol: IPv4; What: Refused by the server; Adapter number: 14

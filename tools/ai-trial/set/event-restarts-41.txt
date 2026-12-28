@@ -1,0 +1,38 @@
+kind: event
+group: well-known
+source: core/tests/samples/restarts.evtx, record 563 (Microsoft-Windows-Kernel-Power 41)
+
+Log: System
+Source: Microsoft-Windows-Kernel-Power
+Event ID: 41
+Level: Critical
+Task category: (63)
+Opcode: Info
+Logged: 14/12/2026 1:20:26 AM
+Message:
+The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+Event data:
+- BugcheckCode: 159
+- BugcheckParameter1: 0x3
+- BugcheckParameter2: 0xffffb38a1c2e4060
+- BugcheckParameter3: 0xfffff80321e5f750
+- BugcheckParameter4: 0xffffb38a1d7b9a20
+- SleepInProgress: 0
+- PowerButtonTimestamp: 0
+- BootAppStatus: 0
+- Checkpoint: 0
+- ConnectedStandbyInProgress: false
+- SystemSleepTransitionsToOn: 0
+- CsEntryScenarioInstanceId: 0
+- BugcheckInfoFromEFI: false
+- CheckpointStatus: 0
+- CsEntryScenarioInstanceIdV2: 0
+- LongPowerButtonPressDetected: false
+- LidReliability: false
+- InputSuppressionState: 0
+- PowerButtonSuppressionState: 0
+- LidState: 0
+- WHEABootErrorCount: 0
+What the visualisation "Restarts" makes of it:
+- Started after: An unexpected shutdown
+- Step: Didn't shut down cleanly before

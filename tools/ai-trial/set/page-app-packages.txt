@@ -1,0 +1,54 @@
+kind: page
+group: page
+source: ui/src/visuals/app-packages.xml over core/tests/samples/app-packages.evtx
+
+Page: App packages
+Log: app-packages.evtx
+Time range: Any time
+Events read: 32
+Packages: 3
+Deployments: 10
+Failed deployments: 2 (problem)
+Requested by device management: 3
+Chart "Deployments over time": 10 in all, counted over time. Its tallest bars:
+- 13/12/2026 9:35:00 PM to 13/12/2026 9:36:00 PM: 7 (problem)
+- 13/12/2026 9:36:00 PM to 13/12/2026 9:37:00 PM: 3 (problem)
+
+Section: Packages
+Table:
+- (problem) Package: Sample.Untrusted; Version: 1.0.0.0; Operation: Add; Result: A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); When: 13/12/2026 9:36:23.541 PM; Failures: 2; Requested by: powershell.exe
+  - (problem) 13/12/2026 9:36:23.541 PM; Add; 1.0.0.0; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); powershell.exe
+  - (problem) 13/12/2026 9:35:59.195 PM; Stage; 1.0.0.0; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); Device management
+- (good) Package: Sample.Tools; Version: 1.0.0.0; Operation: Remove; Result: OK; When: 13/12/2026 9:36:25.832 PM; Failures: 0; Requested by: powershell.exe
+  - (good) 13/12/2026 9:36:25.832 PM; Remove; 1.0.0.0; OK; powershell.exe; S-1-5-21-117078022-2534759041-130217358-504
+  - (good) 13/12/2026 9:36:21.299 PM; Add; 1.0.0.0; OK; powershell.exe; S-1-5-21-117078022-2534759041-130217358-504
+- (good) Package: Sample.Notes; Version: 1.1.0.0; Operation: Register; Result: OK; When: 13/12/2026 9:35:39.336 PM; Failures: 0; Requested by: Windows, at sign-in
+  - (good) 13/12/2026 9:35:39.336 PM; Register; 1.1.0.0; OK; Windows, at sign-in; S-1-5-21-117078022-2534759041-130217358-504
+  - (good) 13/12/2026 9:35:39.288 PM; Register for a user; 1.1.0.0; OK; Windows, at sign-in; S-1-5-21-117078022-2534759041-130217358-504
+  - (good) 13/12/2026 9:35:39.119 PM; Stage; 1.1.0.0; OK; Device management; S-1-5-18
+  (3 more rows not shown)
+
+Section: Deployments
+Table:
+- (problem) When: 13/12/2026 9:36:23.541 PM; Package: Sample.Untrusted; Version: 1.0.0.0; Operation: Add; Result: A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); Requested by: powershell.exe; Took: 36.7 ms
+  - (problem) 13/12/2026 9:36:23.575 PM; Couldn't be opened; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); Sample.Untrusted_1.0.0.0.msix
+  - (problem) 13/12/2026 9:36:23.577 PM; Couldn't be staged; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); file:///C:/bev/packages/Sample.Untrusted_1.0.0.0.msix
+- (problem) When: 13/12/2026 9:35:59.195 PM; Package: Sample.Untrusted; Version: 1.0.0.0; Operation: Stage; Result: A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); Requested by: Device management; Took: 67.5 ms
+  - (problem) 13/12/2026 9:35:59.240 PM; Couldn't be opened; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); Sample.Untrusted_1.0.0.0.msix
+  - (problem) 13/12/2026 9:35:59.262 PM; Couldn't be staged; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); file:///C:/bev/packages/Sample.Untrusted_1.0.0.0.msix
+- (good) When: 13/12/2026 9:36:25.832 PM; Package: Sample.Tools; Version: 1.0.0.0; Operation: Remove; Result: OK; Requested by: powershell.exe; For: S-1-5-21-117078022-2534759041-130217358-504; Took: 505.2 ms
+  - 13/12/2026 9:36:25.850 PM; Running
+- (good) When: 13/12/2026 9:36:21.299 PM; Package: Sample.Tools; Version: 1.0.0.0; Operation: Add; Result: OK; Requested by: powershell.exe; For: S-1-5-21-117078022-2534759041-130217358-504; Took: 223.1 ms
+  - 13/12/2026 9:36:21.329 PM; Running
+- (good) When: 13/12/2026 9:35:39.336 PM; Package: Sample.Notes; Version: 1.1.0.0; Operation: Register; Result: OK; Requested by: Windows, at sign-in; For: S-1-5-21-117078022-2534759041-130217358-504; Took: 177.2 ms
+  - 13/12/2026 9:35:39.352 PM; Running
+- (good) When: 13/12/2026 9:35:39.288 PM; Package: Sample.Notes; Version: 1.1.0.0; Operation: Register for a user; Result: OK; Requested by: Windows, at sign-in; For: S-1-5-21-117078022-2534759041-130217358-504; Took: 28.1 ms
+  - 13/12/2026 9:35:39.293 PM; Running
+- (good) When: 13/12/2026 9:35:39.119 PM; Package: Sample.Notes; Version: 1.1.0.0; Operation: Stage; Result: OK; Requested by: Device management; For: S-1-5-18; Took: 119.5 ms
+  - 13/12/2026 9:35:39.158 PM; Running
+- (good) When: 13/12/2026 9:35:19.698 PM; Package: Sample.Notes; Version: 1.0.0.0; Operation: Register; Result: OK; Requested by: Windows, at sign-in; For: S-1-5-21-117078022-2534759041-130217358-504; Took: 284.1 ms
+  - 13/12/2026 9:35:19.714 PM; Running
+- (good) When: 13/12/2026 9:35:19.616 PM; Package: Sample.Notes; Version: 1.0.0.0; Operation: Register for a user; Result: OK; Requested by: Windows, at sign-in; For: S-1-5-21-117078022-2534759041-130217358-504; Took: 40.1 ms
+  - 13/12/2026 9:35:19.624 PM; Running
+- (good) When: 13/12/2026 9:35:18.971 PM; Package: Sample.Notes; Version: 1.0.0.0; Operation: Stage; Result: OK; Requested by: Device management; For: S-1-5-18; Took: 495.9 ms
+  - 13/12/2026 9:35:19.167 PM; Running

@@ -1,0 +1,73 @@
+kind: event
+group: well-known
+source: core/tests/samples/sign-ins.evtx, record 652 (Microsoft-Windows-Security-Auditing 4625)
+
+Log: Security
+Source: Microsoft-Windows-Security-Auditing
+Event ID: 4625
+Level: Information
+Task category: Logon
+Opcode: Info
+Keywords: Audit Failure
+Logged: 10/12/2026 10:54:16 PM
+Message:
+An account failed to log on.
+Subject:
+Security ID:		S-1-5-21-3951967795-2468715928-1977436250-504
+Account Name:		WDAGUtilityAccount
+Account Domain:		7D7B295C-84C2-4
+Logon ID:		0x3A167
+Logon Type:			2
+Account For Which Logon Failed:
+Security ID:		S-1-0-0
+Account Name:		sample.alice
+Account Domain:		7D7B295C-84C2-4
+Failure Information:
+Failure Reason:		Unknown user name or bad password.
+Status:			0xC000006D
+Sub Status:		0xC000006A
+Process Information:
+Caller Process ID:	0x1eb4
+Caller Process Name:	C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+Network Information:
+Workstation Name:	7D7B295C-84C2-4
+Source Network Address:	-
+Source Port:		-
+Detailed Authentication Information:
+Logon Process:		Advapi
+Authentication Package:	Negotiate
+Transited Services:	-
+Package Name (NTLM only):	-
+Key Length:		0
+This event is generated when a logon request fails. It is generated on the computer where access was attempted.
+The Subject fields indicate the account on the local system which requested the logon. This is most commonly a service such as the Server service, or a local process such as Winlogon.exe or Services.exe.
+The Logon Type field indicates the kind of logon that was requested. The most common types are 2 (interactive) and 3 (network).
+The Process Information fields indicate which account and process on the system requested the logon.
+The Network Information fields indicate where a remote logon request originated. Workstation name is not always available and may be left b…
+Event data:
+- SubjectUserSid: S-1-5-21-3951967795-2468715928-1977436250-504
+- SubjectUserName: WDAGUtilityAccount
+- SubjectDomainName: 7D7B295C-84C2-4
+- SubjectLogonId: 0x3a167
+- TargetUserSid: S-1-0-0
+- TargetUserName: sample.alice
+- TargetDomainName: 7D7B295C-84C2-4
+- Status: 0xc000006d
+- FailureReason: %%2313
+- SubStatus: 0xc000006a
+- LogonType: 2
+- LogonProcessName: Advapi
+- AuthenticationPackageName: Negotiate
+- WorkstationName: 7D7B295C-84C2-4
+- TransmittedServices: -
+- LmPackageName: -
+- KeyLength: 0
+- ProcessId: 0x1eb4
+- ProcessName: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+- IpAddress: -
+- IpPort: -
+What the visualisation "Sign-ins and accounts" makes of it:
+- Kind: At this PC
+- Reason: Wrong account name or password (0xC000006D)
+- Detail: Wrong password (0xC000006A)
+- What happened: Sign-in failed

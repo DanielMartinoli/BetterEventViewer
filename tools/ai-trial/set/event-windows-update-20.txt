@@ -1,0 +1,23 @@
+kind: event
+group: well-known
+source: core/tests/samples/windows-update.evtx, record 350 (Microsoft-Windows-WindowsUpdateClient 20)
+
+Log: System
+Source: Microsoft-Windows-WindowsUpdateClient
+Event ID: 20
+Level: Error
+Task category: Windows Update Agent
+Opcode: Installation
+Keywords: Installation, Failure
+Logged: 10/12/2026 10:54:59 PM
+Message:
+Installation Failure: Windows failed to install the following update with error 0x80070643: Sample Driver Update (KB5000002).
+Event data:
+- errorCode: 0x80070643
+- updateTitle: Sample Driver Update (KB5000002)
+- updateGuid: {33333333-aaaa-4bbb-8ccc-000000000002}
+- updateRevisionNumber: 1
+- serviceGuid: {7971f918-a847-4430-9279-4a52d1efe18d}
+What the visualisation "Windows Update" makes of it:
+- Error: Fatal error during installation. (0x80070643)
+- What happened: Installation failed

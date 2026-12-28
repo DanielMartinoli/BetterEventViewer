@@ -53,7 +53,13 @@ impl Main {
             ("HideEmpty", bbox(self.nav.hide_empty.get())),
             ("Milliseconds", bbox(self.show_ms.get())),
             ("Utc", bbox(self.utc.get())),
+            ("AiInsights", bbox(settings::get_bool(settings::key::AI_INSIGHTS, true))),
         ]);
+        // AI insights: what Windows says of its language model on this computer, under the
+        // switch; the switch is greyed out where the model can't be used.
+        let model = crate::ai::availability();
+        let ai_hint = format!(r#"<TextBlock Text="$({})" Style="{{StaticResource Hint}}" />"#, availability_key(model));
+        let ai_enabled = if model.usable() { "" } else { r#"IsEnabled="False""# };
         let (width, _) = self.dialogs.room(520.0, 600.0);
         let none = ("", "");
         let markup = format!(
@@ -74,6 +80,8 @@ impl Main {
                 {analytic}{empty}
                 <TextBlock Text="$(settings.times)" Style="{{StaticResource Section}}" Margin="0,12,0,0" />
                 {ms}{utc}
+                <TextBlock Text="$(settings.ai)" Style="{{StaticResource Section}}" Margin="0,12,0,0" />
+                {ai}
             </StackPanel>"#,
             tree = switch("TreePane", "settings.show.tree", none),
             preview = switch("PreviewPane", "settings.show.preview", none),
@@ -83,6 +91,7 @@ impl Main {
             empty = switch("HideEmpty", "settings.logs.hideempty", none),
             ms = switch("Milliseconds", "settings.times.ms", none),
             utc = switch("Utc", "settings.times.utc", none),
+            ai = switch("AiInsights", "settings.ai.offer", (&ai_hint, ai_enabled)),
         );
         let Ok(panel) = load::<FrameworkElement>(&markup) else { return };
         let _ = panel.SetDataContext(&row);
@@ -184,7 +193,22 @@ impl Main {
                 settings::set_bool(settings::key::UTC_TIMES, on);
                 self.refresh_rows();
             }
+            "AiInsights" => settings::set_bool(settings::key::AI_INSIGHTS, on),
             _ => {}
         }
+    }
+}
+
+/// The line under the AI insights switch: what Windows says of its language model here.
+fn availability_key(model: crate::ai::Availability) -> &'static str {
+    use crate::ai::Availability::*;
+    match model {
+        Ready => "settings.ai.ready",
+        NotReadyYet => "settings.ai.download",
+        NotSupported => "settings.ai.unsupported",
+        OsUpdateNeeded => "settings.ai.update",
+        TurnedOff => "settings.ai.off",
+        NotPackaged => "settings.ai.unpackaged",
+        Unknown => "settings.ai.unknown",
     }
 }

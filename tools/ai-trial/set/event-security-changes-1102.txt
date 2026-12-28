@@ -1,0 +1,28 @@
+kind: event
+group: well-known
+source: core/tests/samples/security-changes.evtx, record 640 (Microsoft-Windows-Eventlog 1102)
+
+Log: Security
+Source: Microsoft-Windows-Eventlog
+Event ID: 1102
+Level: Information
+Task category: Log clear
+Opcode: Info
+Keywords: Audit Success
+Logged: 14/12/2026 1:32:16 AM
+Message:
+The audit log was cleared.
+Subject:
+Security ID:	S-1-5-21-117078022-2534759041-130217358-504
+Account Name:	WDAGUtilityAccount
+Domain Name:	B4925D1E-D4A4-4
+Logon ID:	0x470D8
+Event data:
+- SubjectUserSid: S-1-5-21-117078022-2534759041-130217358-504
+- SubjectUserName: WDAGUtilityAccount
+- SubjectDomainName: B4925D1E-D4A4-4
+- SubjectLogonId: 0x470d8
+- ClientProcessId: 6060
+- ClientProcessStartKey: 281474976710835
+What the visualisation "Security changes" makes of it:
+- What: Log cleared

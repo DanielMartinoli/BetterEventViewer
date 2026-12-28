@@ -1,0 +1,37 @@
+kind: page
+group: page
+source: ui/src/visuals/disks.xml over core/tests/samples/disks.evtx
+
+Page: Disks and hardware
+Log: disks.evtx
+Time range: Any time
+Events read: 16
+Devices with problems: 5 (warning)
+Errors: 7 (problem)
+Predicted to fail: 1
+Hardware errors: 4
+Chart "Problems over time": 14 in all, counted over time. Its tallest bars:
+- 14/12/2026 12:56:00 AM to 14/12/2026 12:57:00 AM: 14 (critical problem)
+
+Section: Devices
+Table:
+- (critical problem) Device: Harddisk1; Problems: 6; Last: Predicts it will fail; First: 14/12/2026 12:56:53.692 AM; Last seen: 14/12/2026 12:56:55.583 AM
+  - (critical problem) 14/12/2026 12:56:55.583 AM; Predicts it will fail; disk
+  - (problem) 14/12/2026 12:56:55.266 AM; Bad block; disk
+  - (problem) 14/12/2026 12:56:54.958 AM; Bad block; disk
+  (3 more rows not shown)
+- (critical problem) Device: Hardware; Problems: 4; Last: Fatal hardware error; First: 14/12/2026 12:56:57.480 AM; Last seen: 14/12/2026 12:56:58.521 AM
+  - (critical problem) 14/12/2026 12:56:58.521 AM; Fatal hardware error; Processor; Microsoft-Windows-WHEA-Logger
+  - (warning) 14/12/2026 12:56:58.181 AM; Corrected hardware error; Memory; Microsoft-Windows-WHEA-Logger
+  - (warning) 14/12/2026 12:56:57.813 AM; Corrected hardware error; Processor; Microsoft-Windows-WHEA-Logger
+  (1 more rows not shown)
+- (problem) Device: D:; Problems: 3; Last: Checked; First: 14/12/2026 12:56:56.328 AM; Last seen: 14/12/2026 12:56:57.034 AM
+  - (problem) 14/12/2026 12:56:57.034 AM; Checked; Needs a check; Microsoft-Windows-Ntfs
+  - (warning) 14/12/2026 12:56:56.627 AM; File system repaired; The file reference number for the file system root directory was repaired.; Ntfs
+  - (problem) 14/12/2026 12:56:56.328 AM; File system corrupt; The file reference number for the file system root directory is corrupt.; Ntfs
+- (warning) Device: Harddisk2; Problems: 1; Last: Removed without warning; First: 14/12/2026 12:56:55.886 AM; Last seen: 14/12/2026 12:56:55.886 AM
+  - (warning) 14/12/2026 12:56:55.886 AM; Removed without warning; disk
+- (warning) Device: RaidPort0; Problems: 1; Last: Reset; First: 14/12/2026 12:56:54.320 AM; Last seen: 14/12/2026 12:56:54.320 AM
+  - (warning) 14/12/2026 12:56:54.320 AM; Reset; storahci
+- (good) Device: C:; Problems: 0; Last: Checked; First: 14/12/2026 9:33:27.106 AM; Last seen: 14/12/2026 9:33:27.106 AM
+  - (good) 14/12/2026 9:33:27.106 AM; Checked; Healthy; Microsoft-Windows-Ntfs

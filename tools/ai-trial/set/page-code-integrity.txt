@@ -1,0 +1,21 @@
+kind: page
+group: page
+source: ui/src/visuals/code-integrity.xml over core/tests/samples/code-integrity.evtx
+
+Page: Code Integrity blocks
+Log: code-integrity.evtx
+Time range: Any time
+Events read: 9
+Files: 3
+Events: 4
+Blocked: 3 (problem)
+Chart "Blocked and audited": 4 in all, counted over time. Its tallest bars:
+- 10/12/2026 10:55:00 PM to 10/12/2026 10:56:00 PM: 4 (problem)
+Table:
+- (problem) File: \Device\HarddiskVolume3\Users\Sample\Downloads\tool.exe; Blocked: 1; Events: 2; Loaded by: \Device\HarddiskVolume3\Windows\explorer.exe; Last seen: 10/12/2026 10:55:17.623 PM
+  - (warning) 10/12/2026 10:55:17.623 PM; Audited: would be blocked; \Device\HarddiskVolume3\Windows\explorer.exe; Enterprise; Unsigned; Example Tools Ltd; Sample App Control Policy
+  - (problem) 10/12/2026 10:55:15.861 PM; Blocked; \Device\HarddiskVolume3\Windows\explorer.exe; Enterprise; Unsigned; Example Tools Ltd; Sample App Control Policy
+- (problem) File: \Device\HarddiskVolume3\Program Files\Sample\plugin.dll; Blocked: 1; Events: 1; Loaded by: \Device\HarddiskVolume3\Program Files\Sample\app.exe; Last seen: 10/12/2026 10:55:16.687 PM
+  - (problem) 10/12/2026 10:55:16.687 PM; Blocked; \Device\HarddiskVolume3\Program Files\Sample\app.exe; Enterprise; Unsigned; Example Plugins Inc; Sample App Control Policy
+- (problem) File: \Device\HarddiskVolume3\Windows\System32\sampleshim.dll; Blocked: 1; Events: 1; Loaded by: \Device\HarddiskVolume3\Program Files\Sample\protected.exe; Last seen: 10/12/2026 10:55:18.376 PM
+  - (problem) 10/12/2026 10:55:18.376 PM; Blocked; \Device\HarddiskVolume3\Program Files\Sample\protected.exe; Microsoft; Unsigned; Example Shims LLC

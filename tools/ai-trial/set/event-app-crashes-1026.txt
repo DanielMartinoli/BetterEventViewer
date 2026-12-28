@@ -1,0 +1,20 @@
+kind: event
+group: ordinary
+source: core/tests/samples/app-crashes.evtx, record 40 (.NET Runtime 1026)
+
+Log: Application
+Source: .NET Runtime
+Event ID: 1026
+Level: Error
+Task category: None
+Opcode: Info
+Keywords: Classic
+Logged: 15/12/2026 1:32:19 PM
+Message:
+Application: SampleTool.exe
+Framework Version: v4.0.30319
+Description: The process was terminated due to an unhandled exception.
+Exception Info: System.InvalidOperationException
+at Program.Main()
+What the visualisation "App crashes" makes of it:
+- Step: Unhandled .NET exception

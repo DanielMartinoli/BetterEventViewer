@@ -1,11 +1,13 @@
 //! Visualisations: other ways to look at one log (a grouped table, a timeline), each described
 //! by a definition, an XML file that ships with the app (`ui/src/visuals`). This module reads
 //! a definition (`definition`), reads the values it names from events (`event`), turns events
-//! into rows (`rows`) and into what to draw (`model`). It has no UI: the app draws the model.
+//! into rows (`rows`) and into what to draw (`model`), and writes a page or an event as text
+//! for Windows' language model (`digest`). It has no UI: the app draws the model.
 //!
 //! `docs/VISUALISATIONS.md` is the reference for the definition format.
 
 pub mod definition;
+pub mod digest;
 pub mod event;
 pub mod model;
 pub mod rows;

@@ -7,15 +7,27 @@
 //! detail row), the tiles, each chart's total, and the events in no table by provider, ID and
 //! level. For checking a definition against a real log: a chart or a tile that counts events
 //! no table explains shows up here.
+//! With `digest` in place of the number, it prints the page as the app gives it to Windows'
+//! language model (`visual::digest`), with its length; `digest 2000` makes it fit 2,000
+//! characters.
+//! `cargo run --example visual -- event <log.evtx or log name> <record ID>` prints one event as
+//! the app gives it to the model, with what every definition in `ui/src/visuals` makes of it.
 use std::collections::HashMap;
 use std::path::Path;
 
-use evtcore::visual::{self, Cell, Definition, Item, RowModel, Tone, Value};
-use evtcore::{Session, Target, time, xml};
+use evtcore::visual::{self, Cell, Definition, Item, RowModel, Tone, Value, digest};
+use evtcore::{Origin, Session, Target, query, time, xml};
 
+/// A definition's own string table, then the app's (where the model's words are).
 fn strings(definition: &Path) -> HashMap<String, String> {
     let name = definition.file_stem().unwrap_or_default().to_string_lossy();
     let resw = definition.parent().unwrap().join(format!("../../Strings/en-US/Visualisations/{name}.resw"));
+    let mut table = read_strings(&definition.parent().unwrap().join("../../Strings/en-US/Resources.resw"));
+    table.extend(read_strings(&resw));
+    table
+}
+
+fn read_strings(resw: &Path) -> HashMap<String, String> {
     let mut table = HashMap::new();
     if let Some(root) = std::fs::read_to_string(resw).ok().and_then(|t| xml::parse(t.trim_start_matches('\u{FEFF}'))) {
         for d in root.children_named("data") {
@@ -119,13 +131,59 @@ fn review(model: &visual::Model, events: &[visual::Event]) {
     }
 }
 
+/// How the example writes a page's values for the model: as `show` does, counts plainly.
+fn words<'a>(translate: &'a dyn Fn(&str) -> String) -> digest::Words<'a> {
+    digest::Words { translate, cell: &show, number: &|n| n.to_string(), time: &|t| time::display_local(t, false) }
+}
+
+/// A definition's way of looking up its texts.
+type Translate<'a> = Box<dyn Fn(&str) -> String + 'a>;
+
+/// `event <log> <record ID>`: see the top of the file.
+fn event(log: &str, record: &str) {
+    let record: u64 = record.parse().expect("a record ID");
+    let origin = if log.ends_with(".evtx") { Origin::File(log.into()) } else { Origin::Channel(log.into()) };
+    let (rec, event_xml) = query::message_of(&Session::local(), &origin, record).expect("the event");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui/src/visuals");
+    let mut defs: Vec<(Definition, HashMap<String, String>)> = Vec::new();
+    for entry in std::fs::read_dir(&dir).expect("ui/src/visuals").flatten() {
+        let path = entry.path();
+        if path.extension().is_some_and(|e| e == "xml") {
+            let def = Definition::parse(&std::fs::read_to_string(&path).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            defs.push((def, strings(&path)));
+        }
+    }
+    let translates: Vec<Translate> = defs
+        .iter()
+        .map(|(_, table)| {
+            Box::new(move |key: &str| table.get(key).cloned().unwrap_or_else(|| format!("$({key})"))) as Box<dyn Fn(&str) -> String>
+        })
+        .collect();
+    let known: Vec<digest::Known> =
+        defs.iter().zip(&translates).map(|((def, _), t)| digest::Known { def, translate: t.as_ref() }).collect();
+    let app = read_strings(&dir.join("../../Strings/en-US/Resources.resw"));
+    let translate = |key: &str| app.get(key).cloned().unwrap_or_else(|| format!("$({key})"));
+    let text = digest::event(&rec, &event_xml, &known, None, &words(&translate));
+    println!("{text}");
+    eprintln!("({} characters)", text.chars().count());
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "event") {
+        let (Some(log), Some(record)) = (args.get(1), args.get(2)) else {
+            eprintln!("usage: visual event <log.evtx or log name> <record ID>");
+            std::process::exit(2);
+        };
+        event(log, record);
+        return;
+    }
     let (Some(definition), Some(log)) = (args.first(), args.get(1)) else {
         eprintln!("usage: visual <definition.xml> <log.evtx or log name> [rows]");
         std::process::exit(2);
     };
     let reviewing = args.get(2).is_some_and(|a| a == "review");
+    let digesting = args.get(2).is_some_and(|a| a == "digest");
     let limit = args.get(2).and_then(|n| n.parse().ok()).unwrap_or(5);
     let def = match Definition::parse(&std::fs::read_to_string(definition).expect("the definition file")) {
         Ok(d) => d,
@@ -141,15 +199,38 @@ fn main() {
     let (events, capped) = visual::read(&Session::local(), &target, &def, 0).expect("reading the log");
     let read = started.elapsed();
     let model = visual::build(&def, &events, capped, &translate);
-    println!(
+    // (In digest mode stdout has the text alone, for tools/ai-trial/make-set.ps1.)
+    let header = format!(
         "{}: {} events read in {read:.1?}, rows made in {:.1?}{}",
         model.name,
         model.events,
         started.elapsed() - read,
         if capped { " (capped)" } else { "" }
     );
+    if digesting {
+        eprintln!("{header}")
+    } else {
+        println!("{header}")
+    }
     if reviewing {
         review(&model, &events);
+        return;
+    }
+    if digesting {
+        let max = args.get(3).and_then(|n| n.parse().ok()).unwrap_or(usize::MAX);
+        let about = def.about.as_ref().map(|a| a.text(&translate));
+        // (A saved log by its file name, as the app shows it.)
+        let shown =
+            if log.ends_with(".evtx") { Path::new(log).file_name().map_or(log.as_str(), |n| n.to_str().unwrap_or(log)) } else { log };
+        let page = digest::Page { model: &model, log: shown, range: &translate("visual.range.all"), search: None, about: about.as_deref() };
+        let d = digest::page(&page, &words(&translate), max);
+        println!("{}", d.text);
+        eprintln!(
+            "({} characters; {} rows left out{})",
+            d.text.chars().count(),
+            d.rows_left_out,
+            if d.whole { "" } else { "; lines cut at the end" }
+        );
         return;
     }
     for item in &model.items {

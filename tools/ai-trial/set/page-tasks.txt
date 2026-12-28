@@ -1,0 +1,21 @@
+kind: page
+group: page
+source: ui/src/visuals/tasks.xml over core/tests/samples/tasks.evtx
+
+Page: Scheduled tasks
+Log: tasks.evtx
+Time range: Any time
+Events read: 18
+Tasks: 4
+Runs: 5
+Failed: 2 (problem)
+Table:
+- (problem) Task: \Sample\Sync settings; Runs: 1; Failed: 1; Longest: 60.0 ms; Last run: 7/12/2026 11:10:39.175 PM; Last result: The system cannot find the path specified. (0x80070003)
+  - (problem) 7/12/2026 11:10:39.175 PM; Run finished; 60.0 ms; The system cannot find the path specified. (0x80070003)
+- (problem) Task: \Sample\Clean up; Runs: 1; Failed: 1; Last run: 7/12/2026 11:10:41.185 PM; Last result: The system cannot find the file specified. (0x80070002)
+  - (problem) 7/12/2026 11:10:41.185 PM; Could not start; The system cannot find the file specified. (0x80070002)
+- (good) Task: \Sample\Backup files; Runs: 2; Failed: 0; Longest: 65.7 ms; Last run: 7/12/2026 11:10:45.202 PM; Last result: OK
+  - (good) 7/12/2026 11:10:45.202 PM; Run finished; 64.9 ms; OK
+  - (good) 7/12/2026 11:10:37.163 PM; Run finished; 65.7 ms; OK
+- (good) Task: \Sample\Build index; Runs: 1; Failed: 0; Longest: 2080.5 ms; Last run: 7/12/2026 11:10:43.194 PM; Last result: OK
+  - (good) 7/12/2026 11:10:43.194 PM; Run finished; 2080.5 ms; OK

@@ -1,0 +1,20 @@
+kind: event
+group: ordinary
+source: core/tests/samples/disks.evtx, record 18 (Microsoft-Windows-Ntfs 98)
+
+Log: System
+Source: Microsoft-Windows-Ntfs
+Event ID: 98
+Level: Information
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 9:33:27 AM
+Message:
+Volume C: (\Device\HarddiskVolume2) is healthy.  No action is needed.
+Event data:
+- DriveName: C:
+- DeviceName: \Device\HarddiskVolume2
+- CorruptionActionState: 0
+What the visualisation "Disks and hardware" makes of it:
+- Health: Healthy
+- Step: Checked

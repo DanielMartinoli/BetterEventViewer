@@ -9,6 +9,8 @@
 mod strings;
 
 mod a11y;
+mod ai;
+mod ai_trial;
 mod cmdline;
 mod commands;
 mod compact;
@@ -154,6 +156,12 @@ fn main() -> Result<()> {
         )
     };
     enable_xaml_changes();
+    // (Whether Windows' language model is here, for AI insights: asked in the background.)
+    ai::ask_language_model_state();
+    if let Some(set) = ai_trial::requested() {
+        ai_trial::run(&set);
+        return Ok(());
+    }
     Application::Start(&ApplicationInitializationCallback::new(|_| {
         let app = Application::compose(App { provider: XamlControlsXamlMetaDataProvider::new()? })?;
         app.UnhandledException(|_, args| {

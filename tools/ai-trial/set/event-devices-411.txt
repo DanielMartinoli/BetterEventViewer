@@ -1,0 +1,32 @@
+kind: event
+group: ordinary
+source: core/tests/samples/devices.evtx, record 140 (Microsoft-Windows-Kernel-PnP 411)
+
+Log: Microsoft-Windows-Kernel-PnP/Configuration
+Source: Microsoft-Windows-Kernel-PnP
+Event ID: 411
+Level: Error
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 1:31:26 AM
+Message:
+Device USB\VID_1234&PID_5678\SAMPLE0001 had a problem starting.
+Driver Name: oem42.inf
+Class GUID: {36fc9e60-c465-11cf-8056-444553540000}
+Service: SampleUsb
+Lower Filters:
+Upper Filters:
+Problem: 0x2B
+Problem Status: 0xC0000001
+Event data:
+- DeviceInstanceId: USB\VID_1234&PID_5678\SAMPLE0001
+- DriverName: oem42.inf
+- ClassGuid: {36fc9e60-c465-11cf-8056-444553540000}
+- ServiceName: SampleUsb
+- Problem: 0x2b
+- Status: 0xc0000001
+What the visualisation "Devices" makes of it:
+- Class: Universal Serial Bus controllers
+- Problem: Stopped because it reported problems (code 43)
+- Status: The requested operation was unsuccessful. (0xC0000001)
+- Step: Problem starting

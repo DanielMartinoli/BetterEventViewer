@@ -1,0 +1,21 @@
+kind: page
+group: page
+source: ui/src/visuals/device-sync.xml over core/tests/samples/device-sync.evtx
+
+Page: Device policy syncs
+Log: device-sync.evtx
+Time range: Any time
+Events read: 10
+Syncs: 3
+Failed: 1 (problem)
+Timeline, from 7/12/2026 11:10:54 PM to 7/12/2026 11:11:04 PM:
+- https://mdm.example.com/devicemanagement: 3, of which 1 marked problem, 1 marked warning, 1 marked good
+Table:
+- (problem) Started: 7/12/2026 11:11:00.121 PM; Took: 2217.3 ms; Result: The server name or address could not be resolved (0x80072EE7); Server: https://mdm.example.com/devicemanagement
+  - (problem) 7/12/2026 11:11:02.227 PM; Error; Could not reach the server; The server name or address could not be resolved (0x80072EE7)
+- (warning) Started: 7/12/2026 11:11:04.345 PM; Server: https://mdm.example.com/devicemanagement
+- (good) Started: 7/12/2026 11:10:54.518 PM; Took: 2588.3 ms; Result: OK; Server: https://mdm.example.com/devicemanagement
+  - 7/12/2026 11:10:54.955 PM; Information; Message sent
+  - 7/12/2026 11:10:55.861 PM; Information; Answer received
+  - 7/12/2026 11:10:56.180 PM; Information; Message sent
+  (1 more rows not shown)

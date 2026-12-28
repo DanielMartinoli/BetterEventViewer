@@ -953,10 +953,11 @@ fn an_unfinished_span_is_a_problem_only_when_the_definition_says_so() {
 /// their source for the logs, providers and names of the definitions that ship.
 #[test]
 fn nothing_about_a_log_is_in_the_engine() {
-    let sources = ["core/src/visual/mod.rs", "definition.rs", "event.rs", "rows.rs", "model.rs", "ui/src/visual.rs"].map(|f| {
-        let path = if f.contains('/') { repo().join(f) } else { repo().join("core/src/visual").join(f) };
-        (f, std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).to_lowercase())
-    });
+    let sources =
+        ["core/src/visual/mod.rs", "definition.rs", "event.rs", "rows.rs", "model.rs", "digest.rs", "ui/src/visual.rs"].map(|f| {
+            let path = if f.contains('/') { repo().join(f) } else { repo().join("core/src/visual").join(f) };
+            (f, std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())).to_lowercase())
+        });
     for (name, source) in definitions() {
         let def = Definition::parse(&source).unwrap();
         // (The System and Security logs share their names with two elements of every event's
@@ -1064,4 +1065,147 @@ fn sids_are_shown_as_accounts() {
     let found = Rows::with(&def, &events, &Context { account: Some(&account), wanted: Some(&named), translate: &key });
     assert_eq!(found.cell("People", 0, "Events").value, Value::Number(2));
     assert_eq!(found.len("People"), 1);
+}
+
+/// The app's own texts (`ui/Strings/en-US/Resources.resw`), with any other key in brackets:
+/// the words a page is written in for the language model.
+fn app_text() -> impl Fn(&str) -> String {
+    let path = repo().join("ui/Strings/en-US/Resources.resw");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let root = xml::parse(text.trim_start_matches('\u{FEFF}')).unwrap();
+    let table: std::collections::HashMap<String, String> =
+        root.children_named("data").filter_map(|d| Some((d.attr("name")?.to_string(), d.child("value")?.all_text()))).collect();
+    move |k: &str| table.get(k).cloned().unwrap_or_else(|| key(k))
+}
+
+fn plain(c: &super::Cell) -> String {
+    c.text.clone().unwrap_or_else(|| c.key())
+}
+
+#[test]
+fn a_page_as_text_has_its_problems_first_and_says_what_it_leaves_out() {
+    use super::digest::{self, Page, Words};
+    let def = Definition::parse(LOOKUPS).unwrap();
+    let model = build(&def, &lookups(), false, &key);
+    let text = app_text();
+    let words = Words { translate: &text, cell: &plain, number: &|n| n.to_string(), time: &|t| t.to_string() };
+    let page = Page { model: &model, log: "Test/Operational", range: "Any time", search: None, about: Some("What was looked up.") };
+    let all = digest::page(&page, &words, usize::MAX);
+    assert!(all.whole && all.rows_left_out == 0, "{all:?}");
+    let lines: Vec<&str> = all.text.lines().collect();
+    assert_eq!(
+        lines[..5],
+        ["Page: [name]", "Log: Test/Operational", "Time range: Any time", "Events read: 10", "About this log: What was looked up."]
+    );
+    assert!(lines.contains(&"[names]: 3"), "a tile: {lines:?}");
+    // The failed lookups' tile counts problems: it says so.
+    assert!(lines.contains(&"[failed]: 1 (problem)"), "{lines:?}");
+    // The row with a failure comes first, then the warning (a lookup that never ended), then
+    // the rest in the table's order.
+    let rows: Vec<&&str> = lines.iter().filter(|l| l.starts_with("- ") && l.contains("[col.name]")).collect();
+    assert!(rows[0].starts_with("- (problem) [col.name]: b.example"), "{rows:?}");
+    assert!(rows[1].starts_with("- (warning) [col.name]: c.example"), "{rows:?}");
+    assert!(rows[2].contains("[col.name]: a.example; [col.lookups]: 2"), "{rows:?}");
+    // The rows a row opens to are under it, a level in; their columns have no headings.
+    assert!(lines.iter().any(|l| l.starts_with("  - ") && l.contains("[refused]")), "{lines:?}");
+    // A value that is empty is left out, not shown as nothing.
+    assert!(!all.text.contains(": ;") && !all.text.contains("; ;"), "{}", all.text);
+
+    // Shorter: rows go, whole ones, and the text says how many.
+    let short = digest::page(&page, &words, all.text.chars().count() - 1);
+    assert!(short.whole && short.rows_left_out > 0, "{short:?}");
+    assert!(short.text.chars().count() < all.text.chars().count());
+    assert!(short.text.contains("more rows not shown"), "{}", short.text);
+    assert!(short.text.contains("[failed]: 1 (problem)"), "the tiles stay: {}", short.text);
+
+    // Shorter than the page with no rows: whole lines from the start, and it says it isn't whole.
+    let tiny = digest::page(&page, &words, 60);
+    assert!(!tiny.whole && tiny.text.chars().count() <= 60, "{tiny:?}");
+    assert!(all.text.starts_with(&tiny.text) && tiny.text.lines().all(|l| lines.contains(&l)), "{tiny:?}");
+}
+
+#[test]
+fn an_event_as_text_has_its_publishers_words_and_what_a_definition_makes_of_it() {
+    use super::digest::{self, Known, Words};
+    use crate::query::EventRecord;
+    let xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Test'/>\
+               <EventID>3</EventID><Level>2</Level><TimeCreated SystemTime='2026-01-01T00:00:11.000Z'/>\
+               <EventRecordID>11</EventRecordID><Channel>Test/Operational</Channel><Computer>pc</Computer></System>\
+               <EventData><Data Name='QueryName'>a.example</Data><Data Name='Status'>87</Data><Data Name='Empty'></Data></EventData></Event>";
+    let e = Event::parse(xml).unwrap();
+    let rec = EventRecord {
+        record_id: 11,
+        time: e.time,
+        event_id: 3,
+        qualifiers: None,
+        version: 0,
+        level: 2,
+        opcode: 0,
+        task: 0,
+        keywords: 0,
+        pid: 7,
+        tid: 8,
+        provider: "Test".into(),
+        channel: "Test/Operational".into(),
+        computer: "pc".into(),
+        user: None,
+        user_sid: None,
+        level_name: "Error".into(),
+        task_name: "".into(),
+        opcode_name: "".into(),
+        keywords_name: "".into(),
+        activity: None,
+        related: None,
+        message: "The lookup of a.example failed.\r\n\r\n  Status: 87  ".into(),
+    };
+    let def = Definition::parse(LOOKUPS).unwrap();
+    let other = Definition::parse(&LOOKUPS.replace(r#"channel="Test/*""#, r#"channel="Elsewhere""#)).unwrap();
+    let known = [Known { def: &def, translate: &key }, Known { def: &other, translate: &key }];
+    let text = app_text();
+    let words = Words { translate: &text, cell: &plain, number: &|n| n.to_string(), time: &|_| "the time".to_string() };
+    let out = digest::event(&rec, xml, &known, None, &words);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            "Log: Test/Operational",
+            "Source: Test",
+            "Event ID: 3",
+            "Level: Error",
+            "Logged: the time",
+            "Message:",
+            "The lookup of a.example failed.",
+            "Status: 87",
+            "Event data:",
+            "- QueryName: a.example",
+            "- Status: 87",
+            // The definition for its log names the status; the one for another log says nothing.
+            "What the visualisation \"[name]\" makes of it:",
+            "- Status: [refused]",
+        ],
+        "{out}"
+    );
+
+    // An event whose publisher's words are missing: not what Event Viewer says of that, but the
+    // event's own values, once.
+    let missing = format!("{}\r\n\r\nThe event includes this information:\r\n\r\na.example\r\n87", crate::query::no_description("Test", 3));
+    let rec = EventRecord { message: missing.into(), ..rec };
+    let out = digest::event(&rec, xml, &known, None, &words);
+    let without: Vec<&str> =
+        lines.iter().copied().filter(|l| !["Message:", "The lookup of a.example failed.", "Status: 87"].contains(l)).collect();
+    assert_eq!(out.lines().collect::<Vec<_>>(), without, "{out}");
+}
+
+/// Every text the page and the event are written in is in the app's string table.
+#[test]
+fn the_words_of_a_page_as_text_are_in_the_string_table() {
+    let source = std::fs::read_to_string(repo().join("core/src/visual/digest.rs")).unwrap();
+    let keys = resw_keys(&repo().join("ui/Strings/en-US/Resources.resw"));
+    let mut used = 0;
+    for part in source.split("\"ai.digest.").skip(1) {
+        let k = format!("ai.digest.{}", part.split('"').next().unwrap());
+        assert!(keys.contains(&k), "{k} is not in Resources.resw");
+        used += 1;
+    }
+    assert!(used > 30, "the keys are found ({used})");
 }

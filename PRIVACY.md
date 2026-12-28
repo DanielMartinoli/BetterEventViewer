@@ -21,6 +21,11 @@ choose one of the actions below.
 - **Error reports**: if the app fails, it writes what went wrong to `BetterEventViewer.log` in
   your temporary folder. It isn't sent anywhere.
 - **Files you save** (events exported to a file) go where you choose.
+- **AI insights** (Summarise and Explain), where Windows has its on-device language model, give
+  the page or event you ask about to that model, which runs on this computer. Nothing is sent to
+  Microsoft or anyone else, and the app keeps neither the question nor the answer. If Windows has
+  yet to download the model, the app asks you first; Windows then downloads it through Windows
+  Update. You can turn AI insights off in Settings.
 
 ## When information leaves your computer
 

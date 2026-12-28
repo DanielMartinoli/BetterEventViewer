@@ -1,0 +1,23 @@
+kind: event
+group: obscure
+source: core/tests/samples/bits-transfers.evtx, record 43 (Microsoft-Windows-Bits-Client 16403)
+
+Log: Microsoft-Windows-Bits-Client/Operational
+Source: Microsoft-Windows-Bits-Client
+Event ID: 16403
+Level: Information
+Task category: None
+Opcode: Info
+Logged: 14/12/2026 8:25:22 PM
+Event data:
+- User: B4925D1E-D4A4-4\WDAGUtilityAccount
+- jobTitle: Sample Agent Installer
+- jobId: {6d527d67-d3de-4ec2-8661-1fadad1bed56}
+- jobOwner: B4925D1E-D4A4-4\WDAGUtilityAccount
+- fileCount: 1
+- RemoteName: http://localhost:8124/agent-7.2.msi
+- LocalName: C:\Windows\Temp\bits\agent-7.2.msi
+- processId: 4308
+- ClientProcessStartKey: 281474976710801
+What the visualisation "BITS transfers" makes of it:
+- Step: File added

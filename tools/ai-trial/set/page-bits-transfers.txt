@@ -1,0 +1,44 @@
+kind: page
+group: page
+source: ui/src/visuals/bits-transfers.xml over core/tests/samples/bits-transfers.evtx
+
+Page: BITS transfers
+Log: bits-transfers.evtx
+Time range: Any time
+Events read: 41
+Jobs: 7
+Runs: 8
+Failed runs: 3 (problem)
+Failed tries: 3
+Servers: 2
+Chart "Tries over time": 10 in all, counted over time. Its tallest bars:
+- 14/12/2026 8:25:00 PM to 14/12/2026 8:26:00 PM: 6 (problem)
+- 14/12/2026 8:26:00 PM to 14/12/2026 8:27:00 PM: 4 (good)
+
+Section: Jobs
+Table:
+- (problem) Job: Sample Agent Installer; Last result: Done; Ended: Complete; Last: 14/12/2026 8:26:17.889 PM; Times run: 2; Failed: 1; Program: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe; Owner: B4925D1E-D4A4-4\WDAGUtilityAccount
+  - (good) 14/12/2026 8:26:17.889 PM; Done; Complete; 1; 40000 bytes; 526.3 ms
+  - (problem) 14/12/2026 8:25:22.443 PM; Not found (404). (0x80190194); Cancelled; 1; 0 bytes; 535.2 ms
+- (problem) Job: Sample Policy Sync; Last result: A connection with the server could not be established (0x80072EFD); Ended: Cancelled; Last: 14/12/2026 8:25:28.523 PM; Times run: 1; Failed: 1; Program: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe; Owner: B4925D1E-D4A4-4\WDAGUtilityAccount
+  - (problem) 14/12/2026 8:25:28.523 PM; A connection with the server could not be established (0x80072EFD); Cancelled; 1; 0 bytes; 13176.7 ms
+- (problem) Job: Sample Inventory; Last result: Internal server error (500). (0x801901F4); Ended: Cancelled; Last: 14/12/2026 8:25:22.984 PM; Times run: 1; Failed: 1; Program: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe; Owner: B4925D1E-D4A4-4\WDAGUtilityAccount
+  - (problem) 14/12/2026 8:25:22.984 PM; Internal server error (500). (0x801901F4); Cancelled; 1; 0 bytes; 5532.4 ms
+- (good) Job: Sample Service Content; Last result: Done; Ended: Complete; Last: 14/12/2026 8:26:26.396 PM; Times run: 1; Failed: 0; Program: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe; Owner: NT AUTHORITY\SYSTEM
+  - (good) 14/12/2026 8:26:26.396 PM; Done; Complete; 1; 40000 bytes; 106.5 ms
+- (good) Job: Sample Notify; Last result: Done; Ended: Complete; Last: 14/12/2026 8:26:18.508 PM; Times run: 1; Failed: 0; Program: C:\Windows\System32\bitsadmin.exe; Owner: B4925D1E-D4A4-4\WDAGUtilityAccount
+  - (good) 14/12/2026 8:26:18.508 PM; Done; Complete; 1; 3000 bytes; 679.0 ms
+- (good) Job: Sample Maps; Last result: Done; Ended: Complete; Last: 14/12/2026 8:25:41.706 PM; Times run: 1; Failed: 0; Program: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe; Owner: B4925D1E-D4A4-4\WDAGUtilityAccount
+  - (good) 14/12/2026 8:25:41.706 PM; Done; Complete; 1; 8388608 bytes; 36158.0 ms
+- (good) Job: Sample Agent Update; Last result: Done; Ended: Complete; Last: 14/12/2026 8:25:21.811 PM; Times run: 1; Failed: 0; Program: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe; Owner: B4925D1E-D4A4-4\WDAGUtilityAccount
+  - (good) 14/12/2026 8:25:21.811 PM; Done; Complete; 2; 2137152 bytes; 626.1 ms
+
+Section: Servers
+Table:
+- (problem) Server: localhost:8124; Last result: Done; Last: 14/12/2026 8:26:26.470 PM; Tries: 9; Failed: 2
+  - (good) 14/12/2026 8:26:26.470 PM; Sample Service Content; Done; http://localhost:8124/catalog.cab; 40000 bytes
+  - (good) 14/12/2026 8:26:18.674 PM; Sample Notify; Done; http://localhost:8124/readme.txt; 3000 bytes
+  - (good) 14/12/2026 8:26:17.927 PM; Sample Agent Installer; Done; http://localhost:8124/agent-7.2.msi; 40000 bytes
+  (6 more rows not shown)
+- (problem) Server: localhost:8199; Last result: A connection with the server could not be established (0x80072EFD); Last: 14/12/2026 8:25:36.677 PM; Tries: 1; Failed: 1
+  - (problem) 14/12/2026 8:25:36.677 PM; Sample Policy Sync; A connection with the server could not be established (0x80072EFD); http://localhost:8199/policy.xml; 0 bytes

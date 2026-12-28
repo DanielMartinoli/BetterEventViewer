@@ -1,0 +1,33 @@
+kind: page
+group: page
+source: ui/src/visuals/software-installs.xml over core/tests/samples/software-installs.evtx
+
+Page: Software installs
+Log: software-installs.evtx
+Time range: Any time
+Events read: 5
+Installed: 2
+Removed: 1
+Changed or repaired: 1
+Failed: 1 (problem)
+Chart "Installs over time": 5 in all, counted over time. Its tallest bars:
+- 14/12/2026 1:19:00 AM to 14/12/2026 1:20:00 AM: 5 (problem)
+
+Section: Installs
+Table:
+- (problem) Product: Sample Agent; Version: 7.1.2; Result: Fatal error during installation. (0x643); Times: 1; Failures: 1; Manufacturer: Sample Systems; When: 14/12/2026 1:19:39.415 AM
+  - (problem) 14/12/2026 1:19:39.415 AM; 7.1.2; Fatal error during installation. (0x643); S-1-5-21-117078022-2534759041-130217358-504
+- (good) Product: Sample Legacy Tool; Version: 1.0.3; Result: Done; Times: 1; Failures: 0; Manufacturer: Sample Software; When: 14/12/2026 1:19:42.539 AM
+  - (good) 14/12/2026 1:19:42.539 AM; 1.0.3; Done; S-1-5-21-117078022-2534759041-130217358-504
+- (good) Product: Sample Reader; Version: 2.4.0; Result: Done; Times: 1; Failures: 0; Manufacturer: Sample Software; When: 14/12/2026 1:19:36.822 AM
+  - (good) 14/12/2026 1:19:36.822 AM; 2.4.0; Done; S-1-5-21-117078022-2534759041-130217358-504
+
+Section: Removals
+Table:
+- (good) Product: Sample Legacy Tool; Version: 1.0.3; Result: Done; Times: 1; Failures: 0; Manufacturer: Sample Software; When: 14/12/2026 1:19:48.602 AM
+  - (good) 14/12/2026 1:19:48.602 AM; 1.0.3; Done; S-1-5-21-117078022-2534759041-130217358-504
+
+Section: Changes and repairs
+Table:
+- (good) Product: Sample Reader; What: Change or repair; Version: 2.4.0; Result: Done; Times: 1; Failures: 0; When: 14/12/2026 1:19:45.502 AM
+  - (good) 14/12/2026 1:19:45.502 AM; Change or repair; 2.4.0; Done; S-1-5-21-117078022-2534759041-130217358-504

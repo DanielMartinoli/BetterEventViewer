@@ -1,0 +1,48 @@
+kind: page
+group: page
+source: ui/src/visuals/sign-ins.xml over core/tests/samples/sign-ins.evtx
+
+Page: Sign-ins and accounts
+Log: sign-ins.evtx
+Time range: Any time
+Events read: 26
+Sign-ins: 2
+Failed sign-ins: 7
+Lockouts: 1
+Account changes: 16
+
+Section: Failed sign-ins
+Chart "Failed sign-ins": 7 in all, counted over time. Its tallest bars:
+- 10/12/2026 10:54:00 PM to 10/12/2026 10:55:00 PM: 7
+Table:
+- Account: sample.bob; Failed sign-ins: 5; Sources: 1; Last reason: Account locked out (0xC0000234); Last seen: 10/12/2026 10:54:20.188 PM
+  - 10/12/2026 10:54:20.188 PM; Over the network; Account locked out (0xC0000234); -; -; 7D7B295C-84C2-4; C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+  - 10/12/2026 10:54:19.681 PM; Over the network; Account locked out (0xC0000234); -; -; 7D7B295C-84C2-4; C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+  - 10/12/2026 10:54:19.176 PM; Over the network; Wrong account name or password (0xC000006D); Wrong password (0xC000006A); -; 7D7B295C-84C2-4; C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+  (2 more rows not shown)
+- Account: sample.alice; Failed sign-ins: 1; Sources: 1; Last reason: Wrong account name or password (0xC000006D); Last seen: 10/12/2026 10:54:16.946 PM
+  - 10/12/2026 10:54:16.946 PM; At this PC; Wrong account name or password (0xC000006D); Wrong password (0xC000006A); -; 7D7B295C-84C2-4; C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+- Account: sample.nobody; Failed sign-ins: 1; Sources: 1; Last reason: Wrong account name or password (0xC000006D); Last seen: 10/12/2026 10:54:17.561 PM
+  - 10/12/2026 10:54:17.561 PM; Over the network; Wrong account name or password (0xC000006D); No such account (0xC0000064); -; 7D7B295C-84C2-4; C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+
+Section: Who signed in
+Table:
+- Account: sample.alice; Sign-ins: 2; Kinds of sign-in: 2; Last seen: 10/12/2026 10:54:16.340 PM
+  - 10/12/2026 10:54:16.340 PM; Over the network; -; C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+  - 10/12/2026 10:54:15.727 PM; At this PC; -; C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+
+Section: Changes to accounts and groups
+Table:
+- Date and Time: 10/12/2026 10:54:21.879 PM; What happened: Account deleted; Account: sample.alice; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:21.319 PM; What happened: Password reset attempted; Account: sample.alice; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:21.271 PM; What happened: Account enabled; Account: sample.bob; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:21.271 PM; What happened: Unlocked; Account: sample.bob; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:20.730 PM; What happened: Account disabled; Account: sample.bob; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:19.175 PM; What happened: Locked out; Account: sample.bob; By: 7D7B295C-84C2-4$
+- Date and Time: 10/12/2026 10:54:14.696 PM; What happened: Member added to group; Account: Remote Desktop Users; Member: S-1-5-21-3951967795-2468715928-1977436250-1000; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:14.660 PM; What happened: Member added to group; Account: Users; Member: S-1-5-21-3951967795-2468715928-1977436250-1001; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:14.656 PM; What happened: Password reset attempted; Account: sample.bob; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:14.656 PM; What happened: Account enabled; Account: sample.bob; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:14.644 PM; What happened: Account created; Account: sample.bob; By: WDAGUtilityAccount
+- Date and Time: 10/12/2026 10:54:14.644 PM; What happened: Member added to group; Account: None; Member: S-1-5-21-3951967795-2468715928-1977436250-1001; By: WDAGUtilityAccount
+(5 more rows not shown)

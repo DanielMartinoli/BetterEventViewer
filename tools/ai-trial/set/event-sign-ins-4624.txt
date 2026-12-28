@@ -1,0 +1,84 @@
+kind: event
+group: well-known
+source: core/tests/samples/sign-ins.evtx, record 646 (Microsoft-Windows-Security-Auditing 4624)
+
+Log: Security
+Source: Microsoft-Windows-Security-Auditing
+Event ID: 4624
+Level: Information
+Task category: Logon
+Opcode: Info
+Keywords: Audit Success
+Logged: 10/12/2026 10:54:15 PM
+Message:
+An account was successfully logged on.
+Subject:
+Security ID:		S-1-5-21-3951967795-2468715928-1977436250-504
+Account Name:		WDAGUtilityAccount
+Account Domain:		7D7B295C-84C2-4
+Logon ID:		0x3A167
+Logon Information:
+Logon Type:		2
+Restricted Admin Mode:	-
+Remote Credential Guard:	-
+Virtual Account:		No
+Elevated Token:		No
+Impersonation Level:		Impersonation
+New Logon:
+Security ID:		S-1-5-21-3951967795-2468715928-1977436250-1000
+Account Name:		sample.alice
+Account Domain:		7D7B295C-84C2-4
+Logon ID:		0xB787A
+Linked Logon ID:		0x0
+Network Account Name:	-
+Network Account Domain:	-
+Logon GUID:		{00000000-0000-0000-0000-000000000000}
+Process Information:
+Process ID:		0x1eb4
+Process Name:		C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+Network Information:
+Workstation Name:	7D7B295C-84C2-4
+Source Network Address:	-
+Source Port:		-
+Detailed Authentication Information:
+Logon Process:		Advapi
+Authentication Package:	Negotiate
+Transited Services:	-
+Package Name (NTLM only):	-
+Key Length:		0
+This event is generated when a logon session is created. It is generated on the computer that was accessed.
+The subject fields indicate the account on the local system which requested the logon. This is most commonly a service such as the Server service, or a local process such as Winlogon.exe or Services.exe.
+The logon type field indicates the kind of logon that occurred. The most common types are 2 (interactive) and 3 (network).
+The New Logon fields indicate the account for whom the new lo…
+Event data:
+- SubjectUserSid: S-1-5-21-3951967795-2468715928-1977436250-504
+- SubjectUserName: WDAGUtilityAccount
+- SubjectDomainName: 7D7B295C-84C2-4
+- SubjectLogonId: 0x3a167
+- TargetUserSid: S-1-5-21-3951967795-2468715928-1977436250-1000
+- TargetUserName: sample.alice
+- TargetDomainName: 7D7B295C-84C2-4
+- TargetLogonId: 0xb787a
+- LogonType: 2
+- LogonProcessName: Advapi
+- AuthenticationPackageName: Negotiate
+- WorkstationName: 7D7B295C-84C2-4
+- LogonGuid: {00000000-0000-0000-0000-000000000000}
+- TransmittedServices: -
+- LmPackageName: -
+- KeyLength: 0
+- ProcessId: 0x1eb4
+- ProcessName: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+- IpAddress: -
+- IpPort: -
+- ImpersonationLevel: %%1833
+- RestrictedAdminMode: -
+- RemoteCredentialGuard: -
+- TargetOutboundUserName: -
+- TargetOutboundDomainName: -
+- VirtualAccount: %%1843
+- TargetLinkedLogonId: 0x0
+- ElevatedToken: %%1843
+What the visualisation "Sign-ins and accounts" makes of it:
+- Kind: At this PC
+- What happened: Signed in

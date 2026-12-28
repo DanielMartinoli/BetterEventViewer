@@ -4,6 +4,8 @@
     hide and come back; the preview pane moves below the list and back beside it; the theme
     changes the window's colours; Hide empty logs takes logs with no events out of the tree;
     times get milliseconds, and UTC. The theme and the times are kept for the next start.
+    AI insights is greyed out without Windows' language model, and says why; with the stand-in
+    model it can be turned off, and stays off.
 #>
 param([string]$Out, [switch]$Installed)
 . (Join-Path $PSScriptRoot '..\lib\events.ps1')
@@ -111,6 +113,57 @@ Invoke-Run 'theme and times, kept for the next start' {
     Flip 'Utc'
     Check (Wait-Until { (First-Time) -eq $plain } 5) "off again, the times are as they were ('$(First-Time)')"
     Close-AppDialog Close
+}
+
+Invoke-Run 'AI insights' {
+    # Where Windows has no language model (a sandbox, or a build run from target, which Windows
+    # doesn't let use it), the switch is greyed out and the line under it says why.
+    Start-Log 'tasks'
+    Open-Settings | Out-Null
+    $why = @(
+        "*Only the installed app can use Windows' language model.*",
+        "*This computer can't run Windows' on-device language model, so they aren't offered.*",
+        "*Windows' on-device language model needs a newer version of Windows.*",
+        "*Windows' language model is turned off in Windows Settings.*",
+        "*Windows hasn't said whether it has its on-device language model here.*"
+    )
+    $text = Dialog-Text
+    Check (-not (In-Dialog 'AiInsights').Current.IsEnabled -and @($why | Where-Object { $text -like $_ }).Count -eq 1) 'without a language model, Offer Summarise and Explain is greyed out, and says why' $text
+    Shot 'settings-ai'
+    Close-AppDialog Close
+    Stop-App
+
+    # A debug build with the stand-in model (BETTEREVENTVIEWER_FAKE_MODEL): the switch can be
+    # turned off, and stays off.
+    if (-not $Installed) {
+        $env:BETTEREVENTVIEWER_FAKE_MODEL = 'A stand-in answer.'
+        try {
+            Start-Log 'tasks'
+            Open-Settings | Out-Null
+            $ai = In-Dialog 'AiInsights'
+            Check ($ai.Current.IsEnabled -and (Is-On 'AiInsights') -and (Dialog-Text) -like "*Windows' language model writes them, on this computer. Nothing is sent anywhere.*") 'with a model, the switch is on and says the model is on this computer' (Dialog-Text)
+            Flip 'AiInsights'
+            Close-AppDialog Close
+            Stop-App
+            # (The same settings file, not a fresh one.)
+            Start-App "/l:`"$file`"" 'Events'
+            Wait-Until { (Counts).Total -gt 0 } | Out-Null
+            Open-Settings | Out-Null
+            Check (-not (Is-On 'AiInsights')) 'turned off, it is still off after a restart'
+            Flip 'AiInsights'
+            Close-AppDialog Close
+            Stop-App
+
+            # A model that Windows says isn't ready, which may be there all the same.
+            $env:BETTEREVENTVIEWER_FAKE_MODEL = 'download'
+            Start-Log 'tasks'
+            Open-Settings | Out-Null
+            Check ((In-Dialog 'AiInsights').Current.IsEnabled -and (Dialog-Text) -like "*If Windows has to download the model first, you're asked before it does.*") "with a model that isn't ready, the switch can be used and doesn't say the model is missing" (Dialog-Text)
+            Close-AppDialog Close
+        } finally {
+            Remove-Item env:BETTEREVENTVIEWER_FAKE_MODEL -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 Invoke-Run 'Hide empty logs' {

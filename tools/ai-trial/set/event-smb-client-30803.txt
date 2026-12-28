@@ -1,0 +1,43 @@
+kind: event
+group: obscure
+source: core/tests/samples/smb-client.evtx, record 42 (Microsoft-Windows-SMBClient 30803)
+
+Log: Microsoft-Windows-SmbClient/Connectivity
+Source: Microsoft-Windows-SMBClient
+Event ID: 30803
+Level: Error
+Task category: NetworkConnectFailure
+Opcode: Info
+Keywords: Connectivity
+Logged: 14/12/2026 1:33:33 AM
+Message:
+Failed to establish a network connection.
+Error: The QUIC connection was idle.
+Server name: 192.0.2.1
+Server address: 192.0.2.1:443
+Instance name: \Device\LanmanRedirector
+Connection type: QUIC
+Port origin: The port was selected from the global registry settings.
+Connection ID: 0xA8DD11C43B71D1E7
+Client certificate thumbprint: 0x0000000000000000000000000000000000000000
+Guidance:
+This indicates a problem with the underlying network or transport, such as with TCP/IP or QUIC/UDP, and not with SMB. A firewall that blocks the TCP or UDP port listed in the Server Address field can also cause this issue.
+Event data:
+- Reason: 0
+- Status: 3223584773
+- ServerNameLength: 9
+- ServerName: 192.0.2.1
+- AddressLength: 16
+- RemoteAddress: 020001BBC00002010000000000000000
+- LocalAddress: 00000000000000000000000000000000
+- InstanceNameLength: 24
+- InstanceName: \Device\LanmanRedirector
+- ConnectionType: 4
+- PortSelectionOrigin: 4
+- ConnectionIdSize: 8
+- ConnectionId: A8DD11C43B71D1E7
+- ClientCertSha1HashSize: 20
+- ClientCertSha1Hash: 0000000000000000000000000000000000000000
+What the visualisation "File shares" makes of it:
+- Error: The QUIC connection was idle. (0xC0240005)
+- Step: Couldn't connect

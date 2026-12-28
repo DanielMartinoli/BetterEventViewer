@@ -1,0 +1,35 @@
+kind: page
+group: page
+source: ui/src/visuals/firewall.xml over core/tests/samples/firewall.evtx
+
+Page: Firewall
+Log: firewall.evtx
+Time range: Any time
+Events read: 11
+Rules: 4
+Settings changed: 4
+Rules that block: 2
+Firewall turned off: 1
+Chart "Changes over time": 11 in all, counted over time. Its tallest bars:
+- 14/12/2026 12:57:00 AM to 14/12/2026 12:58:00 AM: 11
+
+Section: Rules
+Table:
+- Rule: Sample Remote Admin; Last change: Deleted; Action: Allow; Direction: Inbound; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; When: 14/12/2026 12:57:08.200 AM
+  - 14/12/2026 12:57:08.200 AM; Deleted; S-1-5-21-117078022-2534759041-130217358-504
+  - 14/12/2026 12:57:05.348 AM; Added; Allow; Inbound; TCP; 5985; Domain, private; S-1-5-21-117078022-2534759041-130217358-504
+- Rule: Sample Updater; Last change: Changed; Action: Allow; Direction: Outbound; Program: C:\Program Files\Sample\SampleUpdater.exe; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; When: 14/12/2026 12:57:07.327 AM
+  - 14/12/2026 12:57:07.327 AM; Changed; Allow; Outbound; Any; All; S-1-5-21-117078022-2534759041-130217358-504
+  - 14/12/2026 12:57:04.253 AM; Added; Allow; Outbound; Any; All; S-1-5-21-117078022-2534759041-130217358-504
+- Rule: Sample Server; Last change: Changed; Action: Block; Direction: Inbound; Program: C:\Program Files\Sample\SampleServer.exe; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; When: 14/12/2026 12:57:06.553 AM
+  - 14/12/2026 12:57:06.553 AM; Changed; Block; Inbound; TCP; 8080; Private; S-1-5-21-117078022-2534759041-130217358-504
+  - 14/12/2026 12:57:03.662 AM; Added; Allow; Inbound; TCP; 8080; Private; S-1-5-21-117078022-2534759041-130217358-504
+- Rule: Block test address; Last change: Added; Action: Block; Direction: Outbound; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; When: 14/12/2026 12:57:04.806 AM
+  - 14/12/2026 12:57:04.806 AM; Added; Block; Outbound; Any; All; S-1-5-21-117078022-2534759041-130217358-504
+
+Section: Settings
+Table:
+- When: 14/12/2026 12:57:10.432 AM; Profiles: Public; Setting: Firewall on; New value: Yes; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; Account: S-1-5-21-117078022-2534759041-130217358-504
+- When: 14/12/2026 12:57:09.864 AM; Profiles: Public; Setting: Firewall on; New value: No; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; Account: S-1-5-21-117078022-2534759041-130217358-504
+- When: 14/12/2026 12:57:09.306 AM; Profiles: Public; Setting: Log dropped packets; New value: Yes; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; Account: S-1-5-21-117078022-2534759041-130217358-504
+- When: 14/12/2026 12:57:08.747 AM; Profiles: Public; Setting: Notifications of blocked apps off; New value: Yes; Changed by: C:\Windows\System32\wbem\WmiPrvSE.exe; Account: S-1-5-21-117078022-2534759041-130217358-504

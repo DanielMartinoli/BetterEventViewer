@@ -1,0 +1,32 @@
+kind: page
+group: page
+source: ui/src/visuals/entra.xml over core/tests/samples/entra.evtx
+
+Page: Microsoft Entra
+Log: entra.evtx
+Time range: Any time
+Events read: 11
+Errors: 8
+Warnings: 2
+Kinds of error: 6
+Sign-ins that failed: 1
+Chart "Errors over time": 11 in all, counted over time. Its tallest bars:
+- 14/12/2026 1:16:00 AM to 14/12/2026 1:17:00 AM: 11 (problem)
+
+Section: Errors
+Table:
+- (problem) Error: 0xCAA2000C; Entra code: 50076; Times: 3; What: Token request failed; Message: The request requires user interaction.; When: 14/12/2026 1:16:51.411 AM
+  - (problem) 14/12/2026 1:16:51.411 AM; Token request failed; 50076; The request requires user interaction.
+  - (problem) 14/12/2026 1:16:51.108 AM; Token request failed; 50076; The request requires user interaction.
+  - (problem) 14/12/2026 1:16:50.798 AM; Token request failed; 50076; The request requires user interaction.
+- (problem) Error: The attempted logon is invalid. (0xC000006D); Times: 2; What: Sign-in failed; When: 14/12/2026 1:16:53.014 AM
+  - (problem) 14/12/2026 1:16:53.014 AM; Sign-in failed
+  - (problem) 14/12/2026 1:16:52.704 AM; Sign-in token not refreshed
+- (problem) Error: 0xC000023C; Times: 1; What: Call failed; When: 14/12/2026 1:16:53.644 AM
+  - (problem) 14/12/2026 1:16:53.644 AM; Call failed; AadCloudAPPlugin::GenericCallPkg
+- (problem) Error: 503; Times: 1; What: Network error; When: 14/12/2026 1:16:53.331 AM
+  - (problem) 14/12/2026 1:16:53.331 AM; Network error; POST
+- (problem) Error: invalid_grant; Entra code: 700082; Times: 1; What: Refused by Microsoft Entra ID; Message: AADSTS700082: The refresh token has expired due to inactivity. Trace ID: 00000000-0000-4000-8000-000000000106 Correlation ID: 00000000-0000-4000-8000-000000000…; When: 14/12/2026 1:16:52.393 AM
+  - (problem) 14/12/2026 1:16:52.393 AM; Refused by Microsoft Entra ID; 700082; AADSTS700082: The refresh token has expired due to inactivity. Trace ID: 00000000-0000-4000-8000-000000000106 Correlation ID: 00000000-0000-4000-8000-000000000…
+- (warning) Error: 0xCAA20003; Entra code: 50173; Times: 1; What: Token request needs attention; Message: Authorization grant failed for this user.; When: 14/12/2026 1:16:52.081 AM
+  - (warning) 14/12/2026 1:16:52.081 AM; Token request needs attention; 50173; Authorization grant failed for this user.

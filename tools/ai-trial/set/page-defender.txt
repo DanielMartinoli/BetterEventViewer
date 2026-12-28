@@ -1,0 +1,44 @@
+kind: page
+group: page
+source: ui/src/visuals/defender.xml over core/tests/samples/defender.evtx
+
+Page: Microsoft Defender
+Log: defender.evtx
+Time range: Any time
+Events read: 18
+Threats: 3
+Not dealt with: 1
+Protection turned off: 1
+Failed updates: 1
+Chart "Threats over time": 6 in all, counted over time. Its tallest bars:
+- 14/12/2026 12:56:00 AM to 14/12/2026 12:57:00 AM: 6 (problem)
+
+Section: Threats
+Table:
+- (problem) Threat: Trojan:Win32/SampleThreat.A; Severity: Severe; Last: Couldn't deal with it; Action: Remove; Where: C:\ProgramData\Sample\helper.dll; When: 14/12/2026 12:56:44.662 AM
+  - (problem) 14/12/2026 12:56:44.662 AM; Couldn't deal with it; Remove; C:\ProgramData\Sample\helper.dll; C:\Windows\explorer.exe; SAMPLE\avery; Downloads and attachments; 0x80508023
+  - (warning) 14/12/2026 12:56:44.081 AM; Found; Not Applicable; C:\ProgramData\Sample\helper.dll; C:\Windows\explorer.exe; SAMPLE\avery; Downloads and attachments
+- (warning) Threat: PUA:Win32/SampleBundler; Severity: Low; Last: Dealt with; Action: Quarantine; Where: C:\Users\avery\Downloads\SampleSetup.exe; When: 14/12/2026 12:56:43.499 AM
+  - 14/12/2026 12:56:43.499 AM; Dealt with; Quarantine; C:\Users\avery\Downloads\SampleSetup.exe; C:\Windows\explorer.exe; SAMPLE\avery; Downloads and attachments
+  - (warning) 14/12/2026 12:56:42.923 AM; Found; Not Applicable; C:\Users\avery\Downloads\SampleSetup.exe; C:\Windows\explorer.exe; SAMPLE\avery; Downloads and attachments
+- (warning) Threat: Virus:DOS/EICAR_Test_File; Severity: Severe; Last: Dealt with; Action: Quarantine; Where: C:\Users\avery\Downloads\eicar.com.txt; When: 14/12/2026 12:56:42.358 AM
+  - 14/12/2026 12:56:42.358 AM; Dealt with; Quarantine; C:\Users\avery\Downloads\eicar.com.txt; C:\Windows\explorer.exe; SAMPLE\avery; Downloads and attachments
+  - (warning) 14/12/2026 12:56:41.762 AM; Found; Not Applicable; C:\Users\avery\Downloads\eicar.com.txt; C:\Windows\explorer.exe; SAMPLE\avery; Downloads and attachments
+
+Section: Protection and settings
+Table:
+- When: 14/12/2026 12:56:49.868 AM; What: Tamper Protection stopped a change; Setting: HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths\C:\ProgramData\Sample = 0x0
+- When: 14/12/2026 12:56:49.451 AM; What: Protection turned off
+- When: 14/12/2026 12:56:49.046 AM; What: Setting changed; Setting: Real-Time Protection\DisableRealtimeMonitoring; Now: 0x1; Was: 0x0
+
+Section: Scans
+Table:
+- (problem) When: 14/12/2026 12:56:46.856 AM; Scan: Custom Scan; Result: Failed; Took: 440.8 ms; Account: avery; Error: 0x80508019
+- (warning) When: 14/12/2026 12:56:45.983 AM; Scan: Full Scan; Result: Stopped; Took: 439.4 ms; Account: avery
+- (good) When: 14/12/2026 12:56:45.103 AM; Scan: Quick Scan; Result: Finished; Took: 444.8 ms; Account: avery
+
+Section: Updates
+Table:
+- (problem) When: 14/12/2026 12:56:48.634 AM; What: Update failed; Version: 1.421.1203.0; Error: The operation timed out (0x80072EE2); Why: The operation timed out
+- When: 14/12/2026 12:56:48.168 AM; What: Engine updated; Version: 1.1.24090.11
+- When: 14/12/2026 12:56:47.738 AM; What: Security intelligence updated; Version: 1.421.1203.0

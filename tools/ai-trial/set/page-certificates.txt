@@ -1,0 +1,50 @@
+kind: page
+group: page
+source: ui/src/visuals/certificates.xml over core/tests/samples/certificates.evtx
+
+Page: Certificates
+Log: certificates.evtx
+Time range: Any time
+Events read: 199
+Certificates: 8
+Checks: 199
+Failed: 74 (problem)
+Table:
+- (problem) Certificate: Microsoft Windows; Checks: 95; Failed: 47; Last: 7/12/2026 11:10:25.122 PM
+  - 7/12/2026 11:10:25.122 PM; Policy checked; OK; powershell.exe
+  - 7/12/2026 11:10:25.122 PM; Policy checked; OK; powershell.exe
+  - (problem) 7/12/2026 11:10:25.122 PM; Chain built; The revocation function was unable to check revocation because the revocation server was offline. (0x80092013); powershell.exe
+  (92 more rows not shown)
+- (problem) Certificate: Microsoft Development PCA 2014; Checks: 23; Failed: 23; Last: 7/12/2026 11:10:25.121 PM
+  - (problem) 7/12/2026 11:10:25.121 PM; Revocation checked; The revocation function was unable to check revocation because the revocation server was offline. (0x80092013); powershell.exe
+  - (problem) 7/12/2026 11:10:25.113 PM; Revocation checked; The revocation function was unable to check revocation because the revocation server was offline. (0x80092013); powershell.exe
+  - (problem) 7/12/2026 11:10:25.088 PM; Revocation checked; The revocation function was unable to check revocation because the revocation server was offline. (0x80092013); powershell.exe
+  (20 more rows not shown)
+- (problem) Certificate: Sample Untrusted; Checks: 4; Failed: 4; Last: 7/12/2026 11:10:30.638 PM
+  - (problem) 7/12/2026 11:10:30.638 PM; Policy checked; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); powershell.exe
+  - (problem) 7/12/2026 11:10:30.635 PM; Chain built; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); powershell.exe
+  - (problem) 7/12/2026 11:10:30.599 PM; Policy checked; A certificate chain processed, but terminated in a root certificate which is not trusted by the trust provider. (0x800B0109); powershell.exe
+  (1 more rows not shown)
+- Certificate: Microsoft Time-Stamp Service; Checks: 35; Failed: 0; Last: 7/12/2026 11:10:25.122 PM
+  - 7/12/2026 11:10:25.122 PM; Policy checked; OK; powershell.exe
+  - 7/12/2026 11:10:25.122 PM; Chain built; OK; powershell.exe
+  - 7/12/2026 11:10:25.120 PM; Chain built; OK; powershell.exe
+  (32 more rows not shown)
+- Certificate: Microsoft Time-Stamp Service; Checks: 30; Failed: 0; Last: 7/12/2026 11:10:24.997 PM
+  - 7/12/2026 11:10:24.997 PM; Policy checked; OK; powershell.exe
+  - 7/12/2026 11:10:24.997 PM; Chain built; OK; powershell.exe
+  - 7/12/2026 11:10:24.995 PM; Chain built; OK; powershell.exe
+  (27 more rows not shown)
+- Certificate: Microsoft Certificate Trust List Publisher; Checks: 6; Failed: 0; Last: 7/12/2026 11:10:30.598 PM
+  - 7/12/2026 11:10:30.598 PM; Policy checked; OK; powershell.exe
+  - 7/12/2026 11:10:30.598 PM; Policy checked; OK; powershell.exe
+  - 7/12/2026 11:10:30.598 PM; Chain built; OK; powershell.exe
+  (3 more rows not shown)
+- Certificate: Microsoft Time-Stamp Service; Checks: 3; Failed: 0; Last: 7/12/2026 11:10:25.033 PM
+  - 7/12/2026 11:10:25.033 PM; Policy checked; OK; powershell.exe
+  - 7/12/2026 11:10:25.033 PM; Chain built; OK; powershell.exe
+  - 7/12/2026 11:10:25.031 PM; Chain built; OK; powershell.exe
+- Certificate: Microsoft Time-Stamp Service; Checks: 3; Failed: 0; Last: 7/12/2026 11:10:25.090 PM
+  - 7/12/2026 11:10:25.090 PM; Policy checked; OK; powershell.exe
+  - 7/12/2026 11:10:25.090 PM; Chain built; OK; powershell.exe
+  - 7/12/2026 11:10:25.088 PM; Chain built; OK; powershell.exe

@@ -1,0 +1,47 @@
+kind: page
+group: page
+source: ui/src/visuals/security-changes.xml over core/tests/samples/security-changes.evtx
+
+Page: Security changes
+Log: security-changes.evtx
+Time range: Any time
+Events read: 16
+Changes: 16
+Log cleared: 1
+Audit policy changes: 6
+Services and tasks added: 2
+Chart "Changes over time": 16 in all, counted over time. Its tallest bars:
+- 14/12/2026 1:32:00 AM to 14/12/2026 1:33:00 AM: 16 (problem)
+
+Section: Changes
+Table:
+- (problem) When: 14/12/2026 1:32:16.734 AM; What: Log cleared; By: WDAGUtilityAccount
+- (warning) When: 14/12/2026 1:32:27.240 AM; What: Audit policy changed; Changed: File System; Change: Less audited; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:26.720 AM; What: User right removed; Changed: S-1-5-21-117078022-2534759041-130217358-1000; Detail: SeBackupPrivilege; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:26.210 AM; What: User right given; Changed: S-1-5-21-117078022-2534759041-130217358-1000; Detail: SeBackupPrivilege; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:25.707 AM; What: Sign-in kind allowed; Changed: S-1-5-21-117078022-2534759041-130217358-1000; Detail: SeServiceLogonRight; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:24.129 AM; What: Scheduled task deleted; Changed: \Sample nightly backup; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:22.603 AM; What: Scheduled task enabled; Changed: \Sample nightly backup; Detail: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:22.071 AM; What: Scheduled task disabled; Changed: \Sample nightly backup; Detail: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:21.557 AM; What: Scheduled task changed; Changed: \Sample nightly backup; Detail: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:21.020 AM; What: Scheduled task created; Changed: \Sample nightly backup; Detail: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:19.868 AM; What: Service installed; Changed: SampleBackupAgent; Detail: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:19.356 AM; What: Audit policy changed; Changed: File System; Change: More audited; By: WDAGUtilityAccount
+(4 more rows not shown)
+
+Section: Services and scheduled tasks
+Table:
+- When: 14/12/2026 1:32:24.129 AM; What: Scheduled task deleted; Name: \Sample nightly backup; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:22.603 AM; What: Scheduled task enabled; Name: \Sample nightly backup; Runs: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:22.071 AM; What: Scheduled task disabled; Name: \Sample nightly backup; Runs: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:21.557 AM; What: Scheduled task changed; Name: \Sample nightly backup; Runs: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:21.020 AM; What: Scheduled task created; Name: \Sample nightly backup; Runs: C:\Program Files\Sample\BackupAgent.exe; By: WDAGUtilityAccount
+- When: 14/12/2026 1:32:19.868 AM; What: Service installed; Name: SampleBackupAgent; Runs: C:\Program Files\Sample\BackupAgent.exe; As: LocalSystem; By: WDAGUtilityAccount
+
+Section: Who made changes
+Table:
+- (problem) Account: WDAGUtilityAccount; Domain: B4925D1E-D4A4-4; Changes: 16; Last: Audit policy changed; When: 14/12/2026 1:32:27.240 AM
+  - (warning) 14/12/2026 1:32:27.240 AM; Audit policy changed; File System
+  - 14/12/2026 1:32:26.720 AM; User right removed; S-1-5-21-117078022-2534759041-130217358-1000; SeBackupPrivilege
+  - 14/12/2026 1:32:26.210 AM; User right given; S-1-5-21-117078022-2534759041-130217358-1000; SeBackupPrivilege
+  (13 more rows not shown)

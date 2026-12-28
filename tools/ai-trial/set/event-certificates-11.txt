@@ -1,0 +1,22 @@
+kind: event
+group: obscure
+source: core/tests/samples/certificates.evtx, record 910 (Microsoft-Windows-CAPI2 11)
+
+Log: Microsoft-Windows-CAPI2/Operational
+Source: Microsoft-Windows-CAPI2
+Event ID: 11
+Level: Error
+Task category: Build Chain
+Opcode: Stop
+Keywords: Path Validation, Path Discovery
+Logged: 7/12/2026 11:10:24 PM
+Message:
+For more details for this event, please refer to the "Details" section
+Event data:
+- ValidationTime: 2026-11-24T12:24:16.665Z
+- RevocationResult: The revocation function was unable to check revocation because the revocation server was offline.
+- RevocationResult: The revocation function was unable to check revocation because the revocation server was offline.
+- Result: The revocation function was unable to check revocation because the revocation server was offline.
+What the visualisation "Certificates" makes of it:
+- Result: The revocation function was unable to check revocation because the revocation server was offline. (0x80092013)
+- Check: Chain built

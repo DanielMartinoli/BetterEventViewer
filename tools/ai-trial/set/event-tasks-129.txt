@@ -1,0 +1,18 @@
+kind: event
+group: ordinary
+source: core/tests/samples/tasks.evtx, record 11 (Microsoft-Windows-TaskScheduler 129)
+
+Log: Microsoft-Windows-TaskScheduler/Operational
+Source: Microsoft-Windows-TaskScheduler
+Event ID: 129
+Level: Information
+Task category: Created Task Process
+Opcode: Info
+Logged: 7/12/2026 11:10:37 PM
+Message:
+Task Scheduler launch task "\Sample\Backup files", instance "cmd.exe" with process ID 6352.
+Event data:
+- TaskName: \Sample\Backup files
+- Path: cmd.exe
+- ProcessID: 6352
+- Priority: 16384

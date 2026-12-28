@@ -1,0 +1,27 @@
+kind: page
+group: page
+source: ui/src/visuals/devices.xml over core/tests/samples/devices.evtx
+
+Page: Devices
+Log: devices.evtx
+Time range: Any time
+Events read: 6
+Devices: 4
+Devices with problems: 2 (warning)
+Drivers installed: 1
+Removed: 1
+Chart "Device changes over time": 6 in all, counted over time. Its tallest bars:
+- 14/12/2026 1:31:00 AM to 14/12/2026 1:32:00 AM: 6 (problem)
+
+Section: Devices
+Table:
+- (problem) Device: USB\VID_1234&PID_5678\SAMPLE0001; Kind: Universal Serial Bus controllers; Last: Problem starting; Problem: Stopped because it reported problems (code 43); Driver: oem42.inf; Version: 2.3.1.0; When: 14/12/2026 1:31:28.129 AM
+  - (problem) 14/12/2026 1:31:28.129 AM; Problem starting; Stopped because it reported problems (code 43); The requested operation was unsuccessful. (0xC0000001); oem42.inf; SampleUsb
+  - (problem) 14/12/2026 1:31:26.853 AM; Problem starting; Stopped because it reported problems (code 43); The requested operation was unsuccessful. (0xC0000001); oem42.inf; SampleUsb
+  - 14/12/2026 1:31:26.422 AM; Driver installed; oem42.inf; 2.3.1.0; Sample Devices
+- (problem) Device: ACPI\SMP0001\1; Kind: Other devices; Last: Problem starting; Problem: Drivers not installed (code 28); When: 14/12/2026 1:31:27.285 AM
+  - (problem) 14/12/2026 1:31:27.285 AM; Problem starting; Drivers not installed (code 28); There are no compatible drivers available for this device. (0xC0000490)
+- Device: USB\VID_ABCD&PID_0101&MI_00\7&3f2e1d0c&0&0000; Last: Needs more installing; When: 14/12/2026 1:31:27.703 AM
+  - 14/12/2026 1:31:27.703 AM; Needs more installing
+- Device: ROOT\COMPOSITEBUS\0000; Kind: System devices; Last: Removed; Problem: Being removed (code 21); When: 14/12/2026 1:31:23.289 AM
+  - 14/12/2026 1:31:23.289 AM; Removed; Being removed (code 21)

@@ -1,0 +1,58 @@
+kind: page
+group: page
+source: ui/src/visuals/powershell.xml over core/tests/samples/powershell.evtx
+
+Page: PowerShell
+Log: powershell.evtx
+Time range: Any time
+Events read: 48
+Script blocks: 40
+Flagged as suspicious: 1
+Errors: 1
+Consoles started: 5
+Chart "Script blocks and errors over time": 41 in all, counted over time. Its tallest bars:
+- 15/12/2026 5:41:00 PM to 15/12/2026 5:42:00 PM: 41 (warning)
+
+Section: Flagged as suspicious
+Table:
+- (warning) When: 15/12/2026 5:41:23.515 PM; Script: $name = 'GetDelegateForFunctionPointer'; Write-Output $name; Part: 1; Account: S-1-5-21-117078022-2534759041-130217358-504; PowerShell: Windows PowerShell
+
+Section: Script blocks
+Table:
+- (warning) Script: $name = 'GetDelegateForFunctionPointer'; Write-Output $name; Times: 1; Accounts: 1; Last: 15/12/2026 5:41:23.515 PM
+  - (warning) 15/12/2026 5:41:23.515 PM; Warning; S-1-5-21-117078022-2534759041-130217358-504; 9f6b64a7-d4f9-4d37-ad57-35831973627e; Windows PowerShell
+- Script: $global:?; Times: 5; Accounts: 1; Last: 15/12/2026 5:41:34.059 PM
+  - 15/12/2026 5:41:34.059 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; bfe580d7-135e-43a0-847c-ed8af09c08d7; Windows PowerShell
+  - 15/12/2026 5:41:28.424 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 7d9eae81-c123-413a-a979-e5835e0c1bc0; Windows PowerShell
+  - 15/12/2026 5:41:24.378 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 1058c0ae-119a-49a9-a491-891fdf553849; Windows PowerShell
+  (2 more rows not shown)
+- Script: Set-Alias -Name gcls -Value Get-CimClass -Option ReadOnly, AllScope -ErrorAction SilentlyContinue; Times: 2; Accounts: 1; Last: 15/12/2026 5:41:33.247 PM
+  - 15/12/2026 5:41:33.247 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; a9bebe2d-039c-4e6b-827c-625254d1527d; Windows PowerShell
+  - 15/12/2026 5:41:13.962 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 99e133d3-cab1-4d93-9cb2-6830cbb82ecc; Windows PowerShell
+- Script: Set-Alias -Name ncso -Value New-CimSessionOption -Option ReadOnly, AllScope -ErrorAction SilentlyContinue; Times: 2; Accounts: 1; Last: 15/12/2026 5:41:33.247 PM
+  - 15/12/2026 5:41:33.247 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 9c3b8b55-287a-4523-92b3-665dd6c05b7e; Windows PowerShell
+  - 15/12/2026 5:41:13.962 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 51dd8a32-f93c-4b6a-ac6a-012a78cc9bc8; Windows PowerShell
+- Script: Set-Alias -Name gcms -Value Get-CimSession -Option ReadOnly, AllScope -ErrorAction SilentlyContinue; Times: 2; Accounts: 1; Last: 15/12/2026 5:41:33.247 PM
+  - 15/12/2026 5:41:33.247 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; f8ff13a5-93b9-4598-8c5c-9749da9a3650; Windows PowerShell
+  - 15/12/2026 5:41:13.962 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 1f313f0f-f7fe-4710-9c4a-580a70ed03c7; Windows PowerShell
+- Script: Set-Alias -Name rcms -Value Remove-cimSession -Option ReadOnly, AllScope -ErrorAction SilentlyContinue; Times: 2; Accounts: 1; Last: 15/12/2026 5:41:33.247 PM
+  - 15/12/2026 5:41:33.247 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 9da12f14-c137-4c36-b7ec-90b1bd7e7dee; Windows PowerShell
+  - 15/12/2026 5:41:13.962 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 6b93d6b8-01e5-4383-80c0-d725d1a1561d; Windows PowerShell
+- Script: Set-Alias -Name ncms -Value New-CimSession -Option ReadOnly, AllScope -ErrorAction SilentlyContinue; Times: 2; Accounts: 1; Last: 15/12/2026 5:41:33.247 PM
+  - 15/12/2026 5:41:33.247 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 551de3f9-8c09-49f1-ad64-bac28f268f47; Windows PowerShell
+  - 15/12/2026 5:41:13.962 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 7009daa7-7584-4a12-a406-e8ad1ff81e6c; Windows PowerShell
+- Script: Set-Alias -Name rcie -Value Register-CimIndicationEvent -Option ReadOnly, AllScope -ErrorAction SilentlyContinue; Times: 2; Accounts: 1; Last: 15/12/2026 5:41:33.247 PM
+  - 15/12/2026 5:41:33.247 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 6843808c-ae8f-459b-89c5-cb71605a900f; Windows PowerShell
+  - 15/12/2026 5:41:13.962 PM; Verbose; S-1-5-21-117078022-2534759041-130217358-504; 43ee008a-62e4-46dd-9e60-5862093e58ea; Windows PowerShell
+(14 more rows not shown)
+
+Section: Errors
+Table:
+- (warning) When: 15/12/2026 5:41:27.744 PM; Command: Get-Item; Error: The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: Cannot find path 'C:\Sample\missing.txt…; Run by: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command Get-Item C:\Sample\missing.txt -ErrorAction Stop; Account: B4925D1E-D4A4-4\WDAGUtilityAccount; PowerShell: Windows PowerShell
+
+Section: Commands run
+Table:
+- Command: Get-Item; Times: 1; Run by: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command Get-Item C:\Sample\missing.txt -ErrorAction Stop; Accounts: 1; Last: 15/12/2026 5:41:27.754 PM
+  - 15/12/2026 5:41:27.754 PM; C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command Get-Item C:\Sample\missing.txt -ErrorAction Stop; B4925D1E-D4A4-4\WDAGUtilityAccount; Windows PowerShell
+- Command: Get-Service; Times: 1; Run by: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command Get-Service -Name Spooler | Select-Object Name, Status; Accounts: 1; Last: 15/12/2026 5:41:19.950 PM
+  - 15/12/2026 5:41:19.950 PM; C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -Command Get-Service -Name Spooler | Select-Object Name, Status; B4925D1E-D4A4-4\WDAGUtilityAccount; Windows PowerShell

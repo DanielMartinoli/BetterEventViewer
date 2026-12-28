@@ -1,0 +1,18 @@
+kind: event
+group: obscure
+source: core/tests/samples/app-packages.evtx, record 1840 (Microsoft-Windows-AppXDeployment-Server 5507)
+
+Log: Microsoft-Windows-AppXDeploymentServer/Operational
+Source: Microsoft-Windows-AppXDeployment-Server
+Event ID: 5507
+Level: Verbose
+Task category: None
+Opcode: Info
+Keywords: Mrt Extension Handler Keyword
+Logged: 13/12/2026 9:35:19 PM
+Message:
+Sample.Notes_1.0.0.0_neutral__r2p0q18gqpk4a : C:\Program Files\WindowsApps\Sample.Notes_1.0.0.0_neutral__r2p0q18gqpk4a\microsoft.system.package.metadata\S-1-5-21-117078022-2534759041-130217358-504-MergedResources-*.pri : No user-specific merged files found
+Event data:
+- PackageName: Sample.Notes_1.0.0.0_neutral__r2p0q18gqpk4a
+- FilePath: C:\Program Files\WindowsApps\Sample.Notes_1.0.0.0_neutral__r2p0q18gqpk4a\microsoft.system.package.metadata\S-1-5-21-117078022-2534759041-130217358-504-MergedResources-*.pri
+- Message: No user-specific merged files found

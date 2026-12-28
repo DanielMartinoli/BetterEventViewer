@@ -1,0 +1,27 @@
+kind: page
+group: page
+source: ui/src/visuals/wlan.xml over core/tests/samples/wlan.evtx
+
+Page: Wi-Fi connections
+Log: wlan.evtx
+Time range: Any time
+Events read: 27
+Networks: 3
+Connection attempts: 4
+Failed: 2 (problem)
+Timeline, from 10/12/2026 10:54:27 PM to 10/12/2026 10:54:38 PM:
+- Example Cafe: 1
+- Example Office: 1, of which 1 marked good
+Table:
+- (problem) Network: Example Office; Connection attempts: 2; Failed: 1; Slowest: 2675.6 ms; Last attempt: 10/12/2026 10:54:36.977 PM
+  - (good) 10/12/2026 10:54:36.977 PM; Connected; 1690.4 ms; WPA2-Enterprise
+  - (problem) 10/12/2026 10:54:33.492 PM; Failed to connect; 2675.6 ms; WPA2-Enterprise; The specific network is not available because 802.1X authentication failed.
+- (problem) Network: Example Guest; Connection attempts: 1; Failed: 1; Slowest: 1707.2 ms; Last attempt: 10/12/2026 10:54:30.973 PM
+  - (problem) 10/12/2026 10:54:30.973 PM; Failed to connect; 1707.2 ms; Open; The specific network is not available.
+- (good) Network: Example Cafe; Connection attempts: 1; Failed: 0; Slowest: 1458.3 ms; Last attempt: 10/12/2026 10:54:25.681 PM
+  - (good) 10/12/2026 10:54:25.681 PM; Connected; 1458.3 ms; WPA2-Personal
+
+Section: Time on each network
+Table:
+- (good) Connected: 10/12/2026 10:54:38.667 PM; Network: Example Office; Radio: 802.11ac
+- Connected: 10/12/2026 10:54:27.139 PM; Network: Example Cafe; For: 3017.5 ms; Radio: 802.11ax; Why it ended: The network is disconnected by the user.
