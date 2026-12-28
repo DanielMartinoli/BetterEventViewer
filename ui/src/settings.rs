@@ -68,6 +68,9 @@ pub mod key {
     pub const DETAILS_TAB: &str = "DetailsTab";
     /// Whether AI insights (Summarise, Explain) are offered where Windows has the model.
     pub const AI_INSIGHTS: &str = "AiInsights";
+    /// Whether the person agreed that Windows may download its language model. Forgotten when
+    /// the model won't start and Windows says it isn't ready, so that they are asked again.
+    pub const AI_DOWNLOAD_AGREED: &str = "AiDownloadAgreed";
 }
 
 /// The settings file: `settings.ini` in the app's data folder, or `settings-<name>.ini` when

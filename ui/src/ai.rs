@@ -153,8 +153,8 @@ pub enum ReadyState {
     /// The model is on this computer and can be used.
     Ready,
     /// This computer can run the model, but Windows doesn't have it ready. That can mean it has
-    /// yet to download it (`ensure_ready`), but Windows also says it of a model that is there
-    /// and answers: only asking the model tells (`Refusal::NeedsDownload`).
+    /// yet to download it, but Windows also says it of a model that is there and answers. The
+    /// app can't tell which, so it asks the person first (`Refusal::NeedsDownload`).
     NotReady,
     NotSupportedOnCurrentSystem,
     DisabledByUser,
@@ -292,9 +292,9 @@ pub enum Refusal {
     GameMode,
     /// The answer passed `MAX_ANSWER_CHARS`: the model was repeating itself, and was stopped.
     RanOn,
-    /// Windows wouldn't start the model and says it isn't ready: ask the person whether Windows
-    /// may download it (`ensure_ready`), then ask the model again. With the call that failed.
-    NeedsDownload(String),
+    /// Windows says the model isn't ready, and may have to download it: ask the person, then
+    /// call `ensure_ready` and ask the model again.
+    NeedsDownload,
     /// Windows couldn't download the model.
     NotDownloaded,
     /// `cancel` was set.
@@ -317,7 +317,7 @@ impl Refusal {
             Refusal::RanOn => "ai.refusal.ranon",
             Refusal::NotDownloaded => "ai.refusal.notdownloaded",
             Refusal::Failed(_) => "ai.refusal.failed",
-            Refusal::NeedsDownload(_) | Refusal::Cancelled => return None,
+            Refusal::NeedsDownload | Refusal::Cancelled => return None,
         })
     }
 }
@@ -334,10 +334,19 @@ fn fake() -> Option<String> {
 const FAKE_DOWNLOAD: &str = "download";
 static FAKE_DOWNLOADED: AtomicBool = AtomicBool::new(false);
 
-/// Has Windows download the model (`EnsureReadyAsync`), on a computer that can run it. Blocks
-/// until it is done (it can take many minutes), so it is for a background thread; setting
-/// `cancel` stops waiting. Only after the model refused (`Refusal::NeedsDownload`) and the
-/// person agreed.
+/// Set for the trial, which nobody is asked in.
+static NEVER_ASK: AtomicBool = AtomicBool::new(false);
+
+/// Lets the model be started though Windows says it isn't ready, without `ensure_ready`, until
+/// the app closes: for the trial, which a developer runs by hand.
+pub fn allow_when_not_ready() {
+    NEVER_ASK.store(true, Ordering::Relaxed);
+}
+
+/// Has Windows make the model ready (`EnsureReadyAsync`), downloading it if it must, on a
+/// computer that can run it. Blocks until it is done (it can take many minutes), so it is for a
+/// background thread; setting `cancel` stops waiting. Only after `Refusal::NeedsDownload`, when
+/// the person agreed; that is remembered, so that they aren't asked each time the app starts.
 pub fn ensure_ready(cancel: &AtomicBool) -> Result<(), Refusal> {
     let started = std::time::Instant::now();
     let result = if fake().is_some() {
@@ -350,9 +359,20 @@ pub fn ensure_ready(cancel: &AtomicBool) -> Result<(), Refusal> {
         }
     } else {
         let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
-        ensure_ready_with_windows(cancel)
+        // (Windows may fail to make ready a model that is there and answers, as it may say
+        // `NotReady` of it: so the model is tried before saying that there is none.)
+        ensure_ready_with_windows(cancel).or_else(|why| match why {
+            Refusal::Cancelled => Err(why),
+            _ => create_with_windows(cancel).map(|model| drop(Close(model.cast().ok()))).map_err(|e| match e {
+                Refusal::Cancelled => e,
+                _ => why,
+            }),
+        })
     };
     if result.is_ok() {
+        if fake().is_none() {
+            crate::settings::set_bool(crate::settings::key::AI_DOWNLOAD_AGREED, true);
+        }
         *STATE.lock().unwrap() = Some(language_model_state().ok());
     }
     if let Err(why) = &result
@@ -438,7 +458,7 @@ pub fn generate(prompt: &str, cancel: &AtomicBool, on_text: impl Fn(&str) + Send
         }
     };
     if let Err(why) = &result
-        && !matches!(why, Refusal::Cancelled | Refusal::NeedsDownload(_))
+        && !matches!(why, Refusal::Cancelled | Refusal::NeedsDownload)
     {
         crate::log(&format!(
             "On-device language model: no answer to a prompt of {} characters, after {} ms: {why:?}",
@@ -456,7 +476,7 @@ fn fake_answer(text: &str, cancel: &AtomicBool, on_text: &dyn Fn(&str)) -> Resul
         return answer_of(status, String::new());
     }
     if text == FAKE_DOWNLOAD && !FAKE_DOWNLOADED.load(Ordering::Relaxed) {
-        return Err(Refusal::NeedsDownload("the stand-in model".into()));
+        return Err(Refusal::NeedsDownload);
     }
     let mut so_far = String::new();
     for word in text.split_inclusive(' ') {
@@ -473,17 +493,34 @@ fn fake_answer(text: &str, cancel: &AtomicBool, on_text: &dyn Fn(&str)) -> Resul
     answer_of(0, so_far)
 }
 
-/// The model, started. Windows is asked for it whatever it said of its state: it has said
-/// `NotReady` of a model that then answered (docs/specs/ai-insights.md, "Results"). Microsoft
-/// documents `EnsureReadyAsync` as what downloads the model; it doesn't say what starting a model
-/// that is missing does, and that is not tested.
+/// Whether the person must be asked before the model is started: Windows says it isn't ready,
+/// and they haven't agreed to a download.
+fn must_ask(state: &Result<ReadyState, String>, agreed: bool) -> bool {
+    !agreed && *state == Ok(ReadyState::NotReady)
+}
+
+/// The model, started; `NeedsDownload`, with nothing started, when the person must be asked
+/// first. Microsoft documents only `EnsureReadyAsync` as downloading the model, but doesn't say
+/// what `CreateAsync` does when the model is missing, so neither is called before they agree.
+/// Once they have, it is started whatever Windows says of its state: Windows has said `NotReady`
+/// of a model that then answered (docs/specs/ai-insights.md, "Results"). If it then won't start,
+/// it is probably gone (Windows lets people remove it), and they are asked again.
 fn create(cancel: &AtomicBool) -> Result<IInspectable, Refusal> {
+    use crate::settings::{get_bool, key::AI_DOWNLOAD_AGREED, set_bool};
+    let never_ask = NEVER_ASK.load(Ordering::Relaxed);
+    if must_ask(&language_model_state(), never_ask || get_bool(AI_DOWNLOAD_AGREED, false)) {
+        return Err(Refusal::NeedsDownload);
+    }
     match create_with_windows(cancel) {
         Ok(model) => {
             *STATE.lock().unwrap() = Some(Some(ReadyState::Ready));
             Ok(model)
         }
-        Err(Refusal::Failed(why)) if language_model_state() == Ok(ReadyState::NotReady) => Err(Refusal::NeedsDownload(why)),
+        Err(Refusal::Failed(why)) if must_ask(&language_model_state(), never_ask) => {
+            crate::log(&format!("On-device language model: not ready, and it didn't start: {why}"));
+            set_bool(AI_DOWNLOAD_AGREED, false);
+            Err(Refusal::NeedsDownload)
+        }
         Err(why) => Err(why),
     }
 }
@@ -704,7 +741,15 @@ mod tests {
     fn a_model_that_is_not_ready_may_still_be_offered() {
         assert!(Availability::NotReadyYet.usable());
         // The person is asked about the download: there is no sentence in the answer's place.
-        assert_eq!(Refusal::NeedsDownload("CreateAsync".into()).key(), None);
+        assert_eq!(Refusal::NeedsDownload.key(), None);
+    }
+
+    #[test]
+    fn the_person_is_asked_before_a_model_that_is_not_ready_is_started() {
+        assert!(must_ask(&Ok(ReadyState::NotReady), false));
+        // Not again once they agreed, and not for a model that is ready.
+        assert!(!must_ask(&Ok(ReadyState::NotReady), true));
+        assert!(!must_ask(&Ok(ReadyState::Ready), false));
     }
 
     #[test]

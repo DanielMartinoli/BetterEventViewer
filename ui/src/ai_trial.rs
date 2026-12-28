@@ -109,6 +109,8 @@ fn trial(set: &Path, out: &Path, elevated: bool) -> Result<String, String> {
     write(&out.join("run.txt"), &run)?;
 
     let mut table = String::from("id\tkind\tgroup\toutcome\tprompt chars\tusable chars\tanswer chars\tmark chars\tfirst text ms\tms\n");
+    // (Nobody is asked here: whoever runs the trial wants the model started.)
+    ai::allow_when_not_ready();
     let (mut answered, mut refused) = (0, 0);
     for item in &items {
         let prompt = prompt(item);

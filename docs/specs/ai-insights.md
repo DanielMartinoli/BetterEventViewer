@@ -60,7 +60,7 @@ What is not known, and the trial on Aion Instruct answers (for Phi Silica, see
 | What passes the trial | Summarise: no summary states a number or a fact its page doesn't show. Explain: no explanation is wrong about what its event means, and each says so where it can't tell. No errors are allowed in either. |
 | Where there is no model | The buttons are hidden. Settings says why. |
 | The invisible mark | Not drawn and not read out; kept in text that is copied out of the app. The note saying what wrote the answer is always shown. |
-| The download | On a PC that can run the model but hasn't got it, the first use asks before Windows downloads it. |
+| The download | When Windows says the model isn't ready, the app asks before it makes any call that could download it, as Microsoft's documentation advises. Windows sometimes says this of a model that is there, so the question is now and then needless. A yes is remembered. If the model then won't start and Windows still says it isn't ready (it may have been removed), the app asks again. |
 | Names | "AI insights" for the feature; "Summarise" and "Explain" on the buttons, with an icon other than Ask Copilot's sparkle. |
 | `about` | Every definition gets one, written in step 4. A definition without one still gets a summary. |
 
@@ -114,7 +114,7 @@ What is not known, and the trial on Aion Instruct answers (for Phi Silica, see
 | Windows says | The app |
 | --- | --- |
 | The model is ready | The buttons are shown. |
-| The model can run, but Windows says it isn't ready | The buttons are shown. A press tries the model first. If it won't start, the app asks before Windows downloads it (several gigabytes, through Windows Update), then shows progress. |
+| The model can run, but Windows says it isn't ready | The buttons are shown. The first press asks whether Windows may download the model if it has to (several gigabytes, through Windows Update). If the person agrees, the app has Windows make the model ready, showing progress, and then starts it. Until they agree, the model isn't started. |
 | This PC can't run it, or Windows needs an update | No buttons. Settings says why. |
 | Turned off by the person or by policy | No buttons. Settings says so. |
 | The app has no package identity (a build run from `target`) | No buttons. |
@@ -417,11 +417,13 @@ What the rehearsal changed in the app:
 
 - **`NotReady` doesn't mean that the model is missing.** Windows said `NotReady` at the start of the
   administrator run, and then answered all 64 items. Settings said that Windows had yet to
-  download the model, on a PC that had it. The app now starts the model whatever Windows says of
-  its state, and only when that fails, with the state still `NotReady`, is the person to be asked
-  about a download. Settings no longer says that the model is missing. Microsoft documents only
-  `EnsureReadyAsync` as downloading; that starting the model downloads nothing is not tested on a
-  PC without it.
+  download the model, on a PC that had it. Settings no longer says that the model is missing. For
+  a time the app also started the model whatever Windows said of its state. It now asks the person
+  first: Microsoft documents only `EnsureReadyAsync` as downloading, but doesn't say what
+  `CreateAsync` does when the model is missing. Once the person has agreed, the app tries the model
+  even if `EnsureReadyAsync` fails, and in later sessions too. `EnsureReadyAsync` itself is only
+  ever called after a new yes. The trial doesn't ask: it starts the model whatever its state,
+  so it could make Windows download one.
 - **An answer has a limit**, 1,500 characters. `page-app-packages` repeated one line until it was
   cut off, after 3,242 characters and 122 seconds; the longest other answer had 752.
 - **Event Viewer's "no description" text is left out** of an event given to the model. For
