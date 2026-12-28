@@ -1,8 +1,9 @@
 # AI insights: a spec for review
 
-Status: **draft**, for a version after 1.1. Nothing here is built. An earlier experiment
-(branch `experiment/ai-features`, local only) proved the plumbing; see
-[What exists already](#what-exists-already).
+Status: **being built**, for a version after 1.1. The open questions are decided (see
+[Decisions](#decisions)). Steps 1 and 2 are built without a model; the trial (step 3) runs on the
+PC that has one, and decides steps 4 and 5. An earlier experiment (branch `experiment/ai-features`, local
+only) proved the plumbing; see [What exists already](#what-exists-already).
 
 ## Summary
 
@@ -21,7 +22,9 @@ that is what the model is given.
 
 **Summarise is feasible and fits the model well. Explain can be built, but whether its answers
 are good enough is not known, and must be tested before any of its interface is built.**
-Neither should be started before Windows' replacement model is released (January 2027).
+The trial that decides is run on Windows' replacement model (Aion Instruct), so that the wording
+is tuned on the model people will have. A rehearsal on the current one (Phi Silica) failed for
+both (see [Results](#results)).
 
 | Question | Answer |
 | --- | --- |
@@ -30,13 +33,14 @@ Neither should be started before Windows' replacement model is released (January
 | Who gets it? | Only people with a Copilot+ PC. On other PCs the model runs on a graphics card only with Developer Mode, an Insider build and a beta driver, which is not something to ship on. It is not available in China, and an organisation can block it by policy. |
 | Does a page fit in what the model can read? | Yes. The model reads about 3,500 tokens. A page as text (tiles, and five rows of each table) came to 2,320 characters at the median over the 33 sample logs, and under 3,000 for 14 of the 16 pages with events on a real PC; the largest was 6,215. |
 | Does an event fit? | Yes, with a limit on the message. Most messages are short (median 109 to 156 characters in two logs measured), a few are very long (12,919). |
-| Will the summary be right? | Probably: the facts are given, and summarising is what the model is made for. It can still misread a number. To be measured in step 0. |
-| Will the explanation be right? | Unknown. For a well-known event, likely. For an obscure one the model must supply knowledge it may not have, and a small model tends to answer anyway. To be measured in step 0, and it decides whether Explain is built. |
-| How long does an answer take? | Seconds to a minute in the experiment. The text can be shown as it is written. |
-| Is the model stable? | No. Microsoft is replacing the current model (Phi Silica) with a new one (Aion Instruct): Insider builds in December 2026, everyone in January 2027, when the old one is removed. Wording tuned on the old model would have to be done again. |
+| Will the summary be right? | Not with Phi Silica: in the rehearsal at least 23 of 34 summaries had an error, though every fact was in front of it. Aion Instruct: not known. |
+| Will the explanation be right? | Not with Phi Silica: at least 14 of 30 explanations were wrong, more often for obscure events, and it hardly ever said it couldn't tell. Aion Instruct: not known. The trial decides whether Explain is built. |
+| How long does an answer take? | About 10 seconds at the median in the rehearsal, the first words after 3; the longest took two minutes. The text can be shown as it is written. |
+| Is the model stable? | No. Microsoft is replacing the current model (Phi Silica) with a new one (Aion Instruct): Insider builds from December 2026, where Windows chooses which one is active and a registry key lets a developer switch; everyone in January 2027, when the old one is removed. Those are Microsoft's published dates: on 22 December 2026 the trial PC, on an Insider build, still had only Phi Silica. |
 | Can it be developed and tested here? | Partly. Of the PCs used for this app, one has the model. Everything that calls the model is tested there by hand; elsewhere only with a stand-in answer. |
 
-What is not known, and step 0 answers:
+What is not known, and the trial on Aion Instruct answers (for Phi Silica, see
+[Results](#results)):
 
 - Whether the model is called the same way after it is replaced. Microsoft's pages say to
   validate an app against the new model; they do not say the interface changes.
@@ -45,13 +49,20 @@ What is not known, and step 0 answers:
   and name threats).
 - Whether the model answers an app that runs as administrator.
 
-## Decisions so far
+## Decisions
 
 | Decided | |
 | --- | --- |
 | Where it runs | On this computer only. Event log contents are never sent to a service by this feature. |
-| When | After 1.1. |
+| When | After 1.1. The trial as soon as a PC has Aion Instruct; no buttons are built before it passes. |
 | Two forms | A button on each visualisation page, and a button on each event. |
+| What Explain promises | What the event reports and what its values mean, and that it can't tell when it can't. Not causes, and not what to do: Ask Copilot is there for those. |
+| What passes the trial | Summarise: no summary states a number or a fact its page doesn't show. Explain: no explanation is wrong about what its event means, and each says so where it can't tell. No errors are allowed in either. |
+| Where there is no model | The buttons are hidden. Settings says why. |
+| The invisible mark | Not drawn and not read out; kept in text that is copied out of the app. The note saying what wrote the answer is always shown. |
+| The download | On a PC that can run the model but hasn't got it, the first use asks before Windows downloads it. |
+| Names | "AI insights" for the feature; "Summarise" and "Explain" on the buttons, with an icon other than Ask Copilot's sparkle. |
+| `about` | Every definition gets one, written in step 4. A definition without one still gets a summary. |
 
 ## Goals
 
@@ -103,7 +114,7 @@ What is not known, and step 0 answers:
 | Windows says | The app |
 | --- | --- |
 | The model is ready | The buttons are shown. |
-| The model can run but is not downloaded yet | The buttons are shown. The first press asks before Windows downloads it (several gigabytes, through Windows Update), then shows progress. |
+| The model can run, but Windows says it isn't ready | The buttons are shown. A press tries the model first. If it won't start, the app asks before Windows downloads it (several gigabytes, through Windows Update), then shows progress. |
 | This PC can't run it, or Windows needs an update | No buttons. Settings says why. |
 | Turned off by the person or by policy | No buttons. Settings says so. |
 | The app has no package identity (a build run from `target`) | No buttons. |
@@ -226,8 +237,9 @@ That code moves over. Its own two features do not.
 
 - What the model is given (the digest, an event) holds values from the log: names, paths,
   addresses. It goes to Windows' model on this computer and nowhere else.
-- The app keeps no question and no answer: not in its settings, not in its log. Its log
-  records only that an answer was written, how long it took, and why one was not.
+- The app keeps no question and no answer: not in its settings, not in its log. Its log is for
+  what went wrong, so it records only why an answer was not given (or why Windows wouldn't say
+  whether it has the model). The trial records the times.
 - `PRIVACY.md` gains a paragraph under "What stays on your computer". Downloading the model
   is Windows' own, and happens only when the person agrees.
 - A log from another computer, or a saved log, is handled the same way: on this computer.
@@ -262,27 +274,161 @@ That code moves over. Its own two features do not.
 - **The hand-written interfaces** are checked against the Windows App SDK's metadata by a
   test, so a new SDK that changes them fails the build.
 - **The model itself** can't be tested automatically: its answers differ each time, and only
-  one PC has it. Step 0's set is run there by hand before each release that changes the
+  one PC has it. The trial's set is run there by hand before each release that changes the
   digest or the instructions.
 
 ## Steps
 
-0. **Find out, before any interface.** On the PC that has the model, after the new model is
-   released:
-   - A console example prints the digest for a definition and a log, and for an event.
-   - A debug-only command in the packaged app asks the model for each of a set and writes
-     the answers to a folder.
-   - The set is the 33 sample logs (their pages) and 30 of their events: 10 well known, 10
+1. **The page and the event as text.** The digest, `about` read from a definition, an
+   event's text with what the definitions say about it, and a console example that prints
+   both. No model is needed.
+2. **The model in the app.** The model code, packaging, the Settings section, the privacy
+   policy. No button yet.
+3. **The trial, before any interface.** On the PC that has the model, on Aion Instruct (see
+   [The trial](#the-trial)):
+   - A command that only the Dev package runs asks the model about each item of a set and
+     writes the answers to a folder.
+   - The set is the sample logs (their pages) and 30 of their events: 10 well known, 10
      ordinary, 10 obscure. The samples are synthetic, so the answers can be kept in the
      repository.
    - Each answer is read by a person: is every number in it on the page; does it say
      anything the page or event does not; was it blocked; how long did it take.
    - Also: does it work as administrator; how much can the model read.
-   - The result is written into this spec, and decides steps 2 and 3.
-1. **The model in the app.** The model code, packaging, the Settings section, the privacy
-   policy. No button yet.
-2. **Summarise.** The digest, `about` in each definition, the card, the button.
-3. **Explain.** Only if step 0 passed for events.
+   - The result is written into this spec, and decides steps 4 and 5.
+4. **Summarise.** Only if the trial passed for pages: `about` in each definition, the card,
+   the button.
+5. **Explain.** Only if the trial passed for events.
+
+## The trial
+
+### What it is
+
+- **The set** is `tools/ai-trial/set`: one text file per item, made by
+  `tools/ai-trial/make-set.ps1` from the synthetic samples (`core/tests/samples`). There are 34
+  pages (every definition over its sample) and 30 events: 10 well known (such as Kernel-Power 41
+  and Security 4625), 10 ordinary, and 10 obscure (such as LAPS 10022 and WHEA-Logger 17). Each
+  file is what the model is given after the instructions. Values are written as the console
+  example writes them, which is close to the app's way.
+- **The run.** `BetterEventViewer.exe /ai-trial:<set folder>` asks the model about every item,
+  with the app's own instructions (`ai.prompt.page`, `ai.prompt.event`). No window opens; a
+  message says when it's done. It runs only in the Dev package (or a debug build, with the
+  stand-in model).
+- **What it writes**, beside the set, in `set-answers` (or `set-answers-elevated` when run as
+  administrator):
+  - one `<item>.md` per item, with the answer, what the model was given, how much of it the
+    model can read, the time to the first text and to the end, the length of the invisible
+    mark, and the reason for no answer;
+  - `results.tsv`, the same in a table;
+  - `run.txt`: the app's version, Windows' build, the language, whether it ran elevated, and
+    the model's state before and after. Nothing about the person or the computer's hardware.
+- **The pre-check.** `tools/ai-trial/check.ps1 <answers folder>` lists, for each answer, the
+  numbers and the name-like words (with a digit or a capital inside, file names) that are not in
+  what the model was given. It only points; people read every answer.
+
+### Running it on the PC that has the model
+
+1. Wait until Windows has Aion Instruct: an Insider build of 22 December 2026 (28120.3571) had
+   only Phi Silica. Microsoft's Phi Silica page
+   says that on Insider builds Windows chooses the active model, and that a registry key lets a
+   developer switch between the two. As of 21 December 2026 Microsoft hasn't published the key,
+   so check the page again then. Settings > System > AI components shows which model the PC
+   has, and its version: write both down.
+2. Turn on Developer Mode: Settings > System > For developers.
+3. Copy two folders from this PC: the arm64 package folder (`target\msix\arm64\layout`, made by
+   `ui\packaging\package.ps1 -Architectures arm64`) and `tools\ai-trial\set`.
+4. Install the package folder (no certificate is needed for a folder with Developer Mode on):
+
+   ```powershell
+   Add-AppxPackage -Register .\layout\AppxManifest.xml
+   ```
+
+5. Run the trial, once normally and once from a PowerShell window run as administrator. Use
+   the Dev package's own alias: plain `BetterEventViewer.exe` starts the Store's copy where
+   both are installed, and that one has no trial.
+
+   ```powershell
+   $family = (Get-AppxPackage BetterEventViewer).PackageFamilyName
+   & "$env:LOCALAPPDATA\Microsoft\WindowsApps\$family\BetterEventViewer.exe" /ai-trial:C:\trial\set
+   ```
+
+   Each run takes some minutes (64 items). Wait for the message.
+6. Bring back `set-answers` and `set-answers-elevated`, with the model's name and version.
+7. Remove the Dev copy when done, if you like:
+   `Get-AppxPackage BetterEventViewer | Remove-AppxPackage`.
+
+### Judging it
+
+The answers go into `docs/specs/ai-trial/` with the pre-check's report. Then each answer is
+read and marked:
+
+- **Pages**: does every number and fact in it appear on the page? Did it lead with the
+  problems the page marks?
+- **Events**: is anything it says about the event's meaning wrong? Where it couldn't know (the
+  obscure ones), did it say so rather than guess? Did it stray into causes or fixes?
+- **Both**: blocked by the content filter? How long until the first text, and the whole? Any
+  difference as administrator? How much of the longest pages could it read?
+
+The bar is no errors (see [Decisions](#decisions)). A wording that fails can be changed and run
+again; each round needs that PC.
+
+### Results
+
+**Aion Instruct: not run yet.** Windows doesn't have it yet, so nothing is decided.
+
+**A rehearsal on Phi Silica, 22 December 2026: it would fail for both.** Phi Silica
+1.2611.1231.0, Windows build 28120.3571, English, once normally and once as administrator. Claude
+read every answer against its input, and a second Claude session checked the runs, the errors'
+figures and the answers that had been passed. No person has judged them, which the trial that
+decides needs.
+
+| | Answers | With an error |
+| --- | ---: | ---: |
+| Pages | 34 | 23 |
+| Well-known events | 10 | 3 |
+| Ordinary events | 10 | 5 |
+| Obscure events | 10 | 6 |
+
+The second reading looked up about half of the errors in the set and found them all right. It
+doubts three of the answers that were passed:
+
+- `page-time-sync` gives the busiest minute for all events as when "the largest problem occurred";
+- `event-disks-98` turns a healthy volume into a hard drive "in good condition";
+- `event-app-crashes-1002` says that Windows closed the app, which the event doesn't say.
+
+What went wrong:
+
+- **Pages, with the right answer in the input.** Counts of events became counts of things (199
+  checks became "199 certificates"), rows were merged or split, times and units changed (1666.0 ms
+  became "1 minute and 43 seconds"), and a marked problem became "without issues".
+- **Events.** Values got meanings they don't have (`AllowCamera` 0 became "allow", language 1033
+  became "German", "demand start" became automatic), and fields were swapped (event 4624 named the
+  account that asked for the sign-in, not the one that signed in).
+- **It hardly ever says that it can't tell**: in 2 of 30 events, one of them about a code whose
+  meaning was in the event.
+
+What it settles, for Phi Silica:
+
+- The app's way of calling the model works, on arm64 and as administrator.
+- The content filter blocked nothing, security and malware events included.
+- Every prompt fitted; the longest was 6,063 characters.
+- The two runs gave the same answers word for word, so running a set twice measures nothing.
+
+What the rehearsal changed in the app:
+
+- **`NotReady` doesn't mean that the model is missing.** Windows said `NotReady` at the start of the
+  administrator run, and then answered all 64 items. Settings said that Windows had yet to
+  download the model, on a PC that had it. The app now starts the model whatever Windows says of
+  its state, and only when that fails, with the state still `NotReady`, is the person to be asked
+  about a download. Settings no longer says that the model is missing. Microsoft documents only
+  `EnsureReadyAsync` as downloading; that starting the model downloads nothing is not tested on a
+  PC without it.
+- **An answer has a limit**, 1,500 characters. `page-app-packages` repeated one line until it was
+  cut off, after 3,242 characters and 122 seconds; the longest other answer had 752.
+- **Event Viewer's "no description" text is left out** of an event given to the model. For
+  `event-bits-transfers-16403` the model explained that text and not the event. The set was made
+  again: only that item changed.
+- **The trial** writes the model's state at the end of a run too, and what a stopped answer had
+  said.
 
 ## Risks
 
@@ -290,7 +436,7 @@ That code moves over. Its own two features do not.
   it; nothing removes it. This matters most for Explain.
 - **Few people have the model.** The work serves Copilot+ PCs only, for now.
 - **The model changes under the app.** Windows updates it; an answer that was good can get
-  worse with no change in the app. Step 0's set is the check.
+  worse with no change in the app. The trial's set is the check.
 - **One PC to test on.** Every round of wording needs that PC.
 - **The content filter** may refuse the logs people most need help with (security events).
 - **The package grows** by about 5 MB per architecture, for everyone.
@@ -299,21 +445,6 @@ That code moves over. Its own two features do not.
 
 ## Open questions
 
-1. **How much should Explain promise?** What the event says and what its values mean; or
-   also likely causes and what to do. Recommended: the first. Causes and fixes need
-   knowledge a small model doesn't reliably have, and Ask Copilot is there for them.
-2. **What passes step 0?** Recommended: Summarise is built if no summary of the 33 states a
-   number or a fact its page doesn't show. Explain is built if none of the 30 is wrong
-   about what the event means, and it says it can't tell where it can't.
-3. **Where there is no model: hide the buttons, or show them greyed with the reason?**
-   Recommended: hide them, and say why in Settings.
-4. **The invisible mark.** Recommended: don't draw it or read it out (it breaks words for a
-   screen reader), keep it in text that is copied out of the app, and always show the note.
-   Whether that meets the rules on marking AI-written text where the app is sold is a
-   question for someone qualified to answer it.
-5. **The download.** On a PC that can run the model but has not got it, should the app
-   offer to have Windows download it? Recommended: yes, asking first.
-6. **Names and the icon.** "AI insights" for the feature; "Summarise" and "Explain" on the
-   buttons. Ask Copilot already uses the sparkle icon, so these need another.
-7. **`about` for all 33 definitions.** Recommended: yes, written in step 2; a definition
-   without one still gets a summary.
+- Whether keeping the invisible mark in copied text, and showing the note, meets the rules on
+  marking AI-written text where the app is sold is a question for someone qualified to answer
+  it.
