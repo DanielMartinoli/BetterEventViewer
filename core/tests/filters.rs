@@ -1,6 +1,6 @@
 //! Filters as Event Viewer writes them: event ID lists, the XPath of a filter, and times.
 
-use evtcore::filter::{Filter, Logged, level, parse_ids, query_list};
+use evtcore::filter::{Filter, Logged, level, parse_ids, query_list, query_list_narrows};
 
 #[test]
 fn ids_parse_like_event_viewer() {
@@ -24,6 +24,19 @@ fn filter_builds_event_viewer_xpath() {
     assert!(q.contains("<Suppress Path=\"System\">"));
     // Round trip through the compact encoding used for custom views.
     assert_eq!(Filter::decode(&f.encode()), f);
+}
+
+#[test]
+fn a_query_narrows_unless_it_asks_for_everything() {
+    let logs = [("System".into(), false), (r"C:\Logs\a & b.evtx".into(), true)];
+    assert!(!query_list_narrows(&query_list(&logs, "*", None)));
+    assert!(query_list_narrows(&query_list(&logs, "*[System[(EventID=3008)]]", None)));
+    assert!(query_list_narrows(&query_list(&logs, "*", Some("*[System[(EventID=3008)]]"))));
+    // One log whole, the other in part.
+    assert!(query_list_narrows(
+        r#"<QueryList><Query Id="0" Path="System"><Select> * </Select><Select Path="Setup">*[System[(Level=2)]]</Select></Query></QueryList>"#
+    ));
+    assert!(!query_list_narrows(r#"<QueryList><Query Id="0" Path="System"><Select> * </Select></Query></QueryList>"#));
 }
 
 #[test]

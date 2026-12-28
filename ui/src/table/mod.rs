@@ -58,6 +58,12 @@ impl Current {
         !self.filter.is_empty() || self.custom_xml.is_some()
     }
 
+    /// Whether the view may leave out events of its logs: a filter is on, or it is a custom
+    /// view whose own query asks for only some.
+    pub fn leaves_out_events(&self) -> bool {
+        self.is_filtered() || matches!(&self.base, Base::List(x) if evtcore::filter::query_list_narrows(x))
+    }
+
     pub fn paths(&self) -> Vec<(String, bool)> {
         match &self.base {
             Base::Channel(c) => vec![(c.clone(), false)],

@@ -323,6 +323,15 @@ pub fn query_list_paths(xml: &str) -> Vec<(String, bool)> {
     out
 }
 
+/// Whether a QueryList asks for only some of its logs' events: a Select other than "*", or a
+/// Suppress.
+pub fn query_list_narrows(xml: &str) -> bool {
+    crate::xml::parse(xml).is_some_and(|root| {
+        root.children_named("Query")
+            .any(|q| q.child("Suppress").is_some() || q.children_named("Select").any(|s| s.all_text().trim() != "*"))
+    })
+}
+
 /// "Administrative Events": errors and warnings from every Admin channel, like the built-in
 /// custom view. Critical, Error and Warning.
 pub fn administrative_events(admin_channels: &[String]) -> String {
